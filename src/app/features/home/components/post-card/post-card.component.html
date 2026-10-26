@@ -7,10 +7,7 @@
   (keydown)="onCardKeydown($event)"
 >
   <header class="post-card__masthead">
-    <div
-      class="post-card__author"
-      (click)="$event.stopPropagation(); userClick.emit(post().userName)"
-    >
+    <div class="post-card__author" (click)="onAuthorClick($event)">
       <span class="post-card__avatar-wrap" aria-hidden="true">
         <span class="post-card__avatar-fallback">{{ authorInitial() }}</span>
         @if (post().userProfilePic) {

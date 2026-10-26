@@ -84,6 +84,19 @@ export class PostCardComponent {
     this.postClick.emit(this.post().id);
   }
 
+  /**
+   * Tapping the masthead opens the author's profile. The route resolves
+   * `user-profile/:username` by handle, so the emitted value is `username`
+   * (never the display name); an empty block has nowhere to go.
+   */
+  onAuthorClick(event: Event): void {
+    event.stopPropagation();
+    const username = this.post().username;
+    if (username) {
+      this.userClick.emit(username);
+    }
+  }
+
   activateMedia(imageIndex: number): void {
     this.mediaClick.emit({ postId: this.post().id, imageIndex });
   }

@@ -195,8 +195,22 @@ describe('PostCardComponent', () => {
       .querySelector('.post-card__author')
       ?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
 
-    expect(followedUser).toBe('Alicia');
+    expect(followedUser).toBe('alicia');
     expect(postEmitted).toBeFalse();
+  });
+
+  it('should not emit a profile tap when the author block has no handle', () => {
+    fixture.componentRef.setInput('post', { ...SINGLE, username: '' });
+    fixture.detectChanges();
+
+    let followed = false;
+    component.userClick.subscribe(() => (followed = true));
+
+    (fixture.nativeElement as HTMLElement)
+      .querySelector('.post-card__author')
+      ?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+
+    expect(followed).toBeFalse();
   });
 
   it('should not open the post when tapping an action', () => {
