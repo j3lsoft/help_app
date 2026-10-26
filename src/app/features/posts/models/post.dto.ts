@@ -13,9 +13,19 @@ interface MediaReferenceResponseDto {
   mimeType: string;
 }
 
+/** The author block embedded in every post response (same shape as the feed). */
+export interface PostAuthorResponseDto {
+  id: string;
+  username: string;
+  displayName: string;
+  avatarUrl: string | null;
+}
+
 export interface PostResponseDto {
   id: string;
   authorId: string;
+  /** The author's public profile, embedded at read time. */
+  author: PostAuthorResponseDto;
   content: string | null;
   media: MediaReferenceResponseDto[];
   /** Hashtags extracted from the content at write time (lowercased, max 10). */

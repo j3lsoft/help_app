@@ -18,6 +18,7 @@ function dto(id: string, content = 'server'): PostResponseDto {
     authorId: 'u1',
     content,
     media: [],
+    author: { id: 'author-1', username: 'author', displayName: 'Author', avatarUrl: null },
     hashtags: [],
     status: 'published',
     createdAt: '2026-09-01T00:00:00Z',
@@ -43,7 +44,7 @@ function created(id: string, authorId: string): CreatedPostEntry {
 }
 
 describe('projectProfilePosts', () => {
-  it('projects server pages with the profile author', () => {
+  it('projects server pages with the embedded author', () => {
     const posts = projectProfilePosts({
       dtos: [dto('p1')],
       author: AUTHOR,
@@ -54,6 +55,23 @@ describe('projectProfilePosts', () => {
 
     expect(posts.length).toBe(1);
     expect(posts[0].id).toBe('p1');
+    expect(posts[0].userName).toBe('Author');
+  });
+
+  it('falls back to the profile author when the embedded block is empty', () => {
+    const posts = projectProfilePosts({
+      dtos: [
+        {
+          ...dto('p1'),
+          author: { id: 'u1', username: '', displayName: '', avatarUrl: null },
+        },
+      ],
+      author: AUTHOR,
+      authorId: 'u1',
+      createdPosts: [],
+      overrides: EMPTY_POST_OVERRIDES,
+    });
+
     expect(posts[0].userName).toBe('Alice');
   });
 

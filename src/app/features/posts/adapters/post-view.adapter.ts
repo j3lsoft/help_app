@@ -1,4 +1,4 @@
-import { PostResponseDto } from '../models/post.dto';
+import { PostResponseDto, PostAuthorResponseDto } from '../models/post.dto';
 import { Post, PostAuthor } from '../models/post-view.model';
 
 /** Author context and optional local fallbacks for one projection. */
@@ -59,12 +59,12 @@ export function collectPostImages(posts: PostResponseDto[]): PostImageRef[] {
 }
 
 /**
- * Maps a server Post + session author data to the feed view-model.
- * The API does not embed author info in PostResponseDto, so it comes
- * from the authenticated session (v1: users only see their own new posts).
+ * Maps a server Post to the feed view-model. The embedded author block is the
+ * source of truth; the provided author (session data) only backstops an empty
+ * block, e.g. for an optimistic copy or a missing profile row.
  */
 export function toPostView(dto: PostResponseDto, options: PostViewOptions): Post {
-  const { author } = options;
+  const author = resolveAuthor(dto.author, options.author);
   const postImages = postImageUrls(dto, options.fallbackImageUrls);
 
   return {
@@ -82,4 +82,15 @@ export function toPostView(dto: PostResponseDto, options: PostViewOptions): Post
     postImages,
     postLike: false,
   };
+}
+
+/** Embedded block when it carries data, otherwise the provided session author. */
+function resolveAuthor(
+  embedded: PostAuthorResponseDto,
+  provided: PostAuthor | null
+): PostAuthor | null {
+  if (embedded.username || embedded.displayName) {
+    return embedded;
+  }
+  return provided;
 }

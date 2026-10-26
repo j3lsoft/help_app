@@ -12,6 +12,7 @@ import { HashtagFeedPage } from './hashtag-feed.page';
 const POST_DTO: PostResponseDto = {
   id: 'p1',
   authorId: 'u1',
+  author: { id: 'u1', username: 'alice', displayName: 'Alice Sierra', avatarUrl: null },
   content: 'hello #travel',
   media: [],
   hashtags: ['travel'],
@@ -67,7 +68,27 @@ describe('HashtagFeedPage', () => {
     expect(component.hasMore()).toBeFalse();
   });
 
-  it('should show a neutral author fallback until the backend embeds one', () => {
+  it('should show the embedded author in the projected post', () => {
+    expect(component.posts()[0].userName).toBe('Alice Sierra');
+    expect(component.posts()[0].username).toBe('alice');
+  });
+
+  it('should fall back to a neutral placeholder for an empty author block', () => {
+    postsApiSpy.getPostsByHashtag.and.returnValue(
+      of({
+        items: [
+          {
+            ...POST_DTO,
+            author: { id: 'u1', username: '', displayName: '', avatarUrl: null },
+          },
+        ],
+        nextCursor: null,
+        total: 1,
+      })
+    );
+
+    component.ionViewWillEnter();
+
     expect(component.posts()[0].userName).toBe('Unknown author');
     expect(component.posts()[0].username).toBe('');
   });

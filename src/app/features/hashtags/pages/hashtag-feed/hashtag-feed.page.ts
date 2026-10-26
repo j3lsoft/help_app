@@ -38,9 +38,9 @@ const HASHTAG_ERROR_MAP: ErrorMapConfig = {
 };
 
 /**
- * Posts carrying one hashtag, newest first. The endpoint embeds no author, so
- * the masthead shows a neutral fallback; that gap is tracked as a backend
- * follow-up (see docs/adr/0011).
+ * Posts carrying one hashtag, newest first. The embedded author block drives
+ * the masthead; an empty block (missing profile row) falls back to a neutral
+ * placeholder.
  */
 @Component({
   selector: 'app-hashtag-feed',

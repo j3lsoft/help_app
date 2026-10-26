@@ -20,6 +20,7 @@ describe('post-view.adapter', () => {
         mimeType: 'image/jpeg',
       },
     ],
+    author: { id: 'author-1', username: 'author', displayName: 'Author', avatarUrl: null },
     hashtags: [],
     status: 'published',
     createdAt: '2026-08-25T00:00:00Z',
@@ -35,7 +36,7 @@ describe('post-view.adapter', () => {
     avatarUrl: 'https://cdn.example.com/avatar.png',
   };
 
-  it('maps dto + author to the feed view model using server media urls', () => {
+  it('maps the embedded author over provided session data using server media urls', () => {
     const post = toPostView(POST_DTO, {
       author: AUTHOR,
       fallbackImageUrls: ['blob:image-src'],
@@ -43,9 +44,9 @@ describe('post-view.adapter', () => {
 
     expect(post).toEqual({
       id: 'post-1',
-      userProfilePic: 'https://cdn.example.com/avatar.png',
-      userName: 'Tester One',
-      username: 'tester',
+      userProfilePic: '',
+      userName: 'Author',
+      username: 'author',
       aboutPost: 'hello world',
       postLikes: '0',
       postComments: '0',
@@ -101,13 +102,17 @@ describe('post-view.adapter', () => {
     expect(postImageUrls(dto, ['blob:local'])).toEqual(['blob:local']);
   });
 
-  it('falls back to username and an empty avatar without author data', () => {
+  it('falls back to username and an empty avatar when the embedded block is empty', () => {
+    const emptyBlock = {
+      ...POST_DTO,
+      author: { id: 'user-1', username: '', displayName: '', avatarUrl: null },
+    };
     const noAvatar = { ...AUTHOR, avatarUrl: null, displayName: null };
-    const post = toPostView(POST_DTO, { author: noAvatar, fallbackImageUrls: 'blob:x' });
+    const post = toPostView(emptyBlock, { author: noAvatar, fallbackImageUrls: 'blob:x' });
     expect(post.userName).toBe('tester');
     expect(post.userProfilePic).toBe('');
 
-    const postNoAuthor = toPostView(POST_DTO, { author: null, fallbackImageUrls: 'blob:x' });
+    const postNoAuthor = toPostView(emptyBlock, { author: null, fallbackImageUrls: 'blob:x' });
     expect(postNoAuthor.userName).toBe('You');
     expect(postNoAuthor.userProfilePic).toBe('');
   });

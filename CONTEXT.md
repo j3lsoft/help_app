@@ -23,7 +23,7 @@ _Avoid_: photo, file, attachment
 Ordered references to the MediaFiles attached to a Post. The order defines position within the post.
 
 **Author**:
-The user who owns the Post. Own Posts always come from the current session; the Home Feed also renders other users' Posts, whose author travels embedded in the feed item.
+The user who owns the Post, embedded as an author block (`id`, `username`, `displayName`, `avatarUrl`) in every post response and in the feed item — resolved at read time, never part of the Post itself. An empty block renders an honest placeholder instead of a name.
 _Avoid_: writer, poster
 
 **Hashtag**:

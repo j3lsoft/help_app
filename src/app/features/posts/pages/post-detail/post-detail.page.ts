@@ -238,23 +238,29 @@ export class PostDetailPage {
       .map((m) => m.publicUrl)
   );
   readonly authorName = computed((): string => {
-    const post = this.post();
+    const embedded = this.post()?.author;
+    if (embedded?.displayName || embedded?.username) {
+      return embedded.displayName || embedded.username;
+    }
     const author = this.auth.currentUser();
-    if (post && author && post.authorId === author.id) {
+    if (author && this.post()?.authorId === author.id) {
       return author.displayName || author.username || 'You';
     }
-    // The v1 `GET /posts/{id}` contract returns only `authorId` with no
-    // embedded author, and there is no `GET /users/{id}` endpoint to resolve
-    // a foreign author by id. Show an honest placeholder instead of the
-    // misleading literal "User".
+    // Empty embedded block (missing profile row) and no session match: show an
+    // honest placeholder instead of the misleading literal "User".
     return 'Unknown author';
   });
 
   readonly authorUsername = computed((): string => {
-    const post = this.post();
-    const author = this.auth.currentUser();
-    if (post && author && post.authorId === author.id && author.username) {
+    const embedded = this.post()?.author;
+    if (embedded?.username) {
       // Avoid repeating the name when there is no separate display name.
+      return embedded.username === embedded.displayName
+        ? ''
+        : `@${embedded.username}`;
+    }
+    const author = this.auth.currentUser();
+    if (author && this.post()?.authorId === author.id && author.username) {
       return author.username === author.displayName
         ? ''
         : `@${author.username}`;
@@ -284,9 +290,12 @@ export class PostDetailPage {
   }
 
   readonly authorAvatar = computed(() => {
-    const post = this.post();
+    const embedded = this.post()?.author;
+    if (embedded?.avatarUrl) {
+      return embedded.avatarUrl;
+    }
     const author = this.auth.currentUser();
-    if (post && author && post.authorId === author.id) {
+    if (author && this.post()?.authorId === author.id) {
       return author.avatarUrl || '';
     }
     return '';

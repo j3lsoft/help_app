@@ -46,6 +46,7 @@ describe('ComposerPage', () => {
         mimeType: 'image/jpeg',
       },
     ],
+    author: { id: 'author-1', username: 'author', displayName: 'Author', avatarUrl: null },
     hashtags: [],
     status: 'published',
     createdAt: '2026-08-25T00:00:00Z',

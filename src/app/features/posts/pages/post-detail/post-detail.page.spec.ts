@@ -39,6 +39,7 @@ const POST_DTO: PostResponseDto = {
       mimeType: 'image/jpeg',
     },
   ],
+  author: { id: 'author-1', username: 'author', displayName: 'Author', avatarUrl: null },
   hashtags: [],
   status: 'published',
   createdAt: '2026-08-25T00:00:00Z',
@@ -159,7 +160,7 @@ describe('PostDetailPage', () => {
     ]);
 
     const host = fixture.nativeElement as HTMLElement;
-    expect(host.textContent).toContain('Tester');
+    expect(host.textContent).toContain('Author');
     expect(host.textContent).toContain('hello carousel');
     expect(host.querySelectorAll('.carousel__image').length).toBe(2);
   });
