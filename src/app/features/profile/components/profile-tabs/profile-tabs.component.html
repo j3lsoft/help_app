@@ -15,5 +15,10 @@
         <ion-icon name="heart-outline" aria-hidden="true"></ion-icon>
       </ion-segment-button>
     }
+    @if (showSaved()) {
+      <ion-segment-button value="saved" aria-label="Saved">
+        <ion-icon name="bookmark-outline" aria-hidden="true"></ion-icon>
+      </ion-segment-button>
+    }
   </ion-segment>
 </div>

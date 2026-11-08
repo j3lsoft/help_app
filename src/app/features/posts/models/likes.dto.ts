@@ -34,6 +34,8 @@ export interface LikedPostResponseDto {
   likedAt: string;
   likeCount: number;
   hasLiked: true;
+  /** Whether the Viewer has also saved this post, resolved from their mark. */
+  hasSaved: boolean;
 }
 
 export interface PaginatedLikedPostsResponseDto {

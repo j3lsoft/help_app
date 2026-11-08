@@ -23,6 +23,7 @@ function makePost(
     updatedAt: '2026-08-25T00:00:00Z',
     likeCount: 7,
     hasLiked: false,
+    hasSaved: false,
   };
 }
 

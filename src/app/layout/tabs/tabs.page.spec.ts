@@ -4,6 +4,7 @@ import { provideIonicAngular } from '@ionic/angular/standalone';
 import { AuthService } from '@features/auth/services/auth.service';
 import { FeedApiService } from '@features/home/services/feed-api.service';
 import { LikesApiService } from '@features/posts/services/likes-api.service';
+import { SavesApiService } from '@features/posts/services/saves-api.service';
 import { TabsPage } from './tabs.page';
 
 describe('TabsPage', () => {
@@ -29,6 +30,14 @@ describe('TabsPage', () => {
             'like',
             'unlike',
             'getLikedPosts',
+          ]),
+        },
+        {
+          provide: SavesApiService,
+          useValue: jasmine.createSpyObj('SavesApiService', [
+            'save',
+            'unsave',
+            'getSavedPosts',
           ]),
         },
       ],

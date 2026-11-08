@@ -1,6 +1,7 @@
 /**
  * UI projection of a server Post, rendered by the post card and profile lists.
- * Engagement field names match the backend contract (`likeCount`, `hasLiked`).
+ * Engagement field names match the backend contract (`likeCount`, `hasLiked`,
+ * `postSaved`).
  */
 export interface Post {
   id: string;
@@ -10,14 +11,12 @@ export interface Post {
   username: string;
   aboutPost: string;
   /**
-   * Engagement totals, embedded at read time by the server. `likeCount` comes
-   * on every publish-read; other counters stay absent until the backend
-   * exposes them, and the card hides unknown counters instead of rendering
-   * fabricated numbers (see docs/adr/0011).
+   * Engagement state, embedded at read time by the server. `likeCount` is the
+   * only counter with a contract: saves are private, so they carry the
+   * Viewer's `postSaved` flag and no count of their own (see docs/adr/0011).
    */
   likeCount?: number;
   postComments?: string;
-  postSaves?: string;
   postSaved?: boolean;
   /** Ordered carousel images. Empty for text-only Posts. */
   postImages: string[];

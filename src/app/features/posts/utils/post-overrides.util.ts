@@ -2,15 +2,14 @@ import { Post } from '../models/post-view.model';
 
 /**
  * Session-local engagement overlay for one Post. The Like flag/count pair is
- * the absolute projected state (a settled like response wins); save keeps the
- * flag + count-delta model.
+ * the absolute projected state (a settled like response wins); the save flag
+ * follows the same model (a settled save response wins; saves have no counter).
  */
 export interface PostEngagementOverride {
   hasLiked?: boolean;
   /** Projected total after a like toggle; authentic value once the API answers. */
   likeCount?: number;
   postSaved?: boolean;
-  saveDelta?: number;
 }
 
 /** A removed Post, kept as a tombstone so later pages cannot resurrect it. */
@@ -72,29 +71,8 @@ export function applyPostOverrides(
       // replaces it on settlement.
       likeCount: engagement.likeCount ?? next.likeCount,
       postSaved: engagement.postSaved ?? next.postSaved,
-      postSaves: engagement.saveDelta
-        ? (shiftPostCount(next.postSaves, engagement.saveDelta) ?? next.postSaves)
-        : next.postSaves,
     };
   }
 
   return next;
-}
-
-/**
- * Shifts a formatted count by `delta`. Only plain integer strings are shifted;
- * already-abbreviated values ("10k") are left untouched rather than corrupted.
- */
-export function shiftPostCount(
-  value: string | undefined,
-  delta: number,
-): string | undefined {
-  if (!value) {
-    return value;
-  }
-  const parsed = Number(value);
-  if (!Number.isFinite(parsed)) {
-    return value;
-  }
-  return String(Math.max(0, parsed + delta));
 }

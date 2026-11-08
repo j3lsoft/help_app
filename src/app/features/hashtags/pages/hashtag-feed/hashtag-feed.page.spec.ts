@@ -5,6 +5,7 @@ import { of, throwError } from 'rxjs';
 import { FeedApiService } from '@features/home/services/feed-api.service';
 import { FeedService } from '@features/home/services/feed.service';
 import { LikesApiService } from '@features/posts/services/likes-api.service';
+import { SavesApiService } from '@features/posts/services/saves-api.service';
 import { PostResponseDto } from '@features/posts/models/post.dto';
 import { PostsApiService } from '@features/posts/services/posts-api.service';
 import { ErrorFacade } from '@core/errors/facades/error.facade';
@@ -22,6 +23,7 @@ const POST_DTO: PostResponseDto = {
   updatedAt: '2026-10-20T10:00:00Z',
   likeCount: 7,
   hasLiked: false,
+  hasSaved: false,
 };
 
 describe('HashtagFeedPage', () => {
@@ -54,6 +56,19 @@ describe('HashtagFeedPage', () => {
             'unlike',
             'getLikedPosts',
           ]),
+        },
+        {
+          provide: SavesApiService,
+          useValue: (() => {
+            const savesApiSpy = jasmine.createSpyObj('SavesApiService', [
+              'save',
+              'unsave',
+              'getSavedPosts',
+            ]);
+            savesApiSpy.save.and.returnValue(of({ hasSaved: true }));
+            savesApiSpy.unsave.and.returnValue(of(void 0));
+            return savesApiSpy;
+          })(),
         },
         { provide: ErrorFacade, useValue: jasmine.createSpyObj('ErrorFacade', ['handle']) },
         {

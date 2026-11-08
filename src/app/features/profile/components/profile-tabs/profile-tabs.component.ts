@@ -6,7 +6,12 @@ import {
 } from '@angular/core';
 import { IonIcon, IonSegment, IonSegmentButton } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
-import { gridOutline, heartOutline, imagesOutline } from 'ionicons/icons';
+import {
+  bookmarkOutline,
+  gridOutline,
+  heartOutline,
+  imagesOutline,
+} from 'ionicons/icons';
 import type { ProfileTab } from '../../models/profile-tab.model';
 
 @Component({
@@ -23,10 +28,15 @@ export class ProfileTabsComponent {
    * own profile shows the tab.
    */
   showLikes = input(false);
+  /**
+   * Same privacy as Likes: saved posts only exist for the authenticated
+   * viewer, so only the own profile shows the tab.
+   */
+  showSaved = input(false);
   tabChange = output<ProfileTab>();
 
   constructor() {
-    addIcons({ gridOutline, heartOutline, imagesOutline });
+    addIcons({ gridOutline, heartOutline, imagesOutline, bookmarkOutline });
   }
 
   onTabChange(event: CustomEvent) {

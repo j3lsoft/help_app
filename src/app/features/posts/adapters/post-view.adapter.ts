@@ -78,7 +78,7 @@ export function toPostView(dto: PostResponseDto, options: PostViewOptions): Post
     likeCount: dto.likeCount,
     hasLiked: dto.hasLiked,
     postImages,
-    postSaved: false,
+    postSaved: dto.hasSaved,
   };
 }
 

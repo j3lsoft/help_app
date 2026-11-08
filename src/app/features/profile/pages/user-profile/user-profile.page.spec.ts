@@ -9,6 +9,7 @@ import { AuthService } from '@features/auth/services/auth.service';
 import { FeedApiService } from '@features/home/services/feed-api.service';
 import { FeedService } from '@features/home/services/feed.service';
 import { LikesApiService } from '@features/posts/services/likes-api.service';
+import { SavesApiService } from '@features/posts/services/saves-api.service';
 import { ErrorFacade } from '@core/errors/facades/error.facade';
 import { PublicProfileResponseDto } from '../../services/profile-api.service';
 import { ProfileService } from '../../services/profile.service';
@@ -70,6 +71,14 @@ describe('UserProfilePage', () => {
       'getLikedPosts',
     ]);
 
+    const savesApiSpy = jasmine.createSpyObj('SavesApiService', [
+      'save',
+      'unsave',
+      'getSavedPosts',
+    ]);
+    savesApiSpy.save.and.returnValue(of({ hasSaved: true }));
+    savesApiSpy.unsave.and.returnValue(of(void 0));
+
     await TestBed.configureTestingModule({
       imports: [UserProfilePage],
       providers: [
@@ -107,6 +116,7 @@ describe('UserProfilePage', () => {
         { provide: PostsApiService, useValue: postsApiSpy },
         { provide: FeedApiService, useValue: feedApiSpy },
         { provide: LikesApiService, useValue: likesApiSpy },
+        { provide: SavesApiService, useValue: savesApiSpy },
         {
           provide: LoggerService,
           useValue: jasmine.createSpyObj('LoggerService', [
@@ -222,6 +232,7 @@ describe('UserProfilePage', () => {
       updatedAt: '2026-08-25T00:00:00Z',
       likeCount: 7,
       hasLiked: false,
+      hasSaved: false,
     };
     postsApiSpy.getUserPosts.and.returnValue(
       of({ items: [post], nextCursor: null, total: 1 }),
@@ -264,6 +275,7 @@ describe('UserProfilePage', () => {
       updatedAt: '2026-08-25T00:00:00Z',
       likeCount: 7,
       hasLiked: false,
+      hasSaved: false,
     };
     postsApiSpy.getUserPosts.and.returnValue(
       of({ items: [post], nextCursor: null, total: 1 }),

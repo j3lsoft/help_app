@@ -27,6 +27,7 @@ describe('post-view.adapter', () => {
     updatedAt: '2026-08-25T00:00:00Z',
     likeCount: 7,
     hasLiked: false,
+    hasSaved: false,
   };
 
   const AUTHOR: AuthUserDto = {
@@ -64,7 +65,7 @@ describe('post-view.adapter', () => {
     expect(post.likeCount).toBe(7);
     expect(post.hasLiked).toBeFalse();
     expect(post.postComments).toBeUndefined();
-    expect(post.postSaves).toBeUndefined();
+    expect(post.postSaved).toBeFalse();
 
     const liked = toPostView(
       { ...POST_DTO, likeCount: 12000, hasLiked: true },
@@ -72,6 +73,11 @@ describe('post-view.adapter', () => {
     );
     expect(liked.likeCount).toBe(12000);
     expect(liked.hasLiked).toBeTrue();
+  });
+
+  it('seeds the save flag from the server `hasSaved` mark', () => {
+    const saved = toPostView({ ...POST_DTO, hasSaved: true }, { author: AUTHOR });
+    expect(saved.postSaved).toBeTrue();
   });
 
   it('orders carousel urls by media position', () => {

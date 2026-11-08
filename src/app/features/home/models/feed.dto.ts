@@ -34,6 +34,11 @@ export interface FeedItemResponseDto {
   likeCount: number;
   /** Whether the authenticated user has liked this post. */
   hasLiked: boolean;
+  /**
+   * Whether the authenticated user has saved this post. Saves are private
+   * (no count travels on any contract).
+   */
+  hasSaved: boolean;
 }
 
 export interface PaginatedFeedResponseDto {

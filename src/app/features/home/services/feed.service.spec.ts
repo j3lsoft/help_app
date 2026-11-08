@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
 import { EngagementStore } from '@features/posts/services/engagement.store';
 import { LikesApiService } from '@features/posts/services/likes-api.service';
+import { SavesApiService } from '@features/posts/services/saves-api.service';
 import { FeedService } from './feed.service';
 import { FeedApiService } from './feed-api.service';
 import {
@@ -18,6 +19,7 @@ function makeFeedItem(id: string, overrides: Partial<FeedItemResponseDto> = {}):
     updatedAt: '2026-10-20T10:00:00Z',
     likeCount: 7,
     hasLiked: false,
+    hasSaved: false,
     media: [
       {
         id: `m-${id}`,
@@ -63,6 +65,19 @@ describe('FeedService', () => {
             'getLikedPosts',
           ]),
         },
+        {
+          provide: SavesApiService,
+          useValue: (() => {
+            const spy = jasmine.createSpyObj('SavesApiService', [
+              'save',
+              'unsave',
+              'getSavedPosts',
+            ]);
+            spy.save.and.returnValue(of({ hasSaved: true }));
+            spy.unsave.and.returnValue(of(void 0));
+            return spy;
+          })(),
+        },
       ],
     });
     service = TestBed.inject(FeedService);
@@ -80,7 +95,7 @@ describe('FeedService', () => {
     expect(post.likeCount).toBe(7);
     expect(post.hasLiked).toBeFalse();
     expect(post.postComments).toBeUndefined();
-    expect(post.postSaves).toBeUndefined();
+    expect(post.postSaved).toBeFalse();
   });
 
   it('should request the first page without cursor and track the next one', () => {

@@ -5,9 +5,8 @@ import { FeedItemResponseDto } from '../models/feed.dto';
  * Maps one feed item to the shared Post view-model.
  *
  * The feed embeds the author, so the card renders real handles instead of the
- * session fallback. The Like engagement (`likeCount`/`hasLiked`) comes embedded
- * in the read contract; other counters stay absent until the backend exposes
- * them.
+ * session fallback. The Like engagement (`likeCount`/`hasLiked`) and the
+ * private save flag (`hasSaved`, no count) come embedded in the read contract.
  */
 export function toFeedPostView(item: FeedItemResponseDto): Post {
   const postImages = [...item.media]
@@ -25,6 +24,6 @@ export function toFeedPostView(item: FeedItemResponseDto): Post {
     likeCount: item.likeCount,
     hasLiked: item.hasLiked,
     postImages,
-    postSaved: false,
+    postSaved: item.hasSaved,
   };
 }

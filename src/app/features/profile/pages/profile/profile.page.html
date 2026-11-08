@@ -40,6 +40,7 @@
   <app-profile-tabs
     [selectedTab]="activeTab()"
     [showLikes]="true"
+    [showSaved]="true"
     (tabChange)="onTabChange($event)"
   ></app-profile-tabs>
 
@@ -71,6 +72,34 @@
       }
     }
     @if (hasMoreLikedPosts() && likedCards().length > 0) {
+      <ion-infinite-scroll threshold="30%" (ionInfinite)="loadMorePosts($event)">
+        <ion-infinite-scroll-content></ion-infinite-scroll-content>
+      </ion-infinite-scroll>
+    }
+  } @else if (activeTab() === 'saved') {
+    @if (isLoadingSavedPosts() && savedCards().length === 0) {
+      <app-profile-skeleton region="content" tab="saved"></app-profile-skeleton>
+    } @else if (savedCards().length === 0) {
+      <div class="profile-page__empty" aria-label="Empty saved posts">
+        <ion-text class="profile-page__empty-text">You have not saved any post yet</ion-text>
+        <ion-button fill="outline" (click)="onTabChange('posts')">See your posts</ion-button>
+      </div>
+    } @else {
+      @for (card of savedCards(); track card.id) {
+        <div class="profile-page__post-wrapper">
+          <app-post-card
+            [post]="card"
+            (likeClick)="handlePostLike(card)"
+            (commentClick)="goToPostDetail(card.id)"
+            (saveClick)="handlePostSave(card)"
+            (postClick)="goToPostDetail($event)"
+            (mediaClick)="goToPostDetail($event.postId, $event.imageIndex)"
+            (hashtagClick)="goToHashtag($event)"
+          ></app-post-card>
+        </div>
+      }
+    }
+    @if (hasMoreSavedPosts() && savedCards().length > 0) {
       <ion-infinite-scroll threshold="30%" (ionInfinite)="loadMorePosts($event)">
         <ion-infinite-scroll-content></ion-infinite-scroll-content>
       </ion-infinite-scroll>

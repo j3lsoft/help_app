@@ -31,7 +31,7 @@ A token starting with `#` inside the Content, extracted by the backend at write 
 _Avoid_: tag, label
 
 **Feed**:
-Chronological list of Posts shown on Home, read from `GET /api/v1/feed` (viewer plus followed users, published only, cursor-paginated). Like engagement totals come embedded in every read (`likeCount`, `hasLiked`), so like counters are real server numbers; save has no contract yet and stays session-local (its counters stay hidden). Session mutations (delete, edit, like, save, create) are propagated across lists through `FeedService`'s mutation log, so a change in one list shows in the others immediately (see `docs/adr/0007`, `docs/adr/0011` and `docs/adr/0012`).
+Chronological list of Posts shown on Home, read from `GET /api/v1/feed` (viewer plus followed users, published only, cursor-paginated). Like engagement totals come embedded in every read (`likeCount`, `hasLiked`), so like counters are real server numbers; the save state comes embedded too as the Viewer's private flag (`hasSaved`) — saves carry no counter (see Save). Session mutations (delete, edit, like, save, create) are propagated across lists through `FeedService`'s mutation log, so a change in one list shows in the others immediately (see `docs/adr/0007`, `docs/adr/0011` and `docs/adr/0012`).
 _Avoid_: timeline, wall
 
 ### Engagement
@@ -44,9 +44,21 @@ _Avoid_: heart, fav, loose "me gusta"
 Reversal of a Like on the same Post. The `DELETE` answers 204 with no counter, so the projected total after an Unlike is the client-trusted decrement until the next authoritative read conciliates it (see `docs/adr/0012`).
 _Avoid_: loose remove like, discount
 
+**Save**:
+The Viewer's private bookmark of a `published` Post, persisted through `POST`/`DELETE /api/v1/posts/{postId}/save` (both idempotent). Every read embeds the state per Post as `hasSaved`. Saves are private by scope decision: only the Viewer's own mark exists, no save count travels on any contract and no save counter is rendered — the UI is the filled bookmark. In the UI it is the toggle behind the bookmark button; both endpoints answer under the same optimistic toggle pattern as Like (see `docs/adr/0012`).
+_Avoid_: bookmark (as a noun for the feature), favorite, keep, loose "guardado"
+
+**Unsave**:
+Reversal of a Save on the same Post. The `DELETE` answers 204 with no body, so the projected flag after an Unsave stands until the next authoritative read (same optimistic pattern as Unlike).
+_Avoid_: loose remove save
+
 **LikedPosts**:
 Private list of Posts the Viewer liked (`GET /api/v1/me/likes`), cursor-paginated, ordered from the most recently liked (`likedAt`). It only renders on the Viewer's own profile; another user's profile has no Likes tab.
 _Avoid_: likes feed, my likes, public likes list
+
+**SavedPosts**:
+Private list of Posts the Viewer saved (`GET /api/v1/me/saves`), cursor-paginated, ordered from the most recently saved (`savedAt`). It only renders on the Viewer's own profile, private like LikedPosts. Un-saving from the list itself removes the item immediately (its overlay save flag goes `false`); a failed request rolls the removal back.
+_Avoid_: saved feed, my saves, bookmarks list
 
 **Post status**:
 Post state: `published`, `draft` or `scheduled`. In v1 the app only creates `published`; the others exist in the API but are not creatable from the app.

@@ -276,11 +276,6 @@
       color: var(--redColor);
       animation: post-card-count-pop 380ms cubic-bezier(0.2, 0.9, 0.3, 1.2);
     }
-
-    &--saved {
-      color: var(--secondaryColor);
-      animation: post-card-count-pop 380ms cubic-bezier(0.2, 0.9, 0.3, 1.2);
-    }
   }
 
   // Keyboard users get a visible ring; pointer users do not.
@@ -335,7 +330,6 @@
     &__action-icon--liked,
     &__action-icon--saved,
     &__action-count--liked,
-    &__action-count--saved,
     &__action-icon-wrap--burst::after {
       animation: none;
     }

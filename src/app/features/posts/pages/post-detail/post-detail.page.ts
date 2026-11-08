@@ -159,7 +159,10 @@ export class PostDetailPage {
   );
 
   readonly saved = computed(() =>
-    this.engagement.postSaved(this.postId()),
+    this.engagement.postSaved(
+      this.postId(),
+      this.postResource.value()?.hasSaved ?? false,
+    ),
   );
   /**
    * Like state from the shared engagement store: the seeded server/base
@@ -380,7 +383,8 @@ export class PostDetailPage {
   }
 
   toggleSave(): void {
-    // Session-local save: no backend toggles the projected overlay directly.
+    // Optimistic HTTP save toggle: the engagement store writes through to the
+    // save endpoints and reconciles the projected overlay when they answer.
     const postSaved = this.saved();
     this.engagement.toggleSave({ id: this.postId(), postSaved });
     if (!postSaved) {

@@ -159,14 +159,6 @@
           aria-hidden="true"
         ></ion-icon>
       </span>
-      @if (post().postSaves !== undefined) {
-        <span
-          class="post-card__action-count"
-          [class.post-card__action-count--saved]="post().postSaved"
-        >
-          {{ post().postSaves | shortNumber }}
-        </span>
-      }
     </button>
     <button
       type="button"

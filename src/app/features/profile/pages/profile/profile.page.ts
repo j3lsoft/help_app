@@ -23,9 +23,11 @@ import { ProfileService } from '@features/profile/services/profile.service';
 import { RelationshipService } from '@features/profile/services/relationship.service';
 import { projectProfilePosts } from '@features/profile/utils/profile-post-projection';
 import { createLikedPostsLoader } from '../../utils/liked-posts.loader';
+import { createSavedPostsLoader } from '../../utils/saved-posts.loader';
 import { toPostView } from '@features/posts/adapters/post-view.adapter';
 import { applyPostOverrides } from '@features/posts/utils/post-overrides.util';
 import { LikesApiService } from '@features/posts/services/likes-api.service';
+import { SavesApiService } from '@features/posts/services/saves-api.service';
 import { buildPostDetailUrl } from '@features/posts/utils/post-detail-url.util';
 import { PostsApiService } from '@features/posts/services/posts-api.service';
 import { EngagementStore } from '@features/posts/services/engagement.store';
@@ -88,6 +90,7 @@ export class ProfilePage implements ViewWillEnter, OnDestroy {
   private relationships = inject(RelationshipService);
   private postsApi = inject(PostsApiService);
   private likesApi = inject(LikesApiService);
+  private savesApi = inject(SavesApiService);
   private feed = inject(FeedService);
   private readonly engagement = inject(EngagementStore);
   private readonly errorFacade = inject(ErrorFacade);
@@ -103,6 +106,11 @@ export class ProfilePage implements ViewWillEnter, OnDestroy {
     logger: this.logger,
   });
 
+  private readonly savedLoader = createSavedPostsLoader({
+    fetchPage: (cursor) => this.savesApi.getSavedPosts({ cursor }),
+    logger: this.logger,
+  });
+
   readonly profilePosts = this.postsLoader.posts;
   readonly isLoadingPosts = this.postsLoader.isLoading;
   readonly hasMorePosts = this.postsLoader.hasMore;
@@ -112,9 +120,13 @@ export class ProfilePage implements ViewWillEnter, OnDestroy {
   readonly isLoadingLikedPosts = this.likesLoader.isLoading;
   readonly hasMoreLikedPosts = this.likesLoader.hasMore;
 
+  readonly isLoadingSavedPosts = this.savedLoader.isLoading;
+  readonly hasMoreSavedPosts = this.savedLoader.hasMore;
+
   readonly activeTab = signal<ProfileTab>('posts');
-  /** The Likes tab loads its own private data source. */
+  /** The Likes/Saved tabs load their own private data sources. */
   private readonly isLikesTab = computed(() => this.activeTab() === 'likes');
+  private readonly isSavedTab = computed(() => this.activeTab() === 'saved');
   readonly viewerOpen = signal(false);
   readonly viewerIndex = signal(0);
 
@@ -137,6 +149,24 @@ export class ProfilePage implements ViewWillEnter, OnDestroy {
       .posts()
       .map((dto) => applyPostOverrides(toPostView(dto, { author }), overrides))
       .filter((post): post is Post => post !== null);
+  });
+
+  /**
+   * Saved posts of the Viewer, projected with the shared engagement overlay.
+   * The server only returns posts the Viewer currently has saved, so an item
+   * the Viewer un-saves from this very list (its overlay save flag goes
+   * `false`, rolled back on failure) disappears immediately and reappears on
+   * rollback or on the next authoritative read.
+   */
+  readonly savedCards = computed<Post[]>(() => {
+    const author = this.authService.currentUser();
+    const overrides = this.feed.overrides();
+    return this.savedLoader
+      .posts()
+      .map((dto) => applyPostOverrides(toPostView(dto, { author }), overrides))
+      .filter(
+        (post): post is Post => post !== null && post.postSaved !== false,
+      );
   });
 
   private readonly media = computed(() => {
@@ -205,6 +235,9 @@ export class ProfilePage implements ViewWillEnter, OnDestroy {
     if (this.isLikesTab()) {
       this.likesLoader.refresh();
     }
+    if (this.isSavedTab()) {
+      this.savedLoader.refresh();
+    }
   }
 
   loadMorePosts(event: CustomEvent) {
@@ -212,6 +245,10 @@ export class ProfilePage implements ViewWillEnter, OnDestroy {
       (event.target as unknown as { complete: () => void }).complete();
     if (this.isLikesTab()) {
       this.likesLoader.loadMore(complete);
+      return;
+    }
+    if (this.isSavedTab()) {
+      this.savedLoader.loadMore(complete);
       return;
     }
     const userId = this.authService.currentUser()?.id;
@@ -233,6 +270,9 @@ export class ProfilePage implements ViewWillEnter, OnDestroy {
       if (this.isLikesTab()) {
         this.likesLoader.refresh();
       }
+      if (this.isSavedTab()) {
+        this.savedLoader.refresh();
+      }
     }
     this.profileResource.reload();
     setTimeout(
@@ -252,13 +292,18 @@ export class ProfilePage implements ViewWillEnter, OnDestroy {
   ngOnDestroy() {
     this.postsLoader.destroy();
     this.likesLoader.destroy();
+    this.savedLoader.destroy();
   }
 
   onTabChange(tab: ProfileTab) {
     const openingLikes = tab === 'likes' && this.activeTab() !== 'likes';
+    const openingSaved = tab === 'saved' && this.activeTab() !== 'saved';
     this.activeTab.set(tab);
     if (openingLikes) {
       this.likesLoader.loadFirst();
+    }
+    if (openingSaved) {
+      this.savedLoader.loadFirst();
     }
   }
 

@@ -30,4 +30,39 @@ describe('ProfileTabsComponent', () => {
 
     expect(emitted).toBe('media');
   });
+
+  it('shows the private Likes and Saved tabs only when asked', async () => {
+    fixture.componentRef.setInput('selectedTab', 'posts');
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    let segmentButtons = fixture.nativeElement.querySelectorAll(
+      'ion-segment-button',
+    );
+    expect(segmentButtons.length).toBe(2);
+
+    fixture.componentRef.setInput('showLikes', true);
+    fixture.componentRef.setInput('showSaved', true);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    segmentButtons = fixture.nativeElement.querySelectorAll('ion-segment-button');
+    expect(segmentButtons.length).toBe(4);
+    const savedIcon = (segmentButtons[3] as HTMLElement).querySelector('ion-icon');
+    expect((savedIcon as unknown as { name: string }).name).toBe('bookmark-outline');
+  });
+
+  it('emits the Saved tab value on segment change', () => {
+    fixture.componentRef.setInput('selectedTab', 'posts');
+    fixture.detectChanges();
+
+    let emitted: ProfileTab | undefined;
+    component.tabChange.subscribe((tab) => (emitted = tab));
+
+    component.onTabChange({
+      detail: { value: 'saved' },
+    } as unknown as CustomEvent);
+
+    expect(emitted).toBe('saved');
+  });
 });

@@ -38,6 +38,12 @@ export interface PostResponseDto {
   likeCount: number;
   /** Whether the viewer has liked this post; `false` for anonymous viewers. */
   hasLiked: boolean;
+  /**
+   * Whether the viewer has saved this post; `false` for anonymous viewers.
+   * Saves are private: only the viewer's own mark exists, there is no save
+   * count.
+   */
+  hasSaved: boolean;
 }
 
 export interface PaginatedPostsResponseDto {

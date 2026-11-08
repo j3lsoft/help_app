@@ -11,6 +11,7 @@ import { RelationshipService } from '@features/profile/services/relationship.ser
 import { AuthService } from '@features/auth/services/auth.service';
 import { FeedApiService } from '@features/home/services/feed-api.service';
 import { LikesApiService } from '@features/posts/services/likes-api.service';
+import { SavesApiService } from '@features/posts/services/saves-api.service';
 import { FeedService } from '@features/home/services/feed.service';
 import { Post } from '@features/posts/models/post-view.model';
 import { LoggerService } from '@core/services/logger.service';
@@ -21,11 +22,21 @@ describe('ProfilePage', () => {
   let component: ProfilePage;
   let fixture: ComponentFixture<ProfilePage>;
   let postsApiSpy: jasmine.SpyObj<PostsApiService>;
+  let savesApiSpy: jasmine.SpyObj<SavesApiService>;
 
   beforeEach(waitForAsync(() => {
     postsApiSpy = jasmine.createSpyObj('PostsApiService', ['getUserPosts']);
     postsApiSpy.getUserPosts.and.returnValue(
       of({ items: [], nextCursor: null, total: 0 }),
+    );
+
+    savesApiSpy = jasmine.createSpyObj('SavesApiService', [
+      'save',
+      'unsave',
+      'getSavedPosts',
+    ]);
+    savesApiSpy.getSavedPosts.and.returnValue(
+      of({ items: [], nextCursor: null }),
     );
 
     const feedApiSpy = jasmine.createSpyObj('FeedApiService', ['getFeed']);
@@ -62,6 +73,10 @@ describe('ProfilePage', () => {
             'unlike',
             'getLikedPosts',
           ]),
+        },
+        {
+          provide: SavesApiService,
+          useValue: savesApiSpy,
         },
         { provide: AuthService, useValue: authSpy },
         { provide: ProfileService, useValue: profileSpy },
@@ -123,6 +138,7 @@ describe('ProfilePage', () => {
             updatedAt: '2026-08-25T00:00:00Z',
             likeCount: 7,
             hasLiked: false,
+            hasSaved: false,
           },
         ],
         nextCursor: 'next-page',
@@ -155,6 +171,7 @@ describe('ProfilePage', () => {
       updatedAt: '2026-08-25T00:00:00Z',
       likeCount: 7,
       hasLiked: false,
+      hasSaved: false,
     };
     postsApiSpy.getUserPosts.and.returnValue(
       of({ items: [post], nextCursor: null, total: 1 }),
@@ -199,8 +216,10 @@ describe('ProfilePage', () => {
     status: 'published' as const,
     createdAt: '2026-08-25T00:00:00Z',
     updatedAt: '2026-08-25T00:00:00Z',
+    savedAt: '2026-08-20T00:00:00Z',
     likeCount: 7,
     hasLiked: false,
+    hasSaved: false,
   };
 
   it('should drop a post tombstoned elsewhere in the app, in the grid and the Media tab', () => {
@@ -226,7 +245,6 @@ describe('ProfilePage', () => {
       username: 'test',
       aboutPost: 'fresh',
       postComments: '0',
-      postSaves: '0',
       postSaved: false,
       postImages: [],
       hasLiked: false,
@@ -236,5 +254,32 @@ describe('ProfilePage', () => {
     fixture.detectChanges();
 
     expect(component.postCards()[0].id).toBe('new');
+  });
+
+  it('loads the Saved tab from the private saves endpoint and drops an un-saved post immediately', () => {
+    savesApiSpy.getSavedPosts.and.returnValue(
+      of({ items: [{ ...SERVER_POST, hasSaved: true }], nextCursor: null }),
+    );
+    savesApiSpy.unsave.and.returnValue(new Subject<void>());
+
+    component.onTabChange('saved');
+
+    expect(savesApiSpy.getSavedPosts).toHaveBeenCalled();
+    expect(component.savedCards().length).toBe(1);
+
+    // Un-saving from the list itself toggles the overlay flag to `false`:
+    // the card drops right away and the DELETE goes out.
+    component.handlePostSave(component.savedCards()[0]);
+
+    expect(component.savedCards().length).toBe(0);
+    expect(savesApiSpy.unsave).toHaveBeenCalledWith('p1');
+    expect(savesApiSpy.save).not.toHaveBeenCalled();
+  });
+
+  it('shows an empty state on the Saved tab when no saved posts exist', () => {
+    component.onTabChange('saved');
+
+    expect(component.savedCards().length).toBe(0);
+    expect(component.isLoadingSavedPosts()).toBeFalse();
   });
 });

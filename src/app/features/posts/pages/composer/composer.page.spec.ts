@@ -8,6 +8,7 @@ import { AuthService } from '@features/auth/services/auth.service';
 import { FeedApiService } from '@features/home/services/feed-api.service';
 import { FeedService } from '@features/home/services/feed.service';
 import { LikesApiService } from '@features/posts/services/likes-api.service';
+import { SavesApiService } from '@features/posts/services/saves-api.service';
 import { of } from 'rxjs';
 import { PostCreationService } from '../../services/post-creation.service';
 import { DeviceGalleryService } from '../../services/device-gallery.service';
@@ -55,6 +56,7 @@ describe('ComposerPage', () => {
     updatedAt: '2026-08-25T00:00:00Z',
     likeCount: 7,
     hasLiked: false,
+    hasSaved: false,
   };
 
   beforeEach(waitForAsync(() => {
@@ -75,6 +77,14 @@ describe('ComposerPage', () => {
     ]);
     likesApiSpy.like.and.returnValue(of({ likeCount: 1, hasLiked: true }));
     likesApiSpy.unlike.and.returnValue(of(void 0));
+
+    const savesApiSpy = jasmine.createSpyObj('SavesApiService', [
+      'save',
+      'unsave',
+      'getSavedPosts',
+    ]);
+    savesApiSpy.save.and.returnValue(of({ hasSaved: true }));
+    savesApiSpy.unsave.and.returnValue(of(void 0));
     postsApiSpy = jasmine.createSpyObj('PostsApiService', [
       'getHashtagSuggestions',
     ]);
@@ -124,6 +134,7 @@ describe('ComposerPage', () => {
         },
         { provide: PostsApiService, useValue: postsApiSpy },
         { provide: LikesApiService, useValue: likesApiSpy },
+        { provide: SavesApiService, useValue: savesApiSpy },
       ],
     }).compileComponents();
 

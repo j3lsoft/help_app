@@ -13,6 +13,7 @@ import { NotificationService } from '@core/services/notification.service';
 import { AuthService } from '@features/auth/services/auth.service';
 import { EngagementStore } from '@features/posts/services/engagement.store';
 import { LikesApiService } from '../..//services/likes-api.service';
+import { SavesApiService } from '../../services/saves-api.service';
 import { FeedApiService } from '@features/home/services/feed-api.service';
 import { FeedService } from '@features/home/services/feed.service';
 import { ErrorFacade } from '@core/errors/facades/error.facade';
@@ -48,6 +49,7 @@ const POST_DTO: PostResponseDto = {
   updatedAt: '2026-08-25T00:00:00Z',
   likeCount: 7,
   hasLiked: false,
+  hasSaved: false,
 };
 
 describe('PostDetailPage', () => {
@@ -92,6 +94,14 @@ describe('PostDetailPage', () => {
     ]);
     likesApiSpy.like.and.returnValue(pendingLike$);
     likesApiSpy.unlike.and.returnValue(of(void 0));
+
+    const savesApiSpy = jasmine.createSpyObj('SavesApiService', [
+      'save',
+      'unsave',
+      'getSavedPosts',
+    ]);
+    savesApiSpy.save.and.returnValue(of({ hasSaved: true }));
+    savesApiSpy.unsave.and.returnValue(of(void 0));
     errorFacadeSpy = jasmine.createSpyObj('ErrorFacade', [
       'handle',
       'getMessage',
@@ -135,6 +145,7 @@ describe('PostDetailPage', () => {
         { provide: NotificationService, useValue: notificationSpy },
         { provide: PostsApiService, useValue: postsApiSpy },
         { provide: LikesApiService, useValue: likesApiSpy },
+        { provide: SavesApiService, useValue: savesApiSpy },
         {
           provide: FeedApiService,
           useValue: jasmine.createSpyObj('FeedApiService', ['getFeed']),
@@ -226,10 +237,12 @@ describe('PostDetailPage', () => {
     expect(host.querySelector('button.detail__date')).toBeNull();
   });
 
-  it('should toggle save locally through the shared store without a request', () => {
+  it('should toggle save through the shared store with a write-through request', () => {
+    const savesApiSpy = TestBed.inject(SavesApiService) as jasmine.SpyObj<SavesApiService>;
     expect(component.saved()).toBeFalse();
 
     component.toggleSave();
+    expect(savesApiSpy.save).toHaveBeenCalledWith('post-1');
     expect(component.saved()).toBeTrue();
     expect(
       TestBed.inject(FeedService)
@@ -238,6 +251,7 @@ describe('PostDetailPage', () => {
     ).toBeTrue();
 
     component.toggleSave();
+    expect(savesApiSpy.unsave).toHaveBeenCalledWith('post-1');
     expect(component.saved()).toBeFalse();
   });
 
@@ -270,7 +284,6 @@ describe('PostDetailPage', () => {
     fixture.detectChanges();
 
     expect(host.querySelector('.detail__action-icon-wrap--saved')).not.toBeNull();
-    expect(host.querySelector('.detail__action-count--saved')).not.toBeNull();
   });
 
   it('should scroll to the inline comments instead of navigating away', () => {
@@ -600,6 +613,7 @@ describe('PostDetailPage navigation', () => {
         },
         { provide: PostsApiService, useValue: postsApiSpy },
         { provide: LikesApiService, useValue: jasmine.createSpyObj("LikesApiService", ["like", "unlike", "getLikedPosts"]) },
+        { provide: SavesApiService, useValue: jasmine.createSpyObj("SavesApiService", ["save", "unsave", "getSavedPosts"]) },
         {
           provide: FeedApiService,
           useValue: jasmine.createSpyObj('FeedApiService', ['getFeed']),
@@ -699,6 +713,7 @@ describe('PostDetailPage as visitor', () => {
         },
         { provide: PostsApiService, useValue: postsApiSpy },
         { provide: LikesApiService, useValue: jasmine.createSpyObj("LikesApiService", ["like", "unlike", "getLikedPosts"]) },
+        { provide: SavesApiService, useValue: jasmine.createSpyObj("SavesApiService", ["save", "unsave", "getSavedPosts"]) },
         {
           provide: FeedApiService,
           useValue: jasmine.createSpyObj('FeedApiService', ['getFeed']),

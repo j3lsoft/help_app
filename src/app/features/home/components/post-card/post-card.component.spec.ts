@@ -11,7 +11,6 @@ const SINGLE: Post = {
   aboutPost: 'hello',
   likeCount: 10300,
   postComments: '100',
-  postSaves: '35',
   postSaved: false,
   postImages: ['a.png'],
   hasLiked: false,

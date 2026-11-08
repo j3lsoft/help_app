@@ -13,7 +13,6 @@ const BASE: Post = {
   aboutPost: 'hello',
   likeCount: 10,
   postComments: '0',
-  postSaves: '4',
   postSaved: false,
   postImages: ['a.png'],
   hasLiked: false,
@@ -69,38 +68,31 @@ describe('applyPostOverrides', () => {
     expect(result?.likeCount).toBe(11);
   });
 
-  it('applies the save flag and shifts the save count', () => {
+  it('applies the save overlay flag over the server state', () => {
     const result = applyPostOverrides(
       BASE,
       overrides({
-        engagement: new Map([['p1', { postSaved: true, saveDelta: 1 }]]),
+        engagement: new Map([['p1', { postSaved: true }]]),
       }),
     );
     expect(result?.postSaved).toBeTrue();
-    expect(result?.postSaves).toBe('5');
   });
 
-  it('leaves abbreviated save counts intact instead of corrupting them', () => {
+  it('keeps the save flag false when the overlay un-saves without a count model', () => {
     const result = applyPostOverrides(
-      { ...BASE, postSaves: '10k' },
-      overrides({ engagement: new Map([['p1', { postSaved: true, saveDelta: 1 }]]) }),
+      { ...BASE, postSaved: true },
+      overrides({
+        engagement: new Map([['p1', { postSaved: false }]]),
+      }),
     );
-    expect(result?.postSaves).toBe('10k');
-  });
-
-  it('floors a decremented save count at zero', () => {
-    const result = applyPostOverrides(
-      { ...BASE, postSaves: '0' },
-      overrides({ engagement: new Map([['p1', { postSaved: false, saveDelta: -1 }]]) }),
-    );
-    expect(result?.postSaves).toBe('0');
+    expect(result?.postSaved).toBeFalse();
   });
 
   it('keeps the base like count while the overlay only carries the save state', () => {
     const result = applyPostOverrides(
       BASE,
       overrides({
-        engagement: new Map([['p1', { postSaved: true, saveDelta: 1 }]]),
+        engagement: new Map([['p1', { postSaved: true }]]),
       }),
     );
     expect(result?.likeCount).toBe(10);

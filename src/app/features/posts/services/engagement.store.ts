@@ -6,7 +6,9 @@ import {
   PostEngagementOverride,
 } from '../utils/post-overrides.util';
 import { PostLikeResponseDto } from '../models/likes.dto';
+import { PostSaveResponseDto } from '../models/saves.dto';
 import { LikesApiService } from './likes-api.service';
+import { SavesApiService } from './saves-api.service';
 
 /** Current projected like state of one Post, whatever surface the caller owns. */
 export interface LikeView {
@@ -17,30 +19,34 @@ export interface LikeView {
   likeCount?: number;
 }
 
-/** Current projected save state of one Post (session-local, no server counters). */
+/** Current projected save state of one Post, whatever surface the caller owns. */
 export interface SaveView {
   id: string;
+  /** Whether the Viewer is currently shown the post as saved. */
   postSaved?: boolean;
 }
 
-const ERROR_MESSAGE = 'Could not update like. Please try again.';
+const LIKE_ERROR_MESSAGE = 'Could not update like. Please try again.';
+const SAVE_ERROR_MESSAGE = 'Could not update save. Please try again.';
 
 /**
  * Session-wide store of the like/save engagement overlay. Every surface
- * (feed, profile, post detail) reads and writes the same map, so a like made
- * in one list is visible in the others immediately, and the authoritative
- * count returned by the like endpoint conciliates the optimistic value.
+ * (feed, profile, post detail) reads and writes the same map, so an
+ * engagement made in one list is visible in the others immediately, and the
+ * authoritative answer of each endpoint conciliates the optimistic values.
  *
- * The overlay holds the absolute projected state: the like total the Viewer
- * is shown. On a like, the server answer replaces it; on an unlike, the
- * DELETE answers without a counter, so the client-trusted decrement stands
- * until the next authoritative read.
+ * The overlay holds the absolute projected state: like/save flags the Viewer
+ * is shown, plus the like total. On a save/like, the server answer replaces
+ * the flag (and the like total); on an unlike/unsave, the DELETE answers
+ * without a body (and the unlike without a counter), so the projected state
+ * stands until the next authoritative read.
  */
 @Injectable({
   providedIn: 'root',
 })
 export class EngagementStore {
   private readonly likesApi = inject(LikesApiService);
+  private readonly savesApi = inject(SavesApiService);
   private readonly notification = inject(NotificationService);
   private readonly logger = inject(LoggerService);
 
@@ -65,7 +71,7 @@ export class EngagementStore {
     return override.likeCount !== undefined ? override.likeCount : base;
   }
 
-  /** Viewer's save state: the overlay wins over the projected base flag. */
+  /** Viewer's save state: the overlay wins over the server/base flag. */
   postSaved(postId: string, base = false): boolean {
     return this._engagement().get(postId)?.postSaved ?? base;
   }
@@ -95,28 +101,45 @@ export class EngagementStore {
       this.likesApi.like(view.id).subscribe({
         next: (response) => this.settle(view.id, entry, response),
         error: (error: unknown) =>
-          this.fail('like', view.id, snapshot, entry, error),
+          this.fail('like', view.id, snapshot, entry, error, LIKE_ERROR_MESSAGE),
       });
     } else {
       this.likesApi.unlike(view.id).subscribe({
         error: (error: unknown) =>
-          this.fail('unlike', view.id, snapshot, entry, error),
+          this.fail('unlike', view.id, snapshot, entry, error, LIKE_ERROR_MESSAGE),
       });
     }
   }
 
-  /** Session-local save toggle; no backend contract, no request. */
+  /**
+   * Optimistic toggle with a write-through request (same pattern as
+   * `toggleLike`, `docs/adr/0012`). A failed request rolls the overlay back
+   * to the state before the tap, with a single error toast. Either
+   * settlement or rollback only applies while this toggle's entry is still
+   * the latest write for the post, so a newer tap is never clobbered.
+   */
   toggleSave(view: SaveView): void {
-    this._engagement.update((map) => {
-      const current = map.get(view.id) ?? {};
-      const nextFlag = !(view.postSaved ?? false);
-      const nextDelta = (current.saveDelta ?? 0) + (nextFlag ? 1 : -1);
-      return new Map(map).set(view.id, {
-        ...current,
-        postSaved: nextFlag,
-        saveDelta: nextDelta,
+    const snapshot = this._engagement().get(view.id);
+    const nextFlag = !(view.postSaved ?? false);
+
+    const entry: PostEngagementOverride = {
+      ...snapshot,
+      postSaved: nextFlag,
+    };
+    this._engagement.update((map) => new Map(map).set(view.id, entry));
+
+    if (nextFlag) {
+      this.savesApi.save(view.id).subscribe({
+        next: (response) => this.settleSave(view.id, entry, response),
+        error: (error: unknown) =>
+          this.fail('save', view.id, snapshot, entry, error, SAVE_ERROR_MESSAGE),
       });
-    });
+    } else {
+      this.savesApi.unsave(view.id).subscribe({
+        error: (error: unknown) =>
+          this.fail('unsave', view.id, snapshot, entry, error, SAVE_ERROR_MESSAGE),
+      });
+    }
   }
 
   /** Clears the whole overlay (e.g. on logout). */
@@ -127,7 +150,8 @@ export class EngagementStore {
   /**
    * Conciliates with the authoritative answer of a like, but only while this
    * toggle's entry is still the latest write: a newer toggle keeps its own
-   * optimistic state until its own request answers.
+   * optimistic state until its own request answers. The entry's other
+   * engagement state (e.g. a settled save) is preserved.
    */
   private settle(
     postId: string,
@@ -139,18 +163,41 @@ export class EngagementStore {
     }
     this._engagement.update((map) =>
       new Map(map).set(postId, {
+        ...entry,
         hasLiked: response.hasLiked,
         likeCount: response.likeCount,
       })
     );
   }
 
+  /**
+   * Conciliates with the authoritative answer of a save, same guard as
+   * `settle`: the save answer replaces the save flag; the DELETE answers
+   * without a body, so no settle happens there.
+   */
+  private settleSave(
+    postId: string,
+    entry: PostEngagementOverride,
+    response: PostSaveResponseDto,
+  ): void {
+    if (this._engagement().get(postId) !== entry) {
+      return;
+    }
+    this._engagement.update((map) =>
+      new Map(map).set(postId, {
+        ...entry,
+        postSaved: response.hasSaved,
+      })
+    );
+  }
+
   private fail(
-    action: 'like' | 'unlike',
+    action: 'like' | 'unlike' | 'save' | 'unsave',
     postId: string,
     snapshot: PostEngagementOverride | undefined,
     entry: PostEngagementOverride,
     error: unknown,
+    message: string,
   ): void {
     // Restore the state exactly as it was before the toggle, but only when
     // this toggle's entry is still the latest write; a newer tap owns the
@@ -175,7 +222,7 @@ export class EngagementStore {
     // Technical errors already toast + mark handled at the interceptor; a
     // second toast for the same failure would be duplicate UX noise.
     if (!isHandled(appError)) {
-      void this.notification.showError(ERROR_MESSAGE);
+      void this.notification.showError(message);
     }
   }
 }
