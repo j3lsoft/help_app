@@ -29,6 +29,8 @@ import { addIcons } from 'ionicons';
 import { search } from 'ionicons/icons';
 import { catchError, EMPTY, finalize } from 'rxjs';
 import { PostCardComponent } from '../../components/post-card/post-card.component';
+import { EngagementStore } from '@features/posts/services/engagement.store';
+import { Post } from '@features/posts/models/post-view.model';
 import { buildPostDetailUrl } from '@features/posts/utils/post-detail-url.util';
 import {
   StoryListComponent,
@@ -78,6 +80,7 @@ export class HomePage implements ViewWillEnter {
   private readonly relationships = inject(RelationshipService);
   private readonly errorFacade = inject(ErrorFacade);
   private readonly feed = inject(FeedService);
+  private readonly engagement = inject(EngagementStore);
 
   readonly usersStories = signal<UserStory[]>(MOCK_USERS_STORIES);
   readonly postsList = this.feed.posts;
@@ -145,12 +148,12 @@ export class HomePage implements ViewWillEnter {
     this.router.navigateByUrl(`post-detail/${postId}`);
   }
 
-  handlePostLike(postId: string) {
-    this.feed.toggleLike(postId);
+  handlePostLike(post: Post) {
+    this.engagement.toggleLike(post);
   }
 
-  handlePostSave(postId: string) {
-    this.feed.toggleSave(postId);
+  handlePostSave(post: Post) {
+    this.engagement.toggleSave(post);
   }
 
   handleFollowToggle(userId: string) {

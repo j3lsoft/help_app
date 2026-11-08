@@ -1,5 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
+import { EngagementStore } from '@features/posts/services/engagement.store';
+import { LikesApiService } from '@features/posts/services/likes-api.service';
 import { FeedService } from './feed.service';
 import { FeedApiService } from './feed-api.service';
 import {
@@ -14,6 +16,8 @@ function makeFeedItem(id: string, overrides: Partial<FeedItemResponseDto> = {}):
     status: 'published',
     createdAt: '2026-10-20T10:00:00Z',
     updatedAt: '2026-10-20T10:00:00Z',
+    likeCount: 7,
+    hasLiked: false,
     media: [
       {
         id: `m-${id}`,
@@ -49,12 +53,22 @@ describe('FeedService', () => {
     api.getFeed.and.returnValue(of(makePage([makeFeedItem('p1')])));
 
     TestBed.configureTestingModule({
-      providers: [{ provide: FeedApiService, useValue: api }],
+      providers: [
+        { provide: FeedApiService, useValue: api },
+        {
+          provide: LikesApiService,
+          useValue: jasmine.createSpyObj('LikesApiService', [
+            'like',
+            'unlike',
+            'getLikedPosts',
+          ]),
+        },
+      ],
     });
     service = TestBed.inject(FeedService);
   });
 
-  it('should project feed items into view posts with the embedded author and no counters', () => {
+  it('should project feed items into view posts with the embedded author and like engagement', () => {
     service.refresh().subscribe();
 
     const post = service.posts()[0];
@@ -63,7 +77,8 @@ describe('FeedService', () => {
     expect(post.userName).toBe('Alice Sierra');
     expect(post.aboutPost).toBe('content p1');
     expect(post.postImages).toEqual(['https://cdn.example.com/p1.png']);
-    expect(post.postLikes).toBeUndefined();
+    expect(post.likeCount).toBe(7);
+    expect(post.hasLiked).toBeFalse();
     expect(post.postComments).toBeUndefined();
     expect(post.postSaves).toBeUndefined();
   });
@@ -101,7 +116,7 @@ describe('FeedService', () => {
       username: 'me',
       aboutPost: 'hello',
       postImages: [],
-      postLike: false,
+      hasLiked: false,
     };
 
     service.prependPost(created, 'u1');
@@ -116,20 +131,13 @@ describe('FeedService', () => {
     expect(service.createdPosts()[0].authorId).toBe('u1');
   });
 
-  it('should toggle like and save through the engagement overlay', () => {
+  it('should expose the shared engagement store in its overrides', () => {
     service.refresh().subscribe();
 
-    service.toggleLike('p1');
-    service.toggleSave('p1');
+    TestBed.inject(EngagementStore).toggleSave({ id: 'p1' });
 
-    expect(service.posts()[0].postLike).toBeTrue();
     expect(service.posts()[0].postSaved).toBeTrue();
-    const engagement = service.overrides().engagement.get('p1');
-    expect(engagement?.likeDelta).toBe(1);
-    expect(engagement?.saveDelta).toBe(1);
-
-    service.toggleLike('p1');
-    expect(service.posts()[0].postLike).toBeFalse();
+    expect(service.overrides().engagement.get('p1')?.postSaved).toBeTrue();
   });
 
   it('should expose edited content as an overlay for other lists', () => {
@@ -160,10 +168,10 @@ describe('FeedService', () => {
 
   it('should clear the fetched pages and every mutation on reset', () => {
     service.refresh().subscribe();
-    service.toggleLike('p1');
+    TestBed.inject(EngagementStore).toggleSave({ id: 'p1' });
     service.updatePostContent('p1', 'patched');
     service.prependPost(
-      { id: 'mine', userProfilePic: '', userName: 'You', username: 'me', aboutPost: '', postImages: [], postLike: false },
+      { id: 'mine', userProfilePic: '', userName: 'You', username: 'me', aboutPost: '', postImages: [], hasLiked: false },
       'u1'
     );
 

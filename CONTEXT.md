@@ -31,8 +31,22 @@ A token starting with `#` inside the Content, extracted by the backend at write 
 _Avoid_: tag, label
 
 **Feed**:
-Chronological list of Posts shown on Home, read from `GET /api/v1/feed` (viewer plus followed users, published only, cursor-paginated). Its items carry no engagement totals, so like/save/comment counters stay hidden until the API exposes them; like/save are session-local. Session mutations (delete, edit, like, save, create) are propagated across lists through `FeedService`'s mutation log, so a change in one list shows in the others immediately (see `docs/adr/0007` and `docs/adr/0011`).
+Chronological list of Posts shown on Home, read from `GET /api/v1/feed` (viewer plus followed users, published only, cursor-paginated). Like engagement totals come embedded in every read (`likeCount`, `hasLiked`), so like counters are real server numbers; save has no contract yet and stays session-local (its counters stay hidden). Session mutations (delete, edit, like, save, create) are propagated across lists through `FeedService`'s mutation log, so a change in one list shows in the others immediately (see `docs/adr/0007`, `docs/adr/0011` and `docs/adr/0012`).
 _Avoid_: timeline, wall
+
+### Engagement
+
+**Like**:
+The Viewer's appreciation of a `published` Post, persisted through `POST`/`DELETE /api/v1/posts/{postId}/like` (both idempotent). Every read embeds the engagement per Post: `hasLiked` (whether the Viewer liked it) and `likeCount` (running total). In the UI it is the filled heart. Any counter the source does not expose stays hidden — no zero is invented (see `docs/adr/0011`).
+_Avoid_: heart, fav, loose "me gusta"
+
+**Unlike**:
+Reversal of a Like on the same Post. The `DELETE` answers 204 with no counter, so the projected total after an Unlike is the client-trusted decrement until the next authoritative read conciliates it (see `docs/adr/0012`).
+_Avoid_: loose remove like, discount
+
+**LikedPosts**:
+Private list of Posts the Viewer liked (`GET /api/v1/me/likes`), cursor-paginated, ordered from the most recently liked (`likedAt`). It only renders on the Viewer's own profile; another user's profile has no Likes tab.
+_Avoid_: likes feed, my likes, public likes list
 
 **Post status**:
 Post state: `published`, `draft` or `scheduled`. In v1 the app only creates `published`; the others exist in the API but are not creatable from the app.

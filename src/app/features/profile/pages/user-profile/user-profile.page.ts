@@ -46,6 +46,7 @@ import { PROFILE_ERROR_MAP } from '../../errors/profile-error.config';
 import { ProfileService } from '../../services/profile.service';
 import { RelationshipService } from '../../services/relationship.service';
 import { PostsApiService } from '@features/posts/services/posts-api.service';
+import { EngagementStore } from '@features/posts/services/engagement.store';
 import { projectProfilePosts } from '@features/profile/utils/profile-post-projection';
 import { buildPostDetailUrl } from '@features/posts/utils/post-detail-url.util';
 import { ProfileTab } from '../../models/profile-tab.model';
@@ -89,6 +90,7 @@ export class UserProfilePage implements ViewWillEnter, OnDestroy {
   private readonly relationships = inject(RelationshipService);
   private readonly postsApi = inject(PostsApiService);
   private readonly feed = inject(FeedService);
+  private readonly engagement = inject(EngagementStore);
 
   private readonly profileLoadError = signal<AppError | null>(null);
 
@@ -325,12 +327,12 @@ export class UserProfilePage implements ViewWillEnter, OnDestroy {
     this.viewerOpen.set(false);
   }
 
-  handlePostLike(postId: string) {
-    this.feed.toggleLike(postId);
+  handlePostLike(post: Post) {
+    this.engagement.toggleLike(post);
   }
 
-  handlePostSave(postId: string) {
-    this.feed.toggleSave(postId);
+  handlePostSave(post: Post) {
+    this.engagement.toggleSave(post);
   }
 
   goToPostDetail(postId: string, imageIndex?: number) {

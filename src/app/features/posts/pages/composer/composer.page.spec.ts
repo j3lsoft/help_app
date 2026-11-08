@@ -7,6 +7,7 @@ import { MediaUpload } from '@core/services/media/upload/services/media-upload.s
 import { AuthService } from '@features/auth/services/auth.service';
 import { FeedApiService } from '@features/home/services/feed-api.service';
 import { FeedService } from '@features/home/services/feed.service';
+import { LikesApiService } from '@features/posts/services/likes-api.service';
 import { of } from 'rxjs';
 import { PostCreationService } from '../../services/post-creation.service';
 import { DeviceGalleryService } from '../../services/device-gallery.service';
@@ -31,6 +32,7 @@ describe('ComposerPage', () => {
   let publishSpy: jasmine.SpyObj<PostPublishService>;
   let notificationSpy: jasmine.SpyObj<NotificationService>;
   let postsApiSpy: jasmine.SpyObj<PostsApiService>;
+  let likesApiSpy: jasmine.SpyObj<LikesApiService>;
   let postCreationService: PostCreationService;
 
   const POST_DTO: PostResponseDto = {
@@ -51,6 +53,8 @@ describe('ComposerPage', () => {
     status: 'published',
     createdAt: '2026-08-25T00:00:00Z',
     updatedAt: '2026-08-25T00:00:00Z',
+    likeCount: 7,
+    hasLiked: false,
   };
 
   beforeEach(waitForAsync(() => {
@@ -64,6 +68,13 @@ describe('ComposerPage', () => {
     mediaUploadSpy = jasmine.createSpyObj('MediaUpload', ['upload', 'remove']);
     mediaUploadSpy.remove.and.resolveTo();
     publishSpy = jasmine.createSpyObj('PostPublishService', ['publish']);
+    likesApiSpy = jasmine.createSpyObj('LikesApiService', [
+      'like',
+      'unlike',
+      'getLikedPosts',
+    ]);
+    likesApiSpy.like.and.returnValue(of({ likeCount: 1, hasLiked: true }));
+    likesApiSpy.unlike.and.returnValue(of(void 0));
     postsApiSpy = jasmine.createSpyObj('PostsApiService', [
       'getHashtagSuggestions',
     ]);
@@ -112,6 +123,7 @@ describe('ComposerPage', () => {
           useValue: jasmine.createSpyObj('FeedApiService', ['getFeed']),
         },
         { provide: PostsApiService, useValue: postsApiSpy },
+        { provide: LikesApiService, useValue: likesApiSpy },
       ],
     }).compileComponents();
 

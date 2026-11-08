@@ -55,9 +55,9 @@ import { ImageLightboxComponent } from '@shared/components/image-lightbox/image-
 import { PostMediaCarouselComponent } from '@shared/components/post-media-carousel/post-media-carousel.component';
 import { ShortNumberPipe } from '@shared/pipes/short-number.pipe';
 import { splitHashtagSegments } from '@shared/utils/hashtag.utils';
+import { EngagementStore } from '@features/posts/services/engagement.store';
 import { FeedService } from '@features/home/services/feed.service';
 import { PostCommentsComponent } from '../../components/post-comments/post-comments.component';
-import { createEngagementSeed } from '../../data/post-engagement.mock';
 import { ErrorFacade } from 'src/app/core/errors/facades/error.facade';
 import { POST_ERROR_MAP } from '../../errors/post-error.config';
 import { PostsApiService } from '../../services/posts-api.service';
@@ -92,6 +92,7 @@ export class PostDetailPage {
   private readonly postsApi = inject(PostsApiService);
   private readonly auth = inject(AuthService);
   private readonly feed = inject(FeedService);
+  private readonly engagement = inject(EngagementStore);
   private readonly notification = inject(NotificationService);
   private readonly errorFacade = inject(ErrorFacade);
   private readonly logger = inject(LoggerService);
@@ -119,11 +120,7 @@ export class PostDetailPage {
     // failure is cleared by the resource stream itself (see below), since it
     // can fail synchronously before this effect gets a chance to run.
     effect(() => {
-      const seed = createEngagementSeed(this.postId());
-      this.liked.set(false);
-      this.saved.set(false);
-      this.likeCount.set(seed.likes);
-      this.saveCount.set(seed.saves);
+      this.postId();
       this.menuOpen.set(false);
       this.editing.set(false);
       this.viewerOpen.set(false);
@@ -161,10 +158,21 @@ export class PostDetailPage {
     { initialValue: 0 }
   );
 
-  readonly liked = signal(false);
-  readonly saved = signal(false);
-  readonly likeCount = signal(0);
-  readonly saveCount = signal(0);
+  readonly saved = computed(() =>
+    this.engagement.postSaved(this.postId()),
+  );
+  /**
+   * Like state from the shared engagement store: the seeded server/base
+   * values plus whatever this session toggled (optimistic, reconciled by the
+   * like response).
+   */
+  readonly liked = computed(() =>
+    this.engagement.hasLiked(this.postId(), this.postResource.value()?.hasLiked ?? false),
+  );
+  readonly likeCount = computed(() =>
+    this.engagement.likeCount(this.postId(), this.postResource.value()?.likeCount),
+  );
+
   readonly viewerOpen = signal(false);
   readonly viewerIndex = signal(0);
 
@@ -347,10 +355,10 @@ export class PostDetailPage {
   }
 
   toggleLike(): void {
-    const next = !this.liked();
-    this.liked.set(next);
-    this.likeCount.update((count) => Math.max(0, count + (next ? 1 : -1)));
-    if (next) {
+    const hasLiked = this.liked();
+    const likeCount = this.likeCount();
+    this.engagement.toggleLike({ id: this.postId(), hasLiked, likeCount });
+    if (!hasLiked) {
       void this.haptic();
     }
   }
@@ -372,10 +380,10 @@ export class PostDetailPage {
   }
 
   toggleSave(): void {
-    const next = !this.saved();
-    this.saved.set(next);
-    this.saveCount.update((count) => Math.max(0, count + (next ? 1 : -1)));
-    if (next) {
+    // Session-local save: no backend toggles the projected overlay directly.
+    const postSaved = this.saved();
+    this.engagement.toggleSave({ id: this.postId(), postSaved });
+    if (!postSaved) {
       void this.haptic();
     }
   }

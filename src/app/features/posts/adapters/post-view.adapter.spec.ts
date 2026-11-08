@@ -25,6 +25,8 @@ describe('post-view.adapter', () => {
     status: 'published',
     createdAt: '2026-08-25T00:00:00Z',
     updatedAt: '2026-08-25T00:00:00Z',
+    likeCount: 7,
+    hasLiked: false,
   };
 
   const AUTHOR: AuthUserDto = {
@@ -48,14 +50,28 @@ describe('post-view.adapter', () => {
       userName: 'Author',
       username: 'author',
       aboutPost: 'hello world',
-      postLikes: '0',
-      postComments: '0',
-      postSaves: '0',
+      likeCount: 7,
+      hasLiked: false,
       postSaved: false,
       postImages: ['https://storage.example.com/uploads/post.jpg'],
-      postLike: false,
       createdAt: '2026-08-25T00:00:00Z',
     });
+  });
+
+  it('maps the embedded like engagement as numbers, leaving other counters out', () => {
+    const post = toPostView(POST_DTO, { author: AUTHOR });
+
+    expect(post.likeCount).toBe(7);
+    expect(post.hasLiked).toBeFalse();
+    expect(post.postComments).toBeUndefined();
+    expect(post.postSaves).toBeUndefined();
+
+    const liked = toPostView(
+      { ...POST_DTO, likeCount: 12000, hasLiked: true },
+      { author: AUTHOR },
+    );
+    expect(liked.likeCount).toBe(12000);
+    expect(liked.hasLiked).toBeTrue();
   });
 
   it('orders carousel urls by media position', () => {

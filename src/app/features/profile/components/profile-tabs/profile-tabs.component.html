@@ -10,5 +10,10 @@
     <ion-segment-button value="media" aria-label="Media">
       <ion-icon name="images-outline" aria-hidden="true"></ion-icon>
     </ion-segment-button>
+    @if (showLikes()) {
+      <ion-segment-button value="likes" aria-label="Likes">
+        <ion-icon name="heart-outline" aria-hidden="true"></ion-icon>
+      </ion-segment-button>
+    }
   </ion-segment>
 </div>

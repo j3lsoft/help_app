@@ -4,6 +4,7 @@ import { provideIonicAngular } from '@ionic/angular/standalone';
 import { of, throwError } from 'rxjs';
 import { FeedApiService } from '@features/home/services/feed-api.service';
 import { FeedService } from '@features/home/services/feed.service';
+import { LikesApiService } from '@features/posts/services/likes-api.service';
 import { PostResponseDto } from '@features/posts/models/post.dto';
 import { PostsApiService } from '@features/posts/services/posts-api.service';
 import { ErrorFacade } from '@core/errors/facades/error.facade';
@@ -19,6 +20,8 @@ const POST_DTO: PostResponseDto = {
   status: 'published',
   createdAt: '2026-10-20T10:00:00Z',
   updatedAt: '2026-10-20T10:00:00Z',
+  likeCount: 7,
+  hasLiked: false,
 };
 
 describe('HashtagFeedPage', () => {
@@ -43,6 +46,14 @@ describe('HashtagFeedPage', () => {
         {
           provide: FeedApiService,
           useValue: jasmine.createSpyObj('FeedApiService', ['getFeed']),
+        },
+        {
+          provide: LikesApiService,
+          useValue: jasmine.createSpyObj('LikesApiService', [
+            'like',
+            'unlike',
+            'getLikedPosts',
+          ]),
         },
         { provide: ErrorFacade, useValue: jasmine.createSpyObj('ErrorFacade', ['handle']) },
         {

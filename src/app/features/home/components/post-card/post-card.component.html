@@ -95,28 +95,28 @@
       type="button"
       class="post-card__action"
       (click)="$event.stopPropagation(); likeClick.emit()"
-      [attr.aria-pressed]="post().postLike"
-      [attr.aria-label]="post().postLike ? 'Unlike post' : 'Like post'"
+      [attr.aria-pressed]="post().hasLiked"
+      [attr.aria-label]="post().hasLiked ? 'Unlike post' : 'Like post'"
     >
       <span
         class="post-card__action-icon-wrap"
-        [class.post-card__action-icon-wrap--liked]="post().postLike"
-        [class.post-card__action-icon-wrap--burst]="post().postLike"
+        [class.post-card__action-icon-wrap--liked]="post().hasLiked"
+        [class.post-card__action-icon-wrap--burst]="post().hasLiked"
       >
         <ion-icon
-          [name]="post().postLike ? 'heart' : 'heart-outline'"
-          [color]="post().postLike ? 'redColor' : 'grayColor'"
+          [name]="post().hasLiked ? 'heart' : 'heart-outline'"
+          [color]="post().hasLiked ? 'redColor' : 'grayColor'"
           class="post-card__action-icon"
-          [class.post-card__action-icon--liked]="post().postLike"
+          [class.post-card__action-icon--liked]="post().hasLiked"
           aria-hidden="true"
         ></ion-icon>
       </span>
-      @if (post().postLikes !== undefined) {
+      @if (post().likeCount !== undefined) {
         <span
           class="post-card__action-count"
-          [class.post-card__action-count--liked]="post().postLike"
+          [class.post-card__action-count--liked]="post().hasLiked"
         >
-          {{ post().postLikes | shortNumber }}
+          {{ post().likeCount | shortNumber }}
         </span>
       }
     </button>

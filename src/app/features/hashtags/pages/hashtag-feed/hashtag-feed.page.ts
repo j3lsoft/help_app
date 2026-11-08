@@ -20,6 +20,7 @@ import {
   ViewWillEnter,
 } from '@ionic/angular/standalone';
 import { FeedService } from '@features/home/services/feed.service';
+import { EngagementStore } from '@features/posts/services/engagement.store';
 import { PostCardComponent } from '@features/home/components/post-card/post-card.component';
 import { toPostView } from '@features/posts/adapters/post-view.adapter';
 import { PostResponseDto } from '@features/posts/models/post.dto';
@@ -64,6 +65,7 @@ export class HashtagFeedPage implements ViewWillEnter {
   private readonly route = inject(ActivatedRoute);
   private readonly postsApi = inject(PostsApiService);
   private readonly feed = inject(FeedService);
+  private readonly engagement = inject(EngagementStore);
   private readonly errorFacade = inject(ErrorFacade);
 
   readonly tag = this.route.snapshot.paramMap.get('tag') ?? '';
@@ -107,12 +109,12 @@ export class HashtagFeedPage implements ViewWillEnter {
     void this.router.navigate(['/hashtag', tag]);
   }
 
-  handleLike(postId: string): void {
-    this.feed.toggleLike(postId);
+  handleLike(post: Post): void {
+    this.engagement.toggleLike(post);
   }
 
-  handleSave(postId: string): void {
-    this.feed.toggleSave(postId);
+  handleSave(post: Post): void {
+    this.engagement.toggleSave(post);
   }
 
   handleRefresh(event: CustomEvent): void {

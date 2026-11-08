@@ -22,8 +22,13 @@ import { ProfileTabsComponent } from '@features/profile/components/profile-tabs/
 import { ProfileService } from '@features/profile/services/profile.service';
 import { RelationshipService } from '@features/profile/services/relationship.service';
 import { projectProfilePosts } from '@features/profile/utils/profile-post-projection';
+import { createLikedPostsLoader } from '../../utils/liked-posts.loader';
+import { toPostView } from '@features/posts/adapters/post-view.adapter';
+import { applyPostOverrides } from '@features/posts/utils/post-overrides.util';
+import { LikesApiService } from '@features/posts/services/likes-api.service';
 import { buildPostDetailUrl } from '@features/posts/utils/post-detail-url.util';
 import { PostsApiService } from '@features/posts/services/posts-api.service';
+import { EngagementStore } from '@features/posts/services/engagement.store';
 import { ImageLightboxComponent } from '@shared/components/image-lightbox/image-lightbox.component';
 import {
   IonButton,
@@ -82,12 +87,19 @@ export class ProfilePage implements ViewWillEnter, OnDestroy {
   private profileService = inject(ProfileService);
   private relationships = inject(RelationshipService);
   private postsApi = inject(PostsApiService);
+  private likesApi = inject(LikesApiService);
   private feed = inject(FeedService);
+  private readonly engagement = inject(EngagementStore);
   private readonly errorFacade = inject(ErrorFacade);
 
   private readonly postsLoader = createProfilePostsLoader({
     fetchPage: (userId, cursor) =>
       this.postsApi.getUserPosts(userId, { cursor, includeTotal: true }),
+    logger: this.logger,
+  });
+
+  private readonly likesLoader = createLikedPostsLoader({
+    fetchPage: (cursor) => this.likesApi.getLikedPosts({ cursor }),
     logger: this.logger,
   });
 
@@ -97,7 +109,12 @@ export class ProfilePage implements ViewWillEnter, OnDestroy {
   readonly postsNotFound = this.postsLoader.notFound;
   readonly postsCount = this.postsLoader.postsCount;
 
+  readonly isLoadingLikedPosts = this.likesLoader.isLoading;
+  readonly hasMoreLikedPosts = this.likesLoader.hasMore;
+
   readonly activeTab = signal<ProfileTab>('posts');
+  /** The Likes tab loads its own private data source. */
+  private readonly isLikesTab = computed(() => this.activeTab() === 'likes');
   readonly viewerOpen = signal(false);
   readonly viewerIndex = signal(0);
 
@@ -110,6 +127,16 @@ export class ProfilePage implements ViewWillEnter, OnDestroy {
       createdPosts: this.feed.createdPosts(),
       overrides: this.feed.overrides(),
     });
+  });
+
+  /** Liked posts of the Viewer, projected with the shared engagement overlay. */
+  readonly likedCards = computed<Post[]>(() => {
+    const author = this.authService.currentUser();
+    const overrides = this.feed.overrides();
+    return this.likesLoader
+      .posts()
+      .map((dto) => applyPostOverrides(toPostView(dto, { author }), overrides))
+      .filter((post): post is Post => post !== null);
   });
 
   private readonly media = computed(() => {
@@ -175,17 +202,24 @@ export class ProfilePage implements ViewWillEnter, OnDestroy {
       .subscribe();
 
     this.postsLoader.refresh(userId);
+    if (this.isLikesTab()) {
+      this.likesLoader.refresh();
+    }
   }
 
   loadMorePosts(event: CustomEvent) {
-    const userId = this.authService.currentUser()?.id;
-    if (!userId) {
+    const complete = () =>
       (event.target as unknown as { complete: () => void }).complete();
+    if (this.isLikesTab()) {
+      this.likesLoader.loadMore(complete);
       return;
     }
-    this.postsLoader.loadMore(userId, () =>
-      (event.target as unknown as { complete: () => void }).complete(),
-    );
+    const userId = this.authService.currentUser()?.id;
+    if (!userId) {
+      complete();
+      return;
+    }
+    this.postsLoader.loadMore(userId, complete);
   }
 
   handleRefresh(event: CustomEvent) {
@@ -196,6 +230,9 @@ export class ProfilePage implements ViewWillEnter, OnDestroy {
         .pipe(catchSocialError(this.errorFacade, 'follow-counts'))
         .subscribe();
       this.postsLoader.refresh(userId);
+      if (this.isLikesTab()) {
+        this.likesLoader.refresh();
+      }
     }
     this.profileResource.reload();
     setTimeout(
@@ -214,10 +251,15 @@ export class ProfilePage implements ViewWillEnter, OnDestroy {
 
   ngOnDestroy() {
     this.postsLoader.destroy();
+    this.likesLoader.destroy();
   }
 
   onTabChange(tab: ProfileTab) {
+    const openingLikes = tab === 'likes' && this.activeTab() !== 'likes';
     this.activeTab.set(tab);
+    if (openingLikes) {
+      this.likesLoader.loadFirst();
+    }
   }
 
   openMedia(index: number) {
@@ -230,12 +272,12 @@ export class ProfilePage implements ViewWillEnter, OnDestroy {
     this.viewerOpen.set(false);
   }
 
-  handlePostLike(postId: string) {
-    this.feed.toggleLike(postId);
+  handlePostLike(post: Post) {
+    this.engagement.toggleLike(post);
   }
 
-  handlePostSave(postId: string) {
-    this.feed.toggleSave(postId);
+  handlePostSave(post: Post) {
+    this.engagement.toggleSave(post);
   }
 
   goToPostDetail(postId: string, imageIndex?: number) {

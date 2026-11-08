@@ -11,12 +11,12 @@ const BASE: Post = {
   userName: 'Alice',
   username: 'alice',
   aboutPost: 'hello',
-  postLikes: '10',
+  likeCount: 10,
   postComments: '0',
   postSaves: '4',
   postSaved: false,
   postImages: ['a.png'],
-  postLike: false,
+  hasLiked: false,
 };
 
 function overrides(partial: Partial<PostOverrides>): PostOverrides {
@@ -42,37 +42,68 @@ describe('applyPostOverrides', () => {
       overrides({ contentPatches: new Map([['p1', 'edited']]) }),
     );
     expect(result?.aboutPost).toBe('edited');
-    expect(result?.postLikes).toBe('10');
+    expect(result?.likeCount).toBe(10);
   });
 
-  it('applies like/save flags and shifts plain integer counts', () => {
+  it('applies the like overlay as the absolute projected state', () => {
     const result = applyPostOverrides(
       BASE,
       overrides({
-        engagement: new Map([
-          ['p1', { postLike: true, likeDelta: 1, postSaved: true, saveDelta: 1 }],
-        ]),
+        engagement: new Map([['p1', { hasLiked: true, likeCount: 11 }]]),
       }),
     );
-    expect(result?.postLike).toBeTrue();
+    expect(result?.hasLiked).toBeTrue();
+    expect(result?.likeCount).toBe(11);
+  });
+
+  it('shows the overlay likeCount over a base that includes foreign likes', () => {
+    // The settled like override keeps the number the Viewer is shown even
+    // when a fresher base carries another user's like; the next authoritative
+    // read re-seeds the base.
+    const result = applyPostOverrides(
+      { ...BASE, likeCount: 12 },
+      overrides({
+        engagement: new Map([['p1', { hasLiked: true, likeCount: 11 }]]),
+      }),
+    );
+    expect(result?.likeCount).toBe(11);
+  });
+
+  it('applies the save flag and shifts the save count', () => {
+    const result = applyPostOverrides(
+      BASE,
+      overrides({
+        engagement: new Map([['p1', { postSaved: true, saveDelta: 1 }]]),
+      }),
+    );
     expect(result?.postSaved).toBeTrue();
-    expect(result?.postLikes).toBe('11');
     expect(result?.postSaves).toBe('5');
   });
 
-  it('leaves abbreviated counts intact instead of corrupting them', () => {
+  it('leaves abbreviated save counts intact instead of corrupting them', () => {
     const result = applyPostOverrides(
-      { ...BASE, postLikes: '10k' },
-      overrides({ engagement: new Map([['p1', { postLike: true, likeDelta: 1 }]]) }),
+      { ...BASE, postSaves: '10k' },
+      overrides({ engagement: new Map([['p1', { postSaved: true, saveDelta: 1 }]]) }),
     );
-    expect(result?.postLikes).toBe('10k');
+    expect(result?.postSaves).toBe('10k');
   });
 
-  it('floors a decremented count at zero', () => {
+  it('floors a decremented save count at zero', () => {
     const result = applyPostOverrides(
-      { ...BASE, postLikes: '0' },
-      overrides({ engagement: new Map([['p1', { postLike: false, likeDelta: -1 }]]) }),
+      { ...BASE, postSaves: '0' },
+      overrides({ engagement: new Map([['p1', { postSaved: false, saveDelta: -1 }]]) }),
     );
-    expect(result?.postLikes).toBe('0');
+    expect(result?.postSaves).toBe('0');
+  });
+
+  it('keeps the base like count while the overlay only carries the save state', () => {
+    const result = applyPostOverrides(
+      BASE,
+      overrides({
+        engagement: new Map([['p1', { postSaved: true, saveDelta: 1 }]]),
+      }),
+    );
+    expect(result?.likeCount).toBe(10);
+    expect(result?.hasLiked).toBeFalse();
   });
 });

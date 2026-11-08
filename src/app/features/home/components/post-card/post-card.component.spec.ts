@@ -9,12 +9,12 @@ const SINGLE: Post = {
   username: 'alicia',
   createdAt: '2026-09-01T00:00:00Z',
   aboutPost: 'hello',
-  postLikes: '10k',
+  likeCount: 10300,
   postComments: '100',
   postSaves: '35',
   postSaved: false,
   postImages: ['a.png'],
-  postLike: false,
+  hasLiked: false,
 };
 
 const CAROUSEL: Post = {

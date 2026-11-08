@@ -23,6 +23,8 @@ function dto(id: string, content = 'server'): PostResponseDto {
     status: 'published',
     createdAt: '2026-09-01T00:00:00Z',
     updatedAt: '2026-09-01T00:00:00Z',
+    likeCount: 7,
+    hasLiked: false,
   };
 }
 
@@ -33,12 +35,11 @@ function created(id: string, authorId: string): CreatedPostEntry {
     userName: 'Alice',
     username: 'alice',
     aboutPost: 'fresh',
-    postLikes: '0',
     postComments: '0',
     postSaves: '0',
     postSaved: false,
     postImages: [],
-    postLike: false,
+    hasLiked: false,
   };
   return { post, authorId };
 }

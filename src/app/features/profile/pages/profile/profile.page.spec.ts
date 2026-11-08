@@ -10,6 +10,7 @@ import { FollowApiService } from '@features/profile/services/follow-api.service'
 import { RelationshipService } from '@features/profile/services/relationship.service';
 import { AuthService } from '@features/auth/services/auth.service';
 import { FeedApiService } from '@features/home/services/feed-api.service';
+import { LikesApiService } from '@features/posts/services/likes-api.service';
 import { FeedService } from '@features/home/services/feed.service';
 import { Post } from '@features/posts/models/post-view.model';
 import { LoggerService } from '@core/services/logger.service';
@@ -54,6 +55,14 @@ describe('ProfilePage', () => {
         provideIonicAngular(),
         { provide: PostsApiService, useValue: postsApiSpy },
         { provide: FeedApiService, useValue: feedApiSpy },
+        {
+          provide: LikesApiService,
+          useValue: jasmine.createSpyObj('LikesApiService', [
+            'like',
+            'unlike',
+            'getLikedPosts',
+          ]),
+        },
         { provide: AuthService, useValue: authSpy },
         { provide: ProfileService, useValue: profileSpy },
         { provide: FollowApiService, useValue: followApiSpy },
@@ -112,6 +121,8 @@ describe('ProfilePage', () => {
             status: 'published',
             createdAt: '2026-08-25T00:00:00Z',
             updatedAt: '2026-08-25T00:00:00Z',
+            likeCount: 7,
+            hasLiked: false,
           },
         ],
         nextCursor: 'next-page',
@@ -142,6 +153,8 @@ describe('ProfilePage', () => {
       status: 'published' as const,
       createdAt: '2026-08-25T00:00:00Z',
       updatedAt: '2026-08-25T00:00:00Z',
+      likeCount: 7,
+      hasLiked: false,
     };
     postsApiSpy.getUserPosts.and.returnValue(
       of({ items: [post], nextCursor: null, total: 1 }),
@@ -186,6 +199,8 @@ describe('ProfilePage', () => {
     status: 'published' as const,
     createdAt: '2026-08-25T00:00:00Z',
     updatedAt: '2026-08-25T00:00:00Z',
+    likeCount: 7,
+    hasLiked: false,
   };
 
   it('should drop a post tombstoned elsewhere in the app, in the grid and the Media tab', () => {
@@ -210,12 +225,11 @@ describe('ProfilePage', () => {
       userName: 'Test',
       username: 'test',
       aboutPost: 'fresh',
-      postLikes: '0',
       postComments: '0',
       postSaves: '0',
       postSaved: false,
       postImages: [],
-      postLike: false,
+      hasLiked: false,
     };
 
     TestBed.inject(FeedService).prependPost(fresh, 'u1');

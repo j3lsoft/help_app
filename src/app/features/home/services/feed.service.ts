@@ -3,11 +3,11 @@ import { EMPTY, Observable, finalize, map, tap } from 'rxjs';
 import { Post } from '@features/posts/models/post-view.model';
 import {
   CreatedPostEntry,
-  PostEngagementOverride,
   PostOverrides,
   RemovedPostEntry,
   applyPostOverrides,
 } from '@features/posts/utils/post-overrides.util';
+import { EngagementStore } from '@features/posts/services/engagement.store';
 import { toFeedPostView } from '../adapters/feed-post-view.adapter';
 import { FeedApiService } from './feed-api.service';
 
@@ -16,9 +16,9 @@ const FEED_PAGE_SIZE = 20;
 /**
  * Home Feed state. The list is server-driven (`GET /api/v1/feed`, cursor
  * pagination) and every entry is projected through the session-local mutation
- * log (tombstones, caption patches, engagement and created posts), so a
- * delete/edit/like anywhere is visible everywhere immediately (see
- * docs/adr/0007).
+ * log (tombstones, caption patches and created posts) plus the shared
+ * like/save engagement store, so a delete/edit/like anywhere is visible
+ * everywhere immediately.
  *
  * Posts created this session are merged on top of the server pages until the
  * next refresh brings them in from the API; duplicates are collapsed by id.
@@ -28,6 +28,7 @@ const FEED_PAGE_SIZE = 20;
 })
 export class FeedService {
   private readonly api = inject(FeedApiService);
+  private readonly engagement = inject(EngagementStore);
 
   private readonly _serverPosts = signal<readonly Post[]>([]);
   private readonly _nextCursor = signal<string | null>(null);
@@ -40,9 +41,6 @@ export class FeedService {
   private readonly _contentPatches = signal<ReadonlyMap<string, string>>(
     new Map()
   );
-  private readonly _engagement = signal<
-    ReadonlyMap<string, PostEngagementOverride>
-  >(new Map());
   private readonly _createdPosts = signal<readonly CreatedPostEntry[]>([]);
 
   /** A page fetch is in flight: the infinite scroll spinner is showing. */
@@ -59,7 +57,7 @@ export class FeedService {
   readonly overrides = computed<PostOverrides>(() => ({
     removedIds: new Set(this._removed().keys()),
     contentPatches: this._contentPatches(),
-    engagement: this._engagement(),
+    engagement: this.engagement.engagement(),
   }));
 
   /** Session-created posts first, then the server pages, newest first. */
@@ -183,43 +181,13 @@ export class FeedService {
     }
   }
 
-  toggleLike(postId: string): void {
-    this.toggleEngagement(postId, 'postLike', 'likeDelta');
-  }
-
-  toggleSave(postId: string): void {
-    this.toggleEngagement(postId, 'postSaved', 'saveDelta');
-  }
-
-  /**
-   * Records the absolute flag plus the count delta; the projected list flips
-   * its own state from the overlay (see `applyPostOverrides`).
-   */
-  private toggleEngagement(
-    postId: string,
-    flag: 'postLike' | 'postSaved',
-    deltaKey: 'likeDelta' | 'saveDelta'
-  ): void {
-    const current = this._engagement().get(postId) ?? {};
-    const nextFlag = !(current[flag] ?? false);
-    const nextDelta = (current[deltaKey] ?? 0) + (nextFlag ? 1 : -1);
-
-    this._engagement.update((map) =>
-      new Map(map).set(postId, {
-        ...current,
-        [flag]: nextFlag,
-        [deltaKey]: nextDelta,
-      })
-    );
-  }
-
   /** Clears every session-local mutation and the fetched pages (e.g. on logout). */
   reset(): void {
     this._serverPosts.set([]);
     this._nextCursor.set(null);
     this._removed.set(new Map());
     this._contentPatches.set(new Map());
-    this._engagement.set(new Map());
+    this.engagement.reset();
     this._createdPosts.set([]);
   }
 }

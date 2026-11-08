@@ -75,12 +75,10 @@ export function toPostView(dto: PostResponseDto, options: PostViewOptions): Post
     username: author?.username ?? '',
     aboutPost: dto.content ?? '',
     createdAt: dto.createdAt,
-    postLikes: '0',
-    postComments: '0',
-    postSaves: '0',
-    postSaved: false,
+    likeCount: dto.likeCount,
+    hasLiked: dto.hasLiked,
     postImages,
-    postLike: false,
+    postSaved: false,
   };
 }
 

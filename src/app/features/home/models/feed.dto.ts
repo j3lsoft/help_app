@@ -2,8 +2,9 @@
  * DTOs for the Home Feed read endpoint (`GET /api/v1/feed`).
  *
  * The feed item is a distinct shape from `PostResponseDto`: it embeds the
- * author and carries no engagement totals nor hashtags, so the feed projects
- * it through its own adapter.
+ * author, carries no `authorId` nor hashtags, but the Like engagement is
+ * embedded at read time (`likeCount`/`hasLiked`), so the feed card renders
+ * real counters.
  */
 
 export interface FeedAuthorResponseDto {
@@ -29,6 +30,10 @@ export interface FeedItemResponseDto {
   updatedAt: string;
   media: FeedMediaResponseDto[];
   author: FeedAuthorResponseDto;
+  /** Total likes the post carries, embedded at read time. */
+  likeCount: number;
+  /** Whether the authenticated user has liked this post. */
+  hasLiked: boolean;
 }
 
 export interface PaginatedFeedResponseDto {

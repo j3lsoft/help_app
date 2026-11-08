@@ -5,7 +5,8 @@
 
 type PostStatus = 'published' | 'draft' | 'scheduled';
 
-interface MediaReferenceResponseDto {
+/** One media piece of one Post, in carousel position order. */
+export interface MediaReferenceResponseDto {
   id: string;
   mediaFileId: string;
   position: number;
@@ -33,6 +34,10 @@ export interface PostResponseDto {
   status: PostStatus;
   createdAt: string;
   updatedAt: string;
+  /** Total likes the post carries, embedded at read time. */
+  likeCount: number;
+  /** Whether the viewer has liked this post; `false` for anonymous viewers. */
+  hasLiked: boolean;
 }
 
 export interface PaginatedPostsResponseDto {

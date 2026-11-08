@@ -39,6 +39,7 @@
 
   <app-profile-tabs
     [selectedTab]="activeTab()"
+    [showLikes]="true"
     (tabChange)="onTabChange($event)"
   ></app-profile-tabs>
 
@@ -46,6 +47,34 @@
   <div class="profile-page__empty" aria-label="User not found">
     <ion-text class="profile-page__empty-text">User not found</ion-text>
   </div>
+  } @else if (activeTab() === 'likes') {
+    @if (isLoadingLikedPosts() && likedCards().length === 0) {
+      <app-profile-skeleton region="content" tab="likes"></app-profile-skeleton>
+    } @else if (likedCards().length === 0) {
+      <div class="profile-page__empty" aria-label="Empty likes">
+        <ion-text class="profile-page__empty-text">You have not liked any post yet</ion-text>
+        <ion-button fill="outline" (click)="onTabChange('posts')">See your posts</ion-button>
+      </div>
+    } @else {
+      @for (card of likedCards(); track card.id) {
+        <div class="profile-page__post-wrapper">
+          <app-post-card
+            [post]="card"
+            (likeClick)="handlePostLike(card)"
+            (commentClick)="goToPostDetail(card.id)"
+            (saveClick)="handlePostSave(card)"
+            (postClick)="goToPostDetail($event)"
+            (mediaClick)="goToPostDetail($event.postId, $event.imageIndex)"
+            (hashtagClick)="goToHashtag($event)"
+          ></app-post-card>
+        </div>
+      }
+    }
+    @if (hasMoreLikedPosts() && likedCards().length > 0) {
+      <ion-infinite-scroll threshold="30%" (ionInfinite)="loadMorePosts($event)">
+        <ion-infinite-scroll-content></ion-infinite-scroll-content>
+      </ion-infinite-scroll>
+    }
   } @else if (isLoadingPosts() && profilePosts().length === 0) {
   <app-profile-skeleton
     region="content"
@@ -62,9 +91,9 @@
   <div class="profile-page__post-wrapper">
     <app-post-card
       [post]="card"
-      (likeClick)="handlePostLike(card.id)"
+      (likeClick)="handlePostLike(card)"
       (commentClick)="goToPostDetail(card.id)"
-      (saveClick)="handlePostSave(card.id)"
+      (saveClick)="handlePostSave(card)"
       (postClick)="goToPostDetail($event)"
       (mediaClick)="goToPostDetail($event.postId, $event.imageIndex)"
       (hashtagClick)="goToHashtag($event)"

@@ -310,7 +310,7 @@
             class="detail__action-count"
             [class.detail__action-count--saved]="saved()"
           >
-            {{ saveCount() | shortNumber }}
+            {{ saved() ? 'Saved' : '' }}
           </span>
         </button>
         <button

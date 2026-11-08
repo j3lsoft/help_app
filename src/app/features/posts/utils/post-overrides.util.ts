@@ -1,14 +1,15 @@
 import { Post } from '../models/post-view.model';
 
 /**
- * Session-local engagement overlay for one Post. Flags are absolute (the
- * intended state) and deltas are applied on top of the server/base count, so a
- * list that never fetched the Post can still render the user's like/save.
+ * Session-local engagement overlay for one Post. The Like flag/count pair is
+ * the absolute projected state (a settled like response wins); save keeps the
+ * flag + count-delta model.
  */
 export interface PostEngagementOverride {
-  postLike?: boolean;
+  hasLiked?: boolean;
+  /** Projected total after a like toggle; authentic value once the API answers. */
+  likeCount?: number;
   postSaved?: boolean;
-  likeDelta?: number;
   saveDelta?: number;
 }
 
@@ -65,11 +66,12 @@ export function applyPostOverrides(
   if (engagement) {
     next = {
       ...next,
-      postLike: engagement.postLike ?? next.postLike,
+      hasLiked: engagement.hasLiked ?? next.hasLiked,
+      // The like total is absolute in the overlay: it is the number the
+      // Viewer is currently shown, and the authoritative count from the API
+      // replaces it on settlement.
+      likeCount: engagement.likeCount ?? next.likeCount,
       postSaved: engagement.postSaved ?? next.postSaved,
-      postLikes: engagement.likeDelta
-        ? (shiftPostCount(next.postLikes, engagement.likeDelta) ?? next.postLikes)
-        : next.postLikes,
       postSaves: engagement.saveDelta
         ? (shiftPostCount(next.postSaves, engagement.saveDelta) ?? next.postSaves)
         : next.postSaves,

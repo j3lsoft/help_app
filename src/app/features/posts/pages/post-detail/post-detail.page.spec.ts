@@ -11,6 +11,8 @@ import { AppError } from '@core/models/app-error.model';
 import { LoggerService } from '@core/services/logger.service';
 import { NotificationService } from '@core/services/notification.service';
 import { AuthService } from '@features/auth/services/auth.service';
+import { EngagementStore } from '@features/posts/services/engagement.store';
+import { LikesApiService } from '../..//services/likes-api.service';
 import { FeedApiService } from '@features/home/services/feed-api.service';
 import { FeedService } from '@features/home/services/feed.service';
 import { ErrorFacade } from '@core/errors/facades/error.facade';
@@ -44,6 +46,8 @@ const POST_DTO: PostResponseDto = {
   status: 'published',
   createdAt: '2026-08-25T00:00:00Z',
   updatedAt: '2026-08-25T00:00:00Z',
+  likeCount: 7,
+  hasLiked: false,
 };
 
 describe('PostDetailPage', () => {
@@ -54,6 +58,8 @@ describe('PostDetailPage', () => {
   let alertControllerSpy: jasmine.SpyObj<AlertController>;
   let notificationSpy: jasmine.SpyObj<NotificationService>;
   let postsApiSpy: jasmine.SpyObj<PostsApiService>;
+  let likesApiSpy: jasmine.SpyObj<LikesApiService>;
+  let pendingLike$: Subject<{ likeCount: number; hasLiked: boolean }>;
   let errorFacadeSpy: jasmine.SpyObj<ErrorFacade>;
   let feedService: FeedService;
   let routeParamMap$: BehaviorSubject<ParamMap>;
@@ -78,6 +84,14 @@ describe('PostDetailPage', () => {
       'editPost',
       'deletePost',
     ]);
+    pendingLike$ = new Subject();
+    likesApiSpy = jasmine.createSpyObj('LikesApiService', [
+      'like',
+      'unlike',
+      'getLikedPosts',
+    ]);
+    likesApiSpy.like.and.returnValue(pendingLike$);
+    likesApiSpy.unlike.and.returnValue(of(void 0));
     errorFacadeSpy = jasmine.createSpyObj('ErrorFacade', [
       'handle',
       'getMessage',
@@ -120,6 +134,7 @@ describe('PostDetailPage', () => {
         },
         { provide: NotificationService, useValue: notificationSpy },
         { provide: PostsApiService, useValue: postsApiSpy },
+        { provide: LikesApiService, useValue: likesApiSpy },
         {
           provide: FeedApiService,
           useValue: jasmine.createSpyObj('FeedApiService', ['getFeed']),
@@ -172,17 +187,26 @@ describe('PostDetailPage', () => {
     expect(body?.textContent).toContain('hello carousel');
   });
 
-  it('should toggle like locally and adjust its count', () => {
+  it('applies the like pessimistically through the shared store and settles with the response', () => {
     expect(component.liked()).toBeFalse();
-    const before = component.likeCount();
+    expect(component.likeCount()).toBe(7);
 
     component.toggleLike();
+
     expect(component.liked()).toBeTrue();
-    expect(component.likeCount()).toBe(before + 1);
+    expect(component.likeCount()).toBe(8);
+    expect(likesApiSpy.like).toHaveBeenCalledWith('post-1');
+    expect(likesApiSpy.unlike).not.toHaveBeenCalled();
+
+    pendingLike$.next({ likeCount: 9, hasLiked: true });
+    expect(component.likeCount()).toBe(9);
 
     component.toggleLike();
+    fixture.detectChanges();
+
     expect(component.liked()).toBeFalse();
-    expect(component.likeCount()).toBe(before);
+    expect(component.likeCount()).toBe(8);
+    expect(likesApiSpy.unlike).toHaveBeenCalledWith('post-1');
   });
 
   it('should open the fullscreen viewer on the tapped image and close it', () => {
@@ -202,17 +226,19 @@ describe('PostDetailPage', () => {
     expect(host.querySelector('button.detail__date')).toBeNull();
   });
 
-  it('should toggle save locally and adjust its count', () => {
+  it('should toggle save locally through the shared store without a request', () => {
     expect(component.saved()).toBeFalse();
-    const before = component.saveCount();
 
     component.toggleSave();
     expect(component.saved()).toBeTrue();
-    expect(component.saveCount()).toBe(before + 1);
+    expect(
+      TestBed.inject(FeedService)
+        .overrides()
+        .engagement.get('post-1')?.postSaved,
+    ).toBeTrue();
 
     component.toggleSave();
     expect(component.saved()).toBeFalse();
-    expect(component.saveCount()).toBe(before);
   });
 
   it('should show the inline comment count next to the comments action', () => {
@@ -318,10 +344,9 @@ describe('PostDetailPage', () => {
       userName: 'Tester',
       username: '',
       aboutPost: 'hello carousel',
-      postLikes: '0',
       postComments: '0',
       postImages: [],
-      postLike: false,
+      hasLiked: false,
     });
 
     component.startEdit();
@@ -378,10 +403,9 @@ describe('PostDetailPage', () => {
       userName: 'Tester',
       username: '',
       aboutPost: 'hello carousel',
-      postLikes: '0',
       postComments: '0',
       postImages: [],
-      postLike: false,
+      hasLiked: false,
     });
 
     await component.askDelete();
@@ -448,10 +472,9 @@ describe('PostDetailPage', () => {
       userName: 'Tester',
       username: '',
       aboutPost: 'hello carousel',
-      postLikes: '0',
       postComments: '0',
       postImages: [],
-      postLike: false,
+      hasLiked: false,
     });
 
     await component.deletePost();
@@ -476,10 +499,9 @@ describe('PostDetailPage', () => {
       userName: 'Tester',
       username: '',
       aboutPost: 'hello carousel',
-      postLikes: '0',
       postComments: '0',
       postImages: [],
-      postLike: false,
+      hasLiked: false,
     });
 
     const pendingDelete = component.deletePost();
@@ -502,10 +524,9 @@ describe('PostDetailPage', () => {
       userName: 'Tester',
       username: '',
       aboutPost: 'hello carousel',
-      postLikes: '0',
       postComments: '0',
       postImages: [],
-      postLike: false,
+      hasLiked: false,
     };
     feedService.prependPost(original);
 
@@ -578,6 +599,7 @@ describe('PostDetailPage navigation', () => {
           ]),
         },
         { provide: PostsApiService, useValue: postsApiSpy },
+        { provide: LikesApiService, useValue: jasmine.createSpyObj("LikesApiService", ["like", "unlike", "getLikedPosts"]) },
         {
           provide: FeedApiService,
           useValue: jasmine.createSpyObj('FeedApiService', ['getFeed']),
@@ -676,6 +698,7 @@ describe('PostDetailPage as visitor', () => {
           ]),
         },
         { provide: PostsApiService, useValue: postsApiSpy },
+        { provide: LikesApiService, useValue: jasmine.createSpyObj("LikesApiService", ["like", "unlike", "getLikedPosts"]) },
         {
           provide: FeedApiService,
           useValue: jasmine.createSpyObj('FeedApiService', ['getFeed']),

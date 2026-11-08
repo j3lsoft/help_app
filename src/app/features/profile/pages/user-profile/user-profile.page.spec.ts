@@ -8,6 +8,7 @@ import { LoggerService } from '@core/services/logger.service';
 import { AuthService } from '@features/auth/services/auth.service';
 import { FeedApiService } from '@features/home/services/feed-api.service';
 import { FeedService } from '@features/home/services/feed.service';
+import { LikesApiService } from '@features/posts/services/likes-api.service';
 import { ErrorFacade } from '@core/errors/facades/error.facade';
 import { PublicProfileResponseDto } from '../../services/profile-api.service';
 import { ProfileService } from '../../services/profile.service';
@@ -63,6 +64,12 @@ describe('UserProfilePage', () => {
     const feedApiSpy = jasmine.createSpyObj('FeedApiService', ['getFeed']);
     feedApiSpy.getFeed.and.returnValue(of({ items: [], nextCursor: null }));
 
+    const likesApiSpy = jasmine.createSpyObj('LikesApiService', [
+      'like',
+      'unlike',
+      'getLikedPosts',
+    ]);
+
     await TestBed.configureTestingModule({
       imports: [UserProfilePage],
       providers: [
@@ -99,6 +106,7 @@ describe('UserProfilePage', () => {
         RelationshipService,
         { provide: PostsApiService, useValue: postsApiSpy },
         { provide: FeedApiService, useValue: feedApiSpy },
+        { provide: LikesApiService, useValue: likesApiSpy },
         {
           provide: LoggerService,
           useValue: jasmine.createSpyObj('LoggerService', [
@@ -212,6 +220,8 @@ describe('UserProfilePage', () => {
       status: 'published' as const,
       createdAt: '2026-08-25T00:00:00Z',
       updatedAt: '2026-08-25T00:00:00Z',
+      likeCount: 7,
+      hasLiked: false,
     };
     postsApiSpy.getUserPosts.and.returnValue(
       of({ items: [post], nextCursor: null, total: 1 }),
@@ -252,6 +262,8 @@ describe('UserProfilePage', () => {
       status: 'published' as const,
       createdAt: '2026-08-25T00:00:00Z',
       updatedAt: '2026-08-25T00:00:00Z',
+      likeCount: 7,
+      hasLiked: false,
     };
     postsApiSpy.getUserPosts.and.returnValue(
       of({ items: [post], nextCursor: null, total: 1 }),
