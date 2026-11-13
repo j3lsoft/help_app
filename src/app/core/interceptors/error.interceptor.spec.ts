@@ -8,7 +8,7 @@ import {
   HttpTestingController,
   provideHttpClientTesting,
 } from '@angular/common/http/testing';
-import { TestBed } from '@angular/core/testing';
+import { TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { throwError } from 'rxjs';
 import { errorInterceptor } from './error.interceptor';
 import { AppError } from '../models/app-error.model';
@@ -85,5 +85,60 @@ describe('errorInterceptor', () => {
         done();
       },
     });
+  });
+
+  it('retries a technical GET error and succeeds on the third attempt', fakeAsync(() => {
+    const { http, httpMock } = configure();
+    let result: object | undefined;
+
+    http.get('/api/v1/posts').subscribe({
+      next: (response) => (result = response as object),
+    });
+
+    const attempt = () => httpMock.expectOne('/api/v1/posts');
+    attempt().flush({}, { status: 500, statusText: 'Server Error' });
+    tick(1000); // first retry delay: timer(0 * 1000)
+    attempt().flush({}, { status: 500, statusText: 'Server Error' });
+    tick(2000); // second retry delay: timer(1 * 1000) — advance past the interval
+    attempt().flush({ items: [] });
+
+    expect(result).toEqual({ items: [] });
+    expect(notification.showError).not.toHaveBeenCalled();
+    expect(logger.error).not.toHaveBeenCalled();
+  }));
+
+  it('does not retry a technical POST error', fakeAsync(() => {
+    const { http, httpMock } = configure();
+    let error: AppError | undefined;
+
+    http.post('/api/v1/auth/login', {}).subscribe({
+      error: (e: AppError) => (error = e),
+    });
+
+    httpMock
+      .expectOne('/api/v1/auth/login')
+      .flush({}, { status: 500, statusText: 'Server Error' });
+    tick();
+
+    expect(error?.status).toBe(500);
+    expect(error?.handled).toBeTrue();
+    expect(notification.showError).toHaveBeenCalledTimes(1);
+  }));
+
+  it('does not retry, toast, nor mark a 401 (business error owned by auth)', (done) => {
+    const { http, httpMock } = configure();
+
+    http.get('/api/v1/me').subscribe({
+      error: (error: AppError) => {
+        expect(error.status).toBe(401);
+        expect(error.handled).toBeFalse();
+        expect(notification.showError).not.toHaveBeenCalled();
+        done();
+      },
+    });
+
+    httpMock
+      .expectOne('/api/v1/me')
+      .flush({}, { status: 401, statusText: 'Unauthorized' });
   });
 });
