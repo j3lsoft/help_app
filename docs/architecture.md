@@ -61,4 +61,4 @@ All API → UI mapping goes through `SocialResponseAdapter`. Do not add per-page
 
 Screens under `src/app/screens/**` still use legacy naming. Note that some legacy names (`userProfilePic`, `userProfileName`, `userName`) also survive outside `screens/**` in the home story mock, message, and notifications features — do not copy them into new code.
 
-Error handling for profile flows: `ProfileErrorFacade`; for social flows: `SocialErrorFacade` in pages. Services log errors and propagate `AppError`; they do not show toasts. See `docs/error-handling.md` for the full pipeline.
+Error handling for profile and social flows: pages inject the generic `ErrorFacade` (`src/app/core/errors/facades/error.facade.ts`) with the flow's error map (`PROFILE_ERROR_MAP` in `src/app/features/profile/errors/profile-error.config.ts`, `SOCIAL_ERROR_MAP` in `src/app/features/profile/errors/social-error.config.ts`). Services log errors and propagate `AppError`; they do not show toasts. See `docs/error-handling.md` for the full pipeline.

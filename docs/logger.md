@@ -132,9 +132,10 @@ logger.info("Login attempt", {
 
 **Console output**:
 
+The `data` payload is sanitized and stored in the `LogEntry`, but **never emitted to console** — the console only receives the formatted string (plus `error.stack` when an `Error` is present):
+
 ```
 [INFO ] [AuthService] Login attempt
-  data: { username: 'user@example.com', password: '[REDACTED]', token: '[REDACTED]' }
 ```
 
 ---
@@ -230,6 +231,8 @@ export class GlobalErrorHandler implements ErrorHandler {
 }
 ```
 
+> The snippet above is simplified. The real handler also skips errors already marked `handled` and shows a generic fallback via `NotificationService` — see `docs/error-handling.md` for the full picture.
+
 ---
 
 ## LogEntry Structure
@@ -252,19 +255,13 @@ interface LogEntry {
 
 ### Output Example
 
-```json
-{
-  "timestamp": "2024-01-15T10:30:00.000Z",
-  "level": 3,
-  "levelName": "ERROR",
-  "context": "ErrorInterceptor",
-  "message": "HTTP Error",
-  "data": {
-    "url": "/api/users",
-    "status": 500
-  }
-}
+The `LogEntry` above is the in-memory structure. What actually reaches the console is the formatted string only:
+
 ```
+[ERROR] [ErrorInterceptor] HTTP Error
+```
+
+(`data` is sanitized into the entry but not emitted; if an `Error` object is attached, `error.stack` is printed after the line — in production too.)
 
 ---
 
@@ -303,7 +300,7 @@ try {
 
 ### 4. Do Not Expose Sensitive Data
 
-The logger automatically redacts `password`, `token`, `secret`, `apiKey`, `credential`, `authorization`, `cookie`, and `session` (case-insensitive substring match, recursive, nested objects included).
+The logger automatically redacts `password`, `token`, `secret`, `apiKey`, `credential`, `authorization`, `cookie`, and `session` (case-insensitive substring match, recursive through nested objects and arrays, **capped at depth 4**; deeper values are left as-is).
 
 ### 5. Ignore Expected Errors in UI
 

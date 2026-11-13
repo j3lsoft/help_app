@@ -77,7 +77,7 @@ export class HashtagFeedPage implements ViewWillEnter {
 
   /**
    * Server items projected through the session mutation log on every read, so
-   * a delete/edit/like anywhere reflects here immediately (ADR-0007).
+   * a delete/edit/like anywhere reflects here immediately (ADR 0004, ADR 0005).
    */
   readonly posts = computed<Post[]>(() => {
     const overrides = this.feed.overrides();

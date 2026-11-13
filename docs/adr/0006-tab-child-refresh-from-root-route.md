@@ -1,7 +1,7 @@
 # Refreshing a tab's child page when returning from a root-level route
 
 > **Status:** Accepted · **Date:** unknown (predates git tracking)
-> **Relations:** Extended in scope by ADR 0006 (the Home Feed now also projects the mutation log; the `ionViewWillEnter` refresh remains the server reconciliation as defined here).
+> **Relations:** Extended in scope by ADR 0004 (the unified PostView amendment: the Home Feed now also projects the mutation log; the `ionViewWillEnter` refresh remains the server reconciliation as defined here).
 
 
 Context: editing or deleting a Post from `post-detail/:id` was not reflected in `Profile Posts` until the app was reloaded. `post-detail/:id` is a root-level route, sibling of `tabs`; pushing it on top of the tabs means the tab's inner outlet never navigates, so on return Ionic pops the root outlet and re-enters `TabsPage`, but the child view is already visible and **does not fire `ionViewWillEnter` again** (declared "working as intended", Ionic framework issue #29282). `ProfilePage` already had the correct reload logic in `ionViewWillEnter`, but it never ran; and `Profile Posts` live in a per-instance loader nobody invalidates, because editing only mutates `FeedService` (the Home Feed, a different collection by design — see `GLOSSARY.md`).

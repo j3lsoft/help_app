@@ -1,6 +1,6 @@
 # File Upload System
 
-Documentation for the upload system in `src/app/core/services/media/upload/`. The design decision lives in `docs/adr/0004-one-mediaupload-no-facade.md`.
+Documentation for the upload system in `src/app/core/services/media/upload/`. The design decision lives in `docs/adr/0003-one-mediaupload-no-facade.md`.
 
 ---
 

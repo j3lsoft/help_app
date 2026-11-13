@@ -113,7 +113,7 @@ export class EngagementStore {
 
   /**
    * Optimistic toggle with a write-through request (same pattern as
-   * `toggleLike`, `docs/adr/0012`). A failed request rolls the overlay back
+   * `toggleLike`, `docs/adr/0005`). A failed request rolls the overlay back
    * to the state before the tap, with a single error toast. Either
    * settlement or rollback only applies while this toggle's entry is still
    * the latest write for the post, so a newer tap is never clobbered.

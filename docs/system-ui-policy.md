@@ -18,14 +18,14 @@
 2. Initialize once per app lifecycle (idempotent service).
 3. Apply:
   - `StatusBar.setOverlaysWebView({ overlay: true })`
-  - `StatusBar.setStyle(...)` according to OS theme
+  - `StatusBar.setStyle(Style.Dark)` — fixed; the theme-based logic is currently disabled in `edge-to-edge.service.ts`
   - `EdgeToEdge.enable()`
 4. Never crash app startup on plugin failures (warn and continue).
 
 ## Insets Rules
 
-- `ion-header` receives top inset globally via `env(safe-area-inset-top)`.
-- Pages without a header must use `.safe-area-top-content`.
+- There is **no** global `ion-header` inset rule: the shared headers (`app-top-bar`, `app-back-header`) use fixed padding and the status bar overlays via `setOverlaysWebView({ overlay: true })`.
+- Pages without a header must use `.safe-area-top-content` (`env(safe-area-inset-top)`).
 - `ion-content` must not have global top inset compensation.
 - Bottom inset remains via `env(safe-area-inset-bottom)` where needed (`ion-tab-bar`, `.safe-area-bottom`).
 
@@ -36,6 +36,7 @@
   - `app-back-header`
 - If no header is present, set `class="safe-area-top-content"` on `ion-content`.
 - Avoid screen-specific hardcoded values like `24px` for status bar spacing unless there is a documented OEM bug.
+- Every new content region that loads asynchronously must bring its own **faithful skeleton** — it mimics the structure, order, and approximate dimensions of what it replaces (reference pattern: `app-profile-skeleton`). The terminal state is never a skeleton: either data, an actionable error (with Retry except 404), or not-found. Spinners are reserved for local operations (follow, avatar upload).
 
 ## Regression Checklist (Manual)
 

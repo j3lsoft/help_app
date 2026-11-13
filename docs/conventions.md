@@ -7,7 +7,7 @@
 
 ## Component structure
 
-- **Change detection**: add `changeDetection: ChangeDetectionStrategy.OnPush` manually on every component — schematics do not apply it
+- **Change detection**: add `changeDetection: ChangeDetectionStrategy.OnPush` manually on every component — schematics do not apply it. Exception: legacy pages under `src/app/screens/**` are excluded from this rule (they still run with the default change detection); do not copy their style into new code.
 - **Templates**: use Ionic components (`ion-*`) and follow reactive forms patterns
 
 ## Styles

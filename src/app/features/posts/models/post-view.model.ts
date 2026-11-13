@@ -13,7 +13,7 @@ export interface Post {
   /**
    * Engagement state, embedded at read time by the server. `likeCount` is the
    * only counter with a contract: saves are private, so they carry the
-   * Viewer's `postSaved` flag and no count of their own (see docs/adr/0011).
+   * Viewer's `postSaved` flag and no count of their own (see docs/adr/0004).
    */
   likeCount?: number;
   postComments?: string;
