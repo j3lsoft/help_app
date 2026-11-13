@@ -31,21 +31,21 @@ A token starting with `#` inside the Content, extracted by the backend at write 
 _Avoid_: tag, label
 
 **Feed**:
-Chronological list of Posts shown on Home, read from `GET /api/v1/feed` (viewer plus followed users, published only, cursor-paginated). Like engagement totals come embedded in every read (`likeCount`, `hasLiked`), so like counters are real server numbers; the save state comes embedded too as the Viewer's private flag (`hasSaved`) — saves carry no counter (see Save). Session mutations (delete, edit, like, save, create) are propagated across lists through `FeedService`'s mutation log, so a change in one list shows in the others immediately (see `docs/adr/0007`, `docs/adr/0011` and `docs/adr/0012`).
+Chronological list of Posts shown on Home, read from `GET /api/v1/feed` (viewer plus followed users, published only, cursor-paginated). Like engagement totals come embedded in every read (`likeCount`, `hasLiked`), so like counters are real server numbers; the save state comes embedded too as the Viewer's private flag (`hasSaved`) — saves carry no counter (see Save). Session mutations (delete, edit, like, save, create) are propagated across lists through `FeedService`'s mutation log, so a change in one list shows in the others immediately (see `docs/adr/0005`, `docs/adr/0006` and `docs/adr/0007`).
 _Avoid_: timeline, wall
 
 ### Engagement
 
 **Like**:
-The Viewer's appreciation of a `published` Post, persisted through `POST`/`DELETE /api/v1/posts/{postId}/like` (both idempotent). Every read embeds the engagement per Post: `hasLiked` (whether the Viewer liked it) and `likeCount` (running total). In the UI it is the filled heart. Any counter the source does not expose stays hidden — no zero is invented (see `docs/adr/0011`).
+The Viewer's appreciation of a `published` Post, persisted through `POST`/`DELETE /api/v1/posts/{postId}/like` (both idempotent). Every read embeds the engagement per Post: `hasLiked` (whether the Viewer liked it) and `likeCount` (running total). In the UI it is the filled heart. Any counter the source does not expose stays hidden — no zero is invented (see `docs/adr/0006`).
 _Avoid_: heart, fav, loose "me gusta"
 
 **Unlike**:
-Reversal of a Like on the same Post. The `DELETE` answers 204 with no counter, so the projected total after an Unlike is the client-trusted decrement until the next authoritative read conciliates it (see `docs/adr/0012`).
+Reversal of a Like on the same Post. The `DELETE` answers 204 with no counter, so the projected total after an Unlike is the client-trusted decrement until the next authoritative read conciliates it (see `docs/adr/0007`).
 _Avoid_: loose remove like, discount
 
 **Save**:
-The Viewer's private bookmark of a `published` Post, persisted through `POST`/`DELETE /api/v1/posts/{postId}/save` (both idempotent). Every read embeds the state per Post as `hasSaved`. Saves are private by scope decision: only the Viewer's own mark exists, no save count travels on any contract and no save counter is rendered — the UI is the filled bookmark. In the UI it is the toggle behind the bookmark button; both endpoints answer under the same optimistic toggle pattern as Like (see `docs/adr/0012`).
+The Viewer's private bookmark of a `published` Post, persisted through `POST`/`DELETE /api/v1/posts/{postId}/save` (both idempotent). Every read embeds the state per Post as `hasSaved`. Saves are private by scope decision: only the Viewer's own mark exists, no save count travels on any contract and no save counter is rendered — the UI is the filled bookmark. In the UI it is the toggle behind the bookmark button; both endpoints answer under the same optimistic toggle pattern as Like (see `docs/adr/0007`). Naming note: the read contract (DTO) uses `hasSaved`; the unified `Post` view model deliberately names the field `postSaved` (see `docs/adr/0006`) — both names refer to the same state.
 _Avoid_: bookmark (as a noun for the feature), favorite, keep, loose "guardado"
 
 **Unsave**:
@@ -120,7 +120,7 @@ _Avoid_: thumbnail, cover, preview image
 ### Post media viewing
 
 **Lightbox**:
-Fullscreen overlay that presents the images of one Post, opening at the image the card was showing and swiping only within that Post. It is opened from the media's explicit expand button, not from a media tap (see `docs/adr/0008`).
+Fullscreen overlay that presents the images of one Post, opening at the image the card was showing and swiping only within that Post. It is opened from the media's explicit expand button, not from a media tap (see `docs/adr/0009`).
 _Avoid_: image viewer, gallery, modal
 
 **Media Grid**:
@@ -178,7 +178,7 @@ Derived counters `followerCount` and `followingCount` obtained from `SocialState
 _Avoid_: loose followers/followings number, counts
 
 **Profile Posts**:
-The user's posts listed by `GET /api/v1/users/{userId}/posts`, paginated by an opaque cursor `{createdAt, id}` with `limit=20`, ordered by `createdAt DESC`, and responding `{items, nextCursor, total?}` with enriched media (`publicUrl`). `total` is only present when requested via `IncludeTotal opt-in`. The UI `postsCount` is `total ?? loaded items`. In v1 there is only `All`; there is no `Videos` nor `Tagged` — they are placeholders without an API contract. Independent data source from the Home Feed, but session mutations are kept in sync through `FeedService` (see `docs/adr/0007`).
+The user's posts listed by `GET /api/v1/users/{userId}/posts`, paginated by an opaque cursor `{createdAt, id}` with `limit=20`, ordered by `createdAt DESC`, and responding `{items, nextCursor, total?}` with enriched media (`publicUrl`). `total` is only present when requested via `IncludeTotal opt-in`. The UI `postsCount` is `total ?? loaded items`. In v1 there is only `All`; there is no `Videos` nor `Tagged` — they are placeholders without an API contract. Independent data source from the Home Feed, but session mutations are kept in sync through `FeedService` (see `docs/adr/0005`).
 _Avoid_: gallery, videos, tagged posts, profile feed
 
 **IncludeTotal opt-in**:
@@ -188,6 +188,10 @@ _Avoid_: withTotal, loose total flag
 **UserPosts**:
 Canonical name of the endpoint that serves Profile Posts (`UserPostsController_getUserPosts_v1`). Same meaning as Profile Posts; use one term in code and the other in route/operation names consistently.
 _Avoid_: loose userPosts vs profilePosts mix
+
+**Posts List**:
+The single module behind every paginated list of Posts on a profile: Profile Posts, LikedPosts and SavedPosts. It accumulates pages behind an opaque cursor, applies the 422 reset-and-retry policy, and projects every item through the session mutation log (tombstones, caption patches, engagement overlay, session-created Posts), so each list reacts to mutations made anywhere in the app. Pages only see projected view models and never touch DTOs, overrides internals or the projection. Refresh on re-entry (stale-while-revalidate) stays the reconciliation with the server (see `docs/adr/0004`); the log itself stays in `FeedService` (see `docs/adr/0007`).
+_Avoid_: loaders (as three separate objects), feed projection, per-tab list service
 
 **Private Account**:
 An account that requires approval to view posts. Does not exist in v1: all accounts are public by scope decision.
@@ -208,5 +212,5 @@ Indeterminate progress indicator (`ion-spinner`) for a short, local pending oper
 _Avoid_: loader, loading indicator
 
 **Data loader**:
-The non-visual object that fetches and accumulates pages (`createProfilePostsLoader`). In this codebase "loader" alone always means this, never the Skeleton nor the Spinner.
+The non-visual object that fetches and accumulates pages. The concept is embodied by the Posts List module. In this codebase "loader" alone always means this, never the Skeleton nor the Spinner.
 _Avoid_: using "loader" for the Skeleton or Spinner
