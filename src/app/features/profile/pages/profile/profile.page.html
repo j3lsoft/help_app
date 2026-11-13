@@ -104,19 +104,19 @@
         <ion-infinite-scroll-content></ion-infinite-scroll-content>
       </ion-infinite-scroll>
     }
-  } @else if (isLoadingPosts() && profilePosts().length === 0) {
+  } @else if (isLoadingPosts() && posts().length === 0) {
   <app-profile-skeleton
     region="content"
     [tab]="activeTab()"
   ></app-profile-skeleton>
-  } @else if (profilePosts().length === 0) {
+  } @else if (posts().length === 0) {
   <div class="profile-page__empty" aria-label="Empty posts">
     <ion-text class="profile-page__empty-text">You have not published anything yet</ion-text>
     <ion-button fill="outline" (click)="goTo('tabs/create-post')">Create your first post</ion-button>
   </div>
   } @else {
   @if (activeTab() === 'posts') {
-  @for (card of postCards(); track card.id) {
+  @for (card of posts(); track card.id) {
   <div class="profile-page__post-wrapper">
     <app-post-card
       [post]="card"

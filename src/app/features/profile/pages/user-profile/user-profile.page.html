@@ -54,18 +54,18 @@
   <div class="user-profile__empty" aria-label="User not found">
     <ion-text class="user-profile__empty-text">User not found</ion-text>
   </div>
-  } @else if (isLoadingPosts() && profilePosts().length === 0) {
+  } @else if (isLoadingPosts() && posts().length === 0) {
   <app-profile-skeleton
     region="content"
     [tab]="activeTab()"
   ></app-profile-skeleton>
-  } @else if (profilePosts().length === 0) {
+  } @else if (posts().length === 0) {
   <div class="user-profile__empty" aria-label="Empty posts">
     <ion-text class="user-profile__empty-text">No posts yet</ion-text>
   </div>
   } @else {
   @if (activeTab() === 'posts') {
-  @for (card of postCards(); track card.id) {
+  @for (card of posts(); track card.id) {
   <div class="user-profile__post-wrapper">
     <app-post-card
       [post]="card"

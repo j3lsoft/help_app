@@ -243,13 +243,13 @@ describe('UserProfilePage', () => {
     fixture.detectChanges();
     await Promise.resolve();
 
-    expect(component.profilePosts().length).toBe(1);
+    expect(component.posts().length).toBe(1);
 
     const refresh$ = new Subject<PaginatedPostsResponseDto>();
     postsApiSpy.getUserPosts.and.returnValue(refresh$);
     component.ionViewWillEnter();
 
-    expect(component.profilePosts().length).toBe(1);
+    expect(component.posts().length).toBe(1);
     expect(component.isLoadingPosts()).toBeFalse();
 
     refresh$.next({
@@ -259,7 +259,7 @@ describe('UserProfilePage', () => {
     });
     refresh$.complete();
 
-    expect(component.profilePosts()[0].content).toBe('edited');
+    expect(component.posts()[0].aboutPost).toBe('edited');
   });
 
   it('should drop a post tombstoned elsewhere in the app', async () => {
@@ -285,10 +285,10 @@ describe('UserProfilePage', () => {
     await fixture.whenStable();
     fixture.detectChanges();
 
-    expect(component.postCards().length).toBe(1);
+    expect(component.posts().length).toBe(1);
 
     TestBed.inject(FeedService).removePost('p1');
 
-    expect(component.postCards().length).toBe(0);
+    expect(component.posts().length).toBe(0);
   });
 });

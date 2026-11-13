@@ -37,7 +37,6 @@ import { ProfileSkeletonComponent } from '@features/profile/components/profile-s
 import { ProfileTabsComponent } from '@features/profile/components/profile-tabs/profile-tabs.component';
 import { PostCardComponent } from '@features/home/components/post-card/post-card.component';
 import { Post } from '@features/posts/models/post-view.model';
-import { FeedService } from '@features/home/services/feed.service';
 import { addIcons } from 'ionicons';
 import { chevronBack } from 'ionicons/icons';
 import { catchError, map, of, switchMap } from 'rxjs';
@@ -47,11 +46,9 @@ import { ProfileService } from '../../services/profile.service';
 import { RelationshipService } from '../../services/relationship.service';
 import { PostsApiService } from '@features/posts/services/posts-api.service';
 import { EngagementStore } from '@features/posts/services/engagement.store';
-import { projectProfilePosts } from '@features/profile/utils/profile-post-projection';
 import { buildPostDetailUrl } from '@features/posts/utils/post-detail-url.util';
 import { ProfileTab } from '../../models/profile-tab.model';
-import { createProfilePostsLoader } from '../../utils/profile-posts.loader';
-import { toProfileMedia } from '../../utils/profile-view.utils';
+import { createProfilePostsList } from '../../posts-list/create-profile-posts-list';
 import {
   normalizeWebsiteUrl,
   stripWebsiteProtocol,
@@ -89,7 +86,6 @@ export class UserProfilePage implements ViewWillEnter, OnDestroy {
   private readonly errorFacade = inject(ErrorFacade);
   private readonly relationships = inject(RelationshipService);
   private readonly postsApi = inject(PostsApiService);
-  private readonly feed = inject(FeedService);
   private readonly engagement = inject(EngagementStore);
 
   private readonly profileLoadError = signal<AppError | null>(null);
@@ -175,40 +171,26 @@ export class UserProfilePage implements ViewWillEnter, OnDestroy {
     () => this.countsRef()?.().followingCount ?? 0,
   );
 
-  private readonly postsLoader = createProfilePostsLoader({
+  private readonly postsList = createProfilePostsList({
+    source: 'profile-posts',
+    getOwnerId: () => this.profileId(),
+    author: () => this.profile(),
     fetchPage: (userId, cursor) =>
       this.postsApi.getUserPosts(userId, { cursor, includeTotal: true }),
-    logger: this.logger,
+    withMedia: true,
   });
 
-  readonly profilePosts = this.postsLoader.posts;
-  readonly isLoadingPosts = this.postsLoader.isLoading;
-  readonly hasMorePosts = this.postsLoader.hasMore;
-  readonly postsNotFound = this.postsLoader.notFound;
-  readonly postsCount = this.postsLoader.postsCount;
+  readonly posts = this.postsList.posts;
+  readonly postsCount = this.postsList.postsCount;
+  readonly postsNotFound = this.postsList.notFound;
+  readonly isLoadingPosts = this.postsList.isLoading;
+  readonly hasMorePosts = this.postsList.hasMore;
+  readonly mediaItems = this.postsList.mediaItems;
+  readonly mediaUrls = this.postsList.mediaUrls;
+  readonly viewerOpen = this.postsList.viewerOpen;
+  readonly viewerIndex = this.postsList.viewerIndex;
 
   readonly activeTab = signal<ProfileTab>('posts');
-  readonly viewerOpen = signal(false);
-  readonly viewerIndex = signal(0);
-
-  readonly postCards = computed<Post[]>(() =>
-    projectProfilePosts({
-      dtos: this.profilePosts(),
-      author: this.profile() ?? null,
-      authorId: this.profileId(),
-      createdPosts: this.feed.createdPosts(),
-      overrides: this.feed.overrides(),
-    }),
-  );
-
-  private readonly media = computed(() => {
-    const removed = this.feed.overrides().removedIds;
-    return toProfileMedia(
-      this.profilePosts().filter((dto) => !removed.has(dto.id)),
-    );
-  });
-  readonly mediaItems = computed(() => this.media().items);
-  readonly mediaUrls = computed(() => this.media().urls);
 
   fullWebsiteUrl = computed(() =>
     normalizeWebsiteUrl(this.profile()?.website),
@@ -242,18 +224,13 @@ export class UserProfilePage implements ViewWillEnter, OnDestroy {
     effect(() => {
       const userId = this.profileId();
       if (userId) {
-        this.postsLoader.loadFirst(userId);
+        this.postsList.loadFirst();
       }
     });
   }
 
   loadMorePosts(event: CustomEvent): void {
-    const userId = this.profileId();
-    if (!userId) {
-      (event.target as unknown as { complete: () => void }).complete();
-      return;
-    }
-    this.postsLoader.loadMore(userId, () =>
+    this.postsList.loadMore(() =>
       (event.target as unknown as { complete: () => void }).complete(),
     );
   }
@@ -283,18 +260,12 @@ export class UserProfilePage implements ViewWillEnter, OnDestroy {
   ionViewWillEnter(): void {
     // Re-entering after viewing a Post detail: refresh in place. The `effect`
     // above handles the first load once `profileId` resolves.
-    const userId = this.profileId();
-    if (userId) {
-      this.postsLoader.refresh(userId);
-    }
+    this.postsList.refresh();
   }
 
   handleRefresh(event: CustomEvent) {
     this.userProfileResource.reload();
-    const userId = this.profileId();
-    if (userId) {
-      this.postsLoader.refresh(userId);
-    }
+    this.postsList.refresh();
     setTimeout(
       () => (event.target as unknown as { complete: () => void }).complete(),
       600,
@@ -303,14 +274,11 @@ export class UserProfilePage implements ViewWillEnter, OnDestroy {
 
   retryProfile() {
     this.userProfileResource.reload();
-    const userId = this.profileId();
-    if (userId) {
-      this.postsLoader.loadFirst(userId);
-    }
+    this.postsList.loadFirst();
   }
 
   ngOnDestroy() {
-    this.postsLoader.destroy();
+    this.postsList.destroy();
   }
 
   onTabChange(tab: ProfileTab) {
@@ -318,13 +286,11 @@ export class UserProfilePage implements ViewWillEnter, OnDestroy {
   }
 
   openMedia(index: number) {
-    if (this.mediaUrls().length === 0) return;
-    this.viewerIndex.set(index);
-    this.viewerOpen.set(true);
+    this.postsList.openViewer(index);
   }
 
   closeViewer() {
-    this.viewerOpen.set(false);
+    this.postsList.closeViewer();
   }
 
   handlePostLike(post: Post) {

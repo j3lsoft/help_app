@@ -14,18 +14,13 @@ import { toAppError } from '@core/utils/app-error.utils';
 import { AuthService } from '@features/auth/services/auth.service';
 import { PostCardComponent } from '@features/home/components/post-card/post-card.component';
 import { Post } from '@features/posts/models/post-view.model';
-import { FeedService } from '@features/home/services/feed.service';
 import { ProfileHeaderComponent } from '@features/profile/components/profile-header/profile-header.component';
 import { ProfileMediaGridComponent } from '@features/profile/components/profile-media-grid/profile-media-grid.component';
 import { ProfileSkeletonComponent } from '@features/profile/components/profile-skeleton/profile-skeleton.component';
 import { ProfileTabsComponent } from '@features/profile/components/profile-tabs/profile-tabs.component';
 import { ProfileService } from '@features/profile/services/profile.service';
 import { RelationshipService } from '@features/profile/services/relationship.service';
-import { projectProfilePosts } from '@features/profile/utils/profile-post-projection';
-import { createLikedPostsLoader } from '../../utils/liked-posts.loader';
-import { createSavedPostsLoader } from '../../utils/saved-posts.loader';
-import { toPostView } from '@features/posts/adapters/post-view.adapter';
-import { applyPostOverrides } from '@features/posts/utils/post-overrides.util';
+import { createProfilePostsList } from '../../posts-list/create-profile-posts-list';
 import { LikesApiService } from '@features/posts/services/likes-api.service';
 import { SavesApiService } from '@features/posts/services/saves-api.service';
 import { buildPostDetailUrl } from '@features/posts/utils/post-detail-url.util';
@@ -50,10 +45,8 @@ import { catchError } from 'rxjs';
 import { ErrorFacade } from 'src/app/core/errors/facades/error.facade';
 import { PROFILE_ERROR_MAP } from '../../errors/profile-error.config';
 import { ProfileTab } from '../../models/profile-tab.model';
-import { createProfilePostsLoader } from '../../utils/profile-posts.loader';
 import {
   toProfileHeaderViewModel,
-  toProfileMedia,
 } from '../../utils/profile-view.utils';
 import { catchSocialError } from '../../utils/social-page-error.utils';
 
@@ -91,92 +84,52 @@ export class ProfilePage implements ViewWillEnter, OnDestroy {
   private postsApi = inject(PostsApiService);
   private likesApi = inject(LikesApiService);
   private savesApi = inject(SavesApiService);
-  private feed = inject(FeedService);
   private readonly engagement = inject(EngagementStore);
   private readonly errorFacade = inject(ErrorFacade);
 
-  private readonly postsLoader = createProfilePostsLoader({
+  private readonly postsList = createProfilePostsList({
+    source: 'profile-posts',
+    getOwnerId: () => this.authService.currentUser()?.id ?? null,
+    author: () => this.authService.currentUser(),
     fetchPage: (userId, cursor) =>
       this.postsApi.getUserPosts(userId, { cursor, includeTotal: true }),
-    logger: this.logger,
+    withMedia: true,
   });
 
-  private readonly likesLoader = createLikedPostsLoader({
+  private readonly likesList = createProfilePostsList({
+    source: 'liked-posts',
+    author: () => this.authService.currentUser(),
     fetchPage: (cursor) => this.likesApi.getLikedPosts({ cursor }),
-    logger: this.logger,
   });
 
-  private readonly savedLoader = createSavedPostsLoader({
+  private readonly savedList = createProfilePostsList({
+    source: 'saved-posts',
+    author: () => this.authService.currentUser(),
     fetchPage: (cursor) => this.savesApi.getSavedPosts({ cursor }),
-    logger: this.logger,
   });
 
-  readonly profilePosts = this.postsLoader.posts;
-  readonly isLoadingPosts = this.postsLoader.isLoading;
-  readonly hasMorePosts = this.postsLoader.hasMore;
-  readonly postsNotFound = this.postsLoader.notFound;
-  readonly postsCount = this.postsLoader.postsCount;
+  readonly posts = this.postsList.posts;
+  readonly postsCount = this.postsList.postsCount;
+  readonly postsNotFound = this.postsList.notFound;
+  readonly isLoadingPosts = this.postsList.isLoading;
+  readonly hasMorePosts = this.postsList.hasMore;
+  readonly mediaItems = this.postsList.mediaItems;
+  readonly mediaUrls = this.postsList.mediaUrls;
+  readonly viewerOpen = this.postsList.viewerOpen;
+  readonly viewerIndex = this.postsList.viewerIndex;
 
-  readonly isLoadingLikedPosts = this.likesLoader.isLoading;
-  readonly hasMoreLikedPosts = this.likesLoader.hasMore;
+  readonly likedCards = this.likesList.posts;
+  readonly isLoadingLikedPosts = this.likesList.isLoading;
+  readonly hasMoreLikedPosts = this.likesList.hasMore;
 
-  readonly isLoadingSavedPosts = this.savedLoader.isLoading;
-  readonly hasMoreSavedPosts = this.savedLoader.hasMore;
+  readonly savedCards = this.savedList.posts;
+  readonly isLoadingSavedPosts = this.savedList.isLoading;
+  readonly hasMoreSavedPosts = this.savedList.hasMore;
 
   readonly activeTab = signal<ProfileTab>('posts');
   /** The Likes/Saved tabs load their own private data sources. */
   private readonly isLikesTab = computed(() => this.activeTab() === 'likes');
   private readonly isSavedTab = computed(() => this.activeTab() === 'saved');
-  readonly viewerOpen = signal(false);
-  readonly viewerIndex = signal(0);
-
-  readonly postCards = computed<Post[]>(() => {
-    const author = this.authService.currentUser();
-    return projectProfilePosts({
-      dtos: this.profilePosts(),
-      author,
-      authorId: author?.id ?? null,
-      createdPosts: this.feed.createdPosts(),
-      overrides: this.feed.overrides(),
-    });
-  });
-
-  /** Liked posts of the Viewer, projected with the shared engagement overlay. */
-  readonly likedCards = computed<Post[]>(() => {
-    const author = this.authService.currentUser();
-    const overrides = this.feed.overrides();
-    return this.likesLoader
-      .posts()
-      .map((dto) => applyPostOverrides(toPostView(dto, { author }), overrides))
-      .filter((post): post is Post => post !== null);
-  });
-
-  /**
-   * Saved posts of the Viewer, projected with the shared engagement overlay.
-   * The server only returns posts the Viewer currently has saved, so an item
-   * the Viewer un-saves from this very list (its overlay save flag goes
-   * `false`, rolled back on failure) disappears immediately and reappears on
-   * rollback or on the next authoritative read.
-   */
-  readonly savedCards = computed<Post[]>(() => {
-    const author = this.authService.currentUser();
-    const overrides = this.feed.overrides();
-    return this.savedLoader
-      .posts()
-      .map((dto) => applyPostOverrides(toPostView(dto, { author }), overrides))
-      .filter(
-        (post): post is Post => post !== null && post.postSaved !== false,
-      );
-  });
-
-  private readonly media = computed(() => {
-    const removed = this.feed.overrides().removedIds;
-    return toProfileMedia(
-      this.profilePosts().filter((dto) => !removed.has(dto.id)),
-    );
-  });
-  readonly mediaItems = computed(() => this.media().items);
-  readonly mediaUrls = computed(() => this.media().urls);
 
   private readonly profileLoadError = signal<AppError | null>(null);
 
@@ -231,12 +184,12 @@ export class ProfilePage implements ViewWillEnter, OnDestroy {
       .pipe(catchSocialError(this.errorFacade, 'follow-counts'))
       .subscribe();
 
-    this.postsLoader.refresh(userId);
+    this.postsList.refresh();
     if (this.isLikesTab()) {
-      this.likesLoader.refresh();
+      this.likesList.refresh();
     }
     if (this.isSavedTab()) {
-      this.savedLoader.refresh();
+      this.savedList.refresh();
     }
   }
 
@@ -244,19 +197,14 @@ export class ProfilePage implements ViewWillEnter, OnDestroy {
     const complete = () =>
       (event.target as unknown as { complete: () => void }).complete();
     if (this.isLikesTab()) {
-      this.likesLoader.loadMore(complete);
+      this.likesList.loadMore(complete);
       return;
     }
     if (this.isSavedTab()) {
-      this.savedLoader.loadMore(complete);
+      this.savedList.loadMore(complete);
       return;
     }
-    const userId = this.authService.currentUser()?.id;
-    if (!userId) {
-      complete();
-      return;
-    }
-    this.postsLoader.loadMore(userId, complete);
+    this.postsList.loadMore(complete);
   }
 
   handleRefresh(event: CustomEvent) {
@@ -266,13 +214,13 @@ export class ProfilePage implements ViewWillEnter, OnDestroy {
         .load(userId)
         .pipe(catchSocialError(this.errorFacade, 'follow-counts'))
         .subscribe();
-      this.postsLoader.refresh(userId);
-      if (this.isLikesTab()) {
-        this.likesLoader.refresh();
-      }
-      if (this.isSavedTab()) {
-        this.savedLoader.refresh();
-      }
+    }
+    this.postsList.refresh();
+    if (this.isLikesTab()) {
+      this.likesList.refresh();
+    }
+    if (this.isSavedTab()) {
+      this.savedList.refresh();
     }
     this.profileResource.reload();
     setTimeout(
@@ -283,16 +231,13 @@ export class ProfilePage implements ViewWillEnter, OnDestroy {
 
   retryProfile() {
     this.profileResource.reload();
-    const userId = this.authService.currentUser()?.id;
-    if (userId) {
-      this.postsLoader.loadFirst(userId);
-    }
+    this.postsList.loadFirst();
   }
 
   ngOnDestroy() {
-    this.postsLoader.destroy();
-    this.likesLoader.destroy();
-    this.savedLoader.destroy();
+    this.postsList.destroy();
+    this.likesList.destroy();
+    this.savedList.destroy();
   }
 
   onTabChange(tab: ProfileTab) {
@@ -300,21 +245,19 @@ export class ProfilePage implements ViewWillEnter, OnDestroy {
     const openingSaved = tab === 'saved' && this.activeTab() !== 'saved';
     this.activeTab.set(tab);
     if (openingLikes) {
-      this.likesLoader.loadFirst();
+      this.likesList.loadFirst();
     }
     if (openingSaved) {
-      this.savedLoader.loadFirst();
+      this.savedList.loadFirst();
     }
   }
 
   openMedia(index: number) {
-    if (this.mediaUrls().length === 0) return;
-    this.viewerIndex.set(index);
-    this.viewerOpen.set(true);
+    this.postsList.openViewer(index);
   }
 
   closeViewer() {
-    this.viewerOpen.set(false);
+    this.postsList.closeViewer();
   }
 
   handlePostLike(post: Post) {

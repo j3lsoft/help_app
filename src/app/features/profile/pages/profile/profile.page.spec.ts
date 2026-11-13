@@ -93,7 +93,7 @@ describe('ProfilePage', () => {
   }));
 
   it('should initialize with empty posts and zero count', () => {
-    expect(component.profilePosts()).toEqual([]);
+    expect(component.posts()).toEqual([]);
     expect(component.postsCount()).toBe('0');
   });
 
@@ -148,9 +148,8 @@ describe('ProfilePage', () => {
 
     component.ionViewWillEnter();
 
-    expect(component.profilePosts().length).toBe(1);
-    expect(component.postCards().length).toBe(1);
-    expect(component.postCards()[0].postImages).toEqual([
+    expect(component.posts().length).toBe(1);
+    expect(component.posts()[0].postImages).toEqual([
       'https://cdn.example.com/p1.jpg',
     ]);
     expect(component.mediaItems().length).toBe(1);
@@ -178,13 +177,13 @@ describe('ProfilePage', () => {
     );
 
     component.ionViewWillEnter();
-    expect(component.profilePosts().length).toBe(1);
+    expect(component.posts().length).toBe(1);
 
     const refresh$ = new Subject<PaginatedPostsResponseDto>();
     postsApiSpy.getUserPosts.and.returnValue(refresh$);
     component.ionViewWillEnter();
 
-    expect(component.profilePosts().length).toBe(1);
+    expect(component.posts().length).toBe(1);
     expect(component.isLoadingPosts()).toBeFalse();
 
     refresh$.next({
@@ -194,7 +193,7 @@ describe('ProfilePage', () => {
     });
     refresh$.complete();
 
-    expect(component.profilePosts()[0].content).toBe('edited');
+    expect(component.posts()[0].aboutPost).toBe('edited');
     expect(component.isLoadingPosts()).toBeFalse();
   });
 
@@ -228,12 +227,12 @@ describe('ProfilePage', () => {
     );
 
     component.ionViewWillEnter();
-    expect(component.postCards().length).toBe(1);
+    expect(component.posts().length).toBe(1);
     expect(component.mediaItems().length).toBe(1);
 
     TestBed.inject(FeedService).removePost('p1');
 
-    expect(component.postCards().length).toBe(0);
+    expect(component.posts().length).toBe(0);
     expect(component.mediaItems().length).toBe(0);
   });
 
@@ -253,7 +252,7 @@ describe('ProfilePage', () => {
     TestBed.inject(FeedService).prependPost(fresh, 'u1');
     fixture.detectChanges();
 
-    expect(component.postCards()[0].id).toBe('new');
+    expect(component.posts()[0].id).toBe('new');
   });
 
   it('loads the Saved tab from the private saves endpoint and drops an un-saved post immediately', () => {
