@@ -8,7 +8,7 @@ import {
   applyPostOverrides,
 } from '@features/posts/utils/post-overrides.util';
 import { EngagementStore } from '@features/posts/services/engagement.store';
-import { toFeedPostView } from '../adapters/feed-post-view.adapter';
+import { toPostView } from '@features/posts/adapters/post-view.adapter';
 import { FeedApiService } from './feed-api.service';
 
 const FEED_PAGE_SIZE = 20;
@@ -97,7 +97,9 @@ export class FeedService {
 
     return this.api.getFeed({ limit: FEED_PAGE_SIZE }).pipe(
       tap((page) => {
-        this._serverPosts.set(page.items.map(toFeedPostView));
+        this._serverPosts.set(
+          page.items.map((item) => toPostView(item, { author: null, fallbackName: '' }))
+        );
         this._nextCursor.set(page.nextCursor);
       }),
       map(() => void 0),
@@ -117,7 +119,9 @@ export class FeedService {
       tap((page) => {
         this._serverPosts.update((posts) => [
           ...posts,
-          ...page.items.map(toFeedPostView),
+          ...page.items.map((item) =>
+            toPostView(item, { author: null, fallbackName: '' })
+          ),
         ]);
         this._nextCursor.set(page.nextCursor);
       }),

@@ -15,6 +15,7 @@ import {
   toSignal,
 } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, ParamMap, Router, convertToParamMap } from '@angular/router';
+import { postMediaIds, toPostView } from '../../adapters/post-view.adapter';
 import {
   AlertController,
   IonButton,
@@ -272,40 +273,30 @@ export class PostDetailPage {
       : 'Failed to load post. Please try again.';
   });
 
-  readonly images = computed(() =>
-    [...(this.post()?.media ?? [])]
-      .sort((a, b) => a.position - b.position)
-      .map((m) => m.publicUrl)
-  );
-  readonly authorName = computed((): string => {
-    const embedded = this.post()?.author;
-    if (embedded?.displayName || embedded?.username) {
-      return embedded.displayName || embedded.username;
-    }
-    const author = this.auth.currentUser();
-    if (author && this.post()?.authorId === author.id) {
-      return author.displayName || author.username || 'You';
-    }
-    // Empty embedded block (missing profile row) and no session match: show an
-    // honest placeholder instead of the misleading literal "User".
-    return 'Unknown author';
+  /**
+   * The detail renders the Post through the shared view-model adapter: the
+   * embedded author block wins for identity, the Viewer's own data backstops
+   * an empty block, and a missing profile row renders the honest placeholder.
+   */
+  readonly view = computed(() => {
+    const dto = this.post();
+    return dto
+      ? toPostView(dto, {
+          author: this.isOwner() ? this.auth.currentUser() : null,
+          fallbackName: 'Unknown author',
+        })
+      : null;
   });
 
-  readonly authorUsername = computed((): string => {
-    const embedded = this.post()?.author;
-    if (embedded?.username) {
-      // Avoid repeating the name when there is no separate display name.
-      return embedded.username === embedded.displayName
-        ? ''
-        : `@${embedded.username}`;
-    }
-    const author = this.auth.currentUser();
-    if (author && this.post()?.authorId === author.id && author.username) {
-      return author.username === author.displayName
-        ? ''
-        : `@${author.username}`;
-    }
-    return '';
+  readonly images = computed(() => this.view()?.postImages ?? []);
+  readonly authorName = computed(
+    () => this.view()?.userName ?? 'Unknown author'
+  );
+  /** Avoids repeating the name when the handle is the resolved display name. */
+  readonly authorUsername = computed(() => {
+    const view = this.view();
+    const username = view?.username ?? '';
+    return username && username !== view?.userName ? `@${username}` : '';
   });
 
   readonly authorInitial = computed(() => {
@@ -329,17 +320,7 @@ export class PostDetailPage {
     void this.router.navigate(['/hashtag', tag]);
   }
 
-  readonly authorAvatar = computed(() => {
-    const embedded = this.post()?.author;
-    if (embedded?.avatarUrl) {
-      return embedded.avatarUrl;
-    }
-    const author = this.auth.currentUser();
-    if (author && this.post()?.authorId === author.id) {
-      return author.avatarUrl || '';
-    }
-    return '';
-  });
+  readonly authorAvatar = computed(() => this.view()?.userProfilePic ?? '');
 
   readonly isOwner = computed(() => {
     const post = this.post();
@@ -475,9 +456,7 @@ export class PostDetailPage {
     const content = this.draft.value.trim() ? this.draft.value.trim() : null;
     // `PUT` replaces the resource, so re-send the current media ids to avoid
     // dropping the carousel when the backend treats the request as a full write.
-    const mediaIds = [...(post.media ?? [])]
-      .sort((a, b) => a.position - b.position)
-      .map((media) => media.mediaFileId);
+    const mediaIds = postMediaIds(post);
     this.savingEdit.set(true);
     try {
       const updated = await firstValueFrom(

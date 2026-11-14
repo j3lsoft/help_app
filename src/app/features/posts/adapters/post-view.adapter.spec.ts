@@ -3,6 +3,7 @@ import { PostResponseDto } from '../models/post.dto';
 import {
   collectPostImages,
   postImageUrls,
+  postMediaIds,
   toPostView,
 } from './post-view.adapter';
 
@@ -47,7 +48,8 @@ describe('post-view.adapter', () => {
 
     expect(post).toEqual({
       id: 'post-1',
-      userProfilePic: '',
+      // The embedded block has no avatar: the session author backstops it.
+      userProfilePic: 'https://cdn.example.com/avatar.png',
       userName: 'Author',
       username: 'author',
       aboutPost: 'hello world',
@@ -152,6 +154,67 @@ describe('post-view.adapter', () => {
     const post = toPostView(textOnly, { author: AUTHOR, fallbackImageUrls: '' });
     expect(post.postImages).toEqual([]);
     expect(post.aboutPost).toBe('hello world');
+  });
+
+  it('returns the media file ids in carousel order for the edit payload', () => {
+    const dto: PostResponseDto = {
+      ...POST_DTO,
+      media: [
+        {
+          id: 'ref-2',
+          mediaFileId: 'media-2',
+          position: 1,
+          publicUrl: 'https://cdn.example.com/second.jpg',
+          mimeType: 'image/jpeg',
+        },
+        {
+          id: 'ref-1',
+          mediaFileId: 'media-1',
+          position: 0,
+          publicUrl: 'https://cdn.example.com/first.jpg',
+          mimeType: 'image/jpeg',
+        },
+      ],
+    };
+
+    expect(postMediaIds(dto)).toEqual(['media-1', 'media-2']);
+  });
+
+  it('projects a feed-shaped source, which carries no authorId nor hashtags', () => {
+    const feedItem = {
+      id: 'feed-1',
+      content: 'feed post',
+      status: 'published' as const,
+      createdAt: '2026-09-01T00:00:00Z',
+      updatedAt: '2026-09-01T00:00:00Z',
+      media: [],
+      author: { id: 'a1', username: 'alice', displayName: 'Alice', avatarUrl: null },
+      likeCount: 3,
+      hasLiked: false,
+      hasSaved: false,
+    };
+
+    const post = toPostView(feedItem, { author: null, fallbackName: '' });
+    expect(post.userName).toBe('Alice');
+    expect(post.username).toBe('alice');
+    expect(post.postImages).toEqual([]);
+  });
+
+  it('keeps an empty feed name instead of inventing one', () => {
+    const emptyFeedAuthor = {
+      id: 'feed-1',
+      content: 'feed post',
+      status: 'published' as const,
+      createdAt: '2026-09-01T00:00:00Z',
+      updatedAt: '2026-09-01T00:00:00Z',
+      media: [],
+      author: { id: 'a1', username: '', displayName: '', avatarUrl: null },
+      likeCount: 3,
+      hasLiked: false,
+      hasSaved: false,
+    };
+
+    expect(toPostView(emptyFeedAuthor, { author: null, fallbackName: '' }).userName).toBe('');
   });
 
   it('collects ordered media refs across posts', () => {

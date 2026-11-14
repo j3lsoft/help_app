@@ -1,7 +1,7 @@
 /**
- * UI projection of a server Post, rendered by the post card and profile lists.
- * Engagement field names match the backend contract (`likeCount`, `hasLiked`,
- * `postSaved`).
+ * UI projection of a server Post, rendered by the post card, the profile
+ * lists and the post detail. Engagement field names match the backend
+ * contract (`likeCount`, `hasLiked`, `postSaved`).
  */
 export interface Post {
   id: string;
