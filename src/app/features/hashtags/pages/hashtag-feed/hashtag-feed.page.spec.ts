@@ -87,6 +87,7 @@ describe('HashtagFeedPage', () => {
   it('should request the tag page and render the projected posts', () => {
     expect(postsApiSpy.getPostsByHashtag).toHaveBeenCalledWith('travel', {
       limit: 20,
+      cursor: undefined,
     });
     expect(component.tag).toBe('travel');
     expect(component.posts().length).toBe(1);
@@ -131,6 +132,7 @@ describe('HashtagFeedPage', () => {
     );
 
     component.ionViewWillEnter();
+    fixture.detectChanges();
 
     expect(TestBed.inject(ErrorFacade).handle).toHaveBeenCalled();
     expect(component.loaded()).toBeTrue();

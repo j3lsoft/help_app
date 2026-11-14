@@ -496,4 +496,48 @@ describe('createProfilePostsList', () => {
       expect(list.viewerOpen()).toBeFalse();
     });
   });
+
+  describe('hashtag-posts source', () => {
+    function createHashtag(): PostsList {
+      return TestBed.runInInjectionContext(() =>
+        createProfilePostsList({
+          source: 'hashtag-posts',
+          fallbackName: 'Unknown author',
+          fetchPage: fetchSpy,
+        }),
+      ) as PostsList;
+    }
+
+    it('loads behind the cursor and projects the configured fallback name', () => {
+      fetchSpy.and.returnValue(
+        of({
+          items: [
+            makePost('p1', {
+              author: { id: 'a1', username: '', displayName: '', avatarUrl: null },
+            }),
+          ],
+          nextCursor: null,
+        }),
+      );
+      const list = createHashtag();
+
+      list.loadFirst();
+
+      expect(list.posts().length).toBe(1);
+      expect(list.posts()[0].userName).toBe('Unknown author');
+      expect(list.loaded()).toBeTrue();
+    });
+
+    it('marks the list as loaded even when the attempt fails', () => {
+      fetchSpy.and.returnValue(
+        throwError(() => ({ status: 400, handled: false } as AppError))
+      );
+      const list = createHashtag();
+
+      list.refresh();
+
+      expect(list.loaded()).toBeTrue();
+      expect(list.error()?.status).toBe(400);
+    });
+  });
 });

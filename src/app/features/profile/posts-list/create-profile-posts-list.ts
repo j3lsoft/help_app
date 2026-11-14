@@ -1,4 +1,4 @@
-import { Observable, Subscription, of } from 'rxjs';
+import { Observable, Subscription, finalize, of } from 'rxjs';
 import { Signal, computed, inject, signal } from '@angular/core';
 import { AppError } from '@core/models/app-error.model';
 import { LoggerService } from '@core/services/logger.service';
@@ -30,7 +30,11 @@ import { toProfileMedia } from '../utils/profile-view.utils';
  * projection themselves.
  */
 
-export type PostsListSource = 'profile-posts' | 'liked-posts' | 'saved-posts';
+export type PostsListSource =
+  | 'profile-posts'
+  | 'liked-posts'
+  | 'saved-posts'
+  | 'hashtag-posts';
 
 export type PostsListConfig = {
   /**
@@ -39,6 +43,8 @@ export type PostsListConfig = {
    * a PublicProfile provides the loaded profile.
    */
   author?: () => PostAuthor | null;
+  /** Name for a Post whose embedded author block is empty (default `You`). */
+  fallbackName?: string;
 } & (
   | {
       source: 'profile-posts';
@@ -66,12 +72,20 @@ export type PostsListConfig = {
         cursor?: string | null,
       ) => Observable<PaginatedSavedPostsResponseDto>;
     }
+  | {
+      source: 'hashtag-posts';
+      fetchPage: (
+        cursor?: string | null,
+      ) => Observable<PaginatedPostsResponseDto>;
+    }
 );
 
 export interface PostsList {
   /** Projected view models: tombstones, caption patches and engagement applied. */
   readonly posts: Signal<Post[]>;
   readonly isLoading: Signal<boolean>;
+  /** True once any load attempt has settled, success or failure. */
+  readonly loaded: Signal<boolean>;
   readonly hasMore: Signal<boolean>;
   readonly notFound: Signal<boolean>;
   /** The server `total` when the response carries one, else the loaded length. */
@@ -116,12 +130,14 @@ interface NormalizedConfig {
   ) => Observable<PaginatedPostsResponseDto>;
   withMedia: boolean;
   author: () => PostAuthor | null;
+  fallbackName?: string;
 }
 
 /**
- * Liked and Saved sources are structurally `PostResponseDto` pages (the app
- * omits `includeTotal`, so their `total` is simply absent) and have no owner
- * scope: the endpoints are private to the Viewer.
+ * Liked, Saved and Hashtag sources are structurally `PostResponseDto` pages
+ * (the app omits `includeTotal`, so their `total` is simply absent) and have
+ * no owner scope: the endpoints are either private to the Viewer or keyed by
+ * the route's tag.
  */
 function normalizeConfig(config: PostsListConfig): NormalizedConfig {
   if (config.source === 'profile-posts') {
@@ -133,16 +149,22 @@ function normalizeConfig(config: PostsListConfig): NormalizedConfig {
       fetch: (ownerId, cursor) => config.fetchPage(ownerId, cursor),
       withMedia: config.withMedia ?? false,
       author: config.author ?? (() => null),
+      fallbackName: config.fallbackName,
     };
   }
   return {
     source: config.source,
-    logContext: config.source === 'liked-posts' ? 'liked posts' : 'saved posts',
+    logContext: config.source === 'liked-posts'
+      ? 'liked posts'
+      : config.source === 'saved-posts'
+        ? 'saved posts'
+        : 'hashtag posts',
     scoped: false,
     getScopeKey: null,
     fetch: (_ownerId, cursor) => config.fetchPage(cursor),
     withMedia: false,
     author: config.author ?? (() => null),
+    fallbackName: config.fallbackName,
   };
 }
 
@@ -162,12 +184,15 @@ export function createProfilePostsList<const C extends PostsListConfig>(
 
   const state = createPaginatedListState<PostResponseDto>();
   const totalPosts = signal<number | undefined>(undefined);
+  /** True once any load attempt has settled, success or failure. */
+  const loaded = signal(false);
 
   let sub: Subscription | undefined;
   let scopeOwnerId: string | null = null;
   let retriedKey: string | null = null;
 
   const isLoading = state.loading.asReadonly();
+  const isLoaded = loaded.asReadonly();
   const hasMore = state.hasMore.asReadonly();
   const error = state.error.asReadonly();
   const notFound = computed(() => state.error()?.status === 404);
@@ -192,7 +217,12 @@ export function createProfilePostsList<const C extends PostsListConfig>(
       });
     }
     const projected = state.items()
-      .map((dto) => applyPostOverrides(toPostView(dto, { author }), overrides))
+      .map((dto) =>
+        applyPostOverrides(
+          toPostView(dto, { author, fallbackName: norm.fallbackName }),
+          overrides
+        )
+      )
       .filter((post): post is Post => post !== null);
     // SavedPosts only returns posts the Viewer currently has saved, so an
     // item un-saved from this very list (its overlay save flag goes `false`,
@@ -215,27 +245,37 @@ export function createProfilePostsList<const C extends PostsListConfig>(
       // re-set when the backend returns a number.
       totalPosts.set(undefined);
     }
-    if (norm.scoped) {
-      const ownerId = norm.getScopeKey?.() ?? null;
-      if (!ownerId) {
-        return of(void 0);
-      }
-      return loadPaginatedPage({
-        reset,
-        soft,
-        scopeKey: ownerId,
-        currentScopeKey: {
-          get: () => scopeOwnerId,
-          set: (key) => (scopeOwnerId = key),
-        },
-        state,
-        fetch: (cursor) => norm.fetch(ownerId, cursor),
-        mapItems: (items) => items,
-        onTotal: (total) => totalPosts.set(total),
-        logContext: norm.logContext,
-        logger,
-      });
+    const page = norm.scoped
+      ? scopedPage(reset, soft)
+      : unscopedPage(reset, soft);
+    // Any settled attempt (success, failure or unsubscribe) marks the list
+    // as loaded, so consumers can stop treating it as "never fetched".
+    return page.pipe(finalize(() => loaded.set(true)));
+  }
+
+  function scopedPage(reset: boolean, soft = false): Observable<void> {
+    const ownerId = norm.getScopeKey?.() ?? null;
+    if (!ownerId) {
+      return of(void 0);
     }
+    return loadPaginatedPage({
+      reset,
+      soft,
+      scopeKey: ownerId,
+      currentScopeKey: {
+        get: () => scopeOwnerId,
+        set: (key) => (scopeOwnerId = key),
+      },
+      state,
+      fetch: (cursor) => norm.fetch(ownerId, cursor),
+      mapItems: (items) => items,
+      onTotal: (total) => totalPosts.set(total),
+      logContext: norm.logContext,
+      logger,
+    });
+  }
+
+  function unscopedPage(reset: boolean, soft = false): Observable<void> {
     return loadPaginatedPage({
       reset,
       soft,
@@ -319,6 +359,7 @@ export function createProfilePostsList<const C extends PostsListConfig>(
   const base: PostsList = {
     posts,
     isLoading,
+    loaded: isLoaded,
     hasMore,
     notFound,
     postsCount,

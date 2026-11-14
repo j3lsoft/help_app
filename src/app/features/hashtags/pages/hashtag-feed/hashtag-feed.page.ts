@@ -1,14 +1,7 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  inject,
-  signal,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, effect, inject } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { ErrorMapConfig } from '@core/errors/error-map.interface';
 import { ErrorFacade } from '@core/errors/facades/error.facade';
-import { AppError } from '@core/models/app-error.model';
 import {
   IonContent,
   IonInfiniteScroll,
@@ -19,15 +12,10 @@ import {
   NavController,
   ViewWillEnter,
 } from '@ionic/angular/standalone';
-import { FeedService } from '@features/home/services/feed.service';
 import { PostCardComponent } from '@features/home/components/post-card/post-card.component';
-import { toPostView } from '@features/posts/adapters/post-view.adapter';
-import { PostResponseDto } from '@features/posts/models/post.dto';
-import { Post } from '@features/posts/models/post-view.model';
 import { PostsApiService } from '@features/posts/services/posts-api.service';
-import { applyPostOverrides } from '@features/posts/utils/post-overrides.util';
+import { createProfilePostsList } from '@features/profile/posts-list/create-profile-posts-list';
 import { BackHeaderComponent } from '@shared/components/back-header/back-header.component';
-import { catchError, EMPTY, finalize } from 'rxjs';
 
 const PAGE_SIZE = 20;
 
@@ -37,9 +25,10 @@ const HASHTAG_ERROR_MAP: ErrorMapConfig = {
 };
 
 /**
- * Posts carrying one hashtag, newest first. The embedded author block drives
- * the masthead; an empty block (missing profile row) falls back to a neutral
- * placeholder.
+ * Posts carrying one hashtag, newest first. The list is a Posts List source:
+ * pagination, the mutation-log projection and the stale-while-revalidate
+ * refresh live in the module; this page owns the route's tag, the error
+ * presentation and the empty state.
  */
 @Component({
   selector: 'app-hashtag-feed',
@@ -61,36 +50,35 @@ export class HashtagFeedPage implements ViewWillEnter {
   private readonly navCtrl = inject(NavController);
   private readonly route = inject(ActivatedRoute);
   private readonly postsApi = inject(PostsApiService);
-  private readonly feed = inject(FeedService);
   private readonly errorFacade = inject(ErrorFacade);
 
   readonly tag = this.route.snapshot.paramMap.get('tag') ?? '';
 
-  private readonly _items = signal<PostResponseDto[]>([]);
-  private readonly _loaded = signal(false);
-  private readonly _loadingMore = signal(false);
-  private nextCursor: string | null = null;
-
-  /**
-   * Server items projected through the session mutation log on every read, so
-   * a delete/edit/like anywhere reflects here immediately (ADR 0004, ADR 0005).
-   */
-  readonly posts = computed<Post[]>(() => {
-    const overrides = this.feed.overrides();
-    return this._items()
-      .map((dto) =>
-        applyPostOverrides(
-          toPostView(dto, { author: null, fallbackName: 'Unknown author' }),
-          overrides
-        )
-      )
-      .filter((post): post is Post => post !== null);
+  private readonly list = createProfilePostsList({
+    source: 'hashtag-posts',
+    fallbackName: 'Unknown author',
+    fetchPage: (cursor) =>
+      this.postsApi.getPostsByHashtag(this.tag, { limit: PAGE_SIZE, cursor }),
   });
-  readonly loaded = this._loaded.asReadonly();
-  readonly hasMore = signal(false);
+
+  readonly posts = this.list.posts;
+  readonly isLoading = this.list.isLoading;
+  readonly loaded = this.list.loaded;
+  readonly hasMore = this.list.hasMore;
+  private readonly error = this.list.error;
+
+  constructor() {
+    // Presentation only: the module surfaces the failure, this page toasts it.
+    effect(() => {
+      const error = this.error();
+      if (error) {
+        this.errorFacade.handle(error, HASHTAG_ERROR_MAP);
+      }
+    });
+  }
 
   ionViewWillEnter(): void {
-    this.refresh();
+    this.list.refresh();
   }
 
   goBack(): void {
@@ -98,59 +86,16 @@ export class HashtagFeedPage implements ViewWillEnter {
   }
 
   handleRefresh(event: CustomEvent): void {
-    this.refresh(() =>
-      (event.target as unknown as { complete: () => void }).complete()
+    this.list.refresh();
+    setTimeout(
+      () => (event.target as unknown as { complete: () => void }).complete(),
+      600
     );
   }
 
   loadMore(event: CustomEvent): void {
-    const complete = () =>
-      (event.target as unknown as { complete: () => void }).complete();
-
-    const cursor = this.nextCursor;
-    if (!cursor || this._loadingMore()) {
-      complete();
-      return;
-    }
-    this._loadingMore.set(true);
-
-    this.postsApi
-      .getPostsByHashtag(this.tag, { limit: PAGE_SIZE, cursor })
-      .pipe(
-        catchError((error: AppError) => {
-          this.errorFacade.handle(error, HASHTAG_ERROR_MAP);
-          return EMPTY;
-        }),
-        finalize(() => {
-          this._loadingMore.set(false);
-          complete();
-        })
-      )
-      .subscribe((page) => {
-        this.nextCursor = page.nextCursor;
-        this.hasMore.set(page.nextCursor !== null);
-        this._items.update((items) => [...items, ...page.items]);
-      });
-  }
-
-  private refresh(done?: () => void): void {
-    this.postsApi
-      .getPostsByHashtag(this.tag, { limit: PAGE_SIZE })
-      .pipe(
-        catchError((error: AppError) => {
-          // Keep the current list visible (stale-while-revalidate) and message.
-          this.errorFacade.handle(error, HASHTAG_ERROR_MAP);
-          return EMPTY;
-        }),
-        finalize(() => {
-          this._loaded.set(true);
-          done?.();
-        })
-      )
-      .subscribe((page) => {
-        this.nextCursor = page.nextCursor;
-        this.hasMore.set(page.nextCursor !== null);
-        this._items.set(page.items);
-      });
+    this.list.loadMore(() =>
+      (event.target as unknown as { complete: () => void }).complete()
+    );
   }
 }
