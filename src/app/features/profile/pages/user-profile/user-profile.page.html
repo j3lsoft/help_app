@@ -67,15 +67,7 @@
   @if (activeTab() === 'posts') {
   @for (card of posts(); track card.id) {
   <div class="user-profile__post-wrapper">
-    <app-post-card
-      [post]="card"
-      (likeClick)="handlePostLike(card)"
-      (commentClick)="goToPostDetail(card.id)"
-      (saveClick)="handlePostSave(card)"
-      (postClick)="goToPostDetail($event)"
-      (mediaClick)="goToPostDetail($event.postId, $event.imageIndex)"
-      (hashtagClick)="goToHashtag($event)"
-    ></app-post-card>
+    <app-post-card [post]="card"></app-post-card>
   </div>
   }
   } @else if (mediaItems().length === 0) {

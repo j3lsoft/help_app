@@ -2,11 +2,13 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  inject,
   input,
   output,
   signal,
   viewChild,
 } from '@angular/core';
+import { Router } from '@angular/router';
 import { IonIcon, IonImg, IonText } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
 import {
@@ -20,19 +22,26 @@ import {
   imagesOutline,
   shareOutline,
 } from 'ionicons/icons';
+import { NotificationService } from '@core/services/notification.service';
 import { ImageLightboxComponent } from '@shared/components/image-lightbox/image-lightbox.component';
 import { PostMediaCarouselComponent } from '@shared/components/post-media-carousel/post-media-carousel.component';
 import { ExpandableTextComponent } from '@shared/components/expandable-text/expandable-text.component';
 import { ShortNumberPipe } from '@shared/pipes/short-number.pipe';
 import { TimeAgoPipe } from '@shared/pipes/time-ago.pipe';
 import { Post } from '@features/posts/models/post-view.model';
+import { buildPostDetailUrl } from '@features/posts/utils/post-detail-url.util';
+import { sharePostLink } from '@features/posts/utils/share-post.util';
+import { EngagementStore } from '@features/posts/services/engagement.store';
 
-/** Opens a Post from one of its images, carrying the tapped image index. */
-interface PostMediaActivation {
-  postId: string;
-  imageIndex: number;
-}
-
+/**
+ * The card is deep: it renders one Post and owns the interactions every list
+ * shares — like/save through the engagement store, detail navigation (with the
+ * tapped image pinned and the comments section targeted), hashtag navigation
+ * and sharing. The hosts bind `[post]` and nothing else, except `userClick`,
+ * the one event whose meaning depends on where the card lives: the author's
+ * profile is already on screen in the profile pages, so opening it again is
+ * their call, not the card's.
+ */
 @Component({
   selector: 'app-post-card',
   standalone: true,
@@ -53,16 +62,10 @@ interface PostMediaActivation {
 export class PostCardComponent {
   post = input.required<Post>();
   userClick = output<string>();
-  likeClick = output<void>();
-  commentClick = output<void>();
-  saveClick = output<void>();
-  shareClick = output<void>();
-  /** Tapping anywhere but the media opens the post detail. */
-  postClick = output<string>();
-  /** Tapping one image opens the post detail pinned to that image. */
-  mediaClick = output<PostMediaActivation>();
-  /** Tapping a hashtag token in the content opens its tag page. */
-  hashtagClick = output<string>();
+
+  private readonly router = inject(Router);
+  private readonly engagement = inject(EngagementStore);
+  private readonly notification = inject(NotificationService);
 
   /**
    * Lightbox state. The card owns it: the Post's own media is part of how the
@@ -80,12 +83,13 @@ export class PostCardComponent {
     return (name.charAt(0) || '•').toUpperCase();
   });
 
+  /** Tapping anywhere but the media opens the post detail. */
   openPost(): void {
-    this.postClick.emit(this.post().id);
+    this.router.navigateByUrl(buildPostDetailUrl(this.post().id));
   }
 
   /**
-   * Tapping the masthead opens the author's profile. The route resolves
+   * Tapping the masthead offers the author's profile. The route resolves
    * `user-profile/:username` by handle, so the emitted value is `username`
    * (never the display name); an empty block has nowhere to go.
    */
@@ -97,8 +101,39 @@ export class PostCardComponent {
     }
   }
 
+  /** The comment action lands on the detail's comments section (`?comments=1`). */
+  openComments(): void {
+    this.router.navigateByUrl(
+      buildPostDetailUrl(this.post().id, undefined, 'comments')
+    );
+  }
+
+  /** A deliberate tap on one image opens the detail pinned to that image. */
   activateMedia(imageIndex: number): void {
-    this.mediaClick.emit({ postId: this.post().id, imageIndex });
+    this.router.navigateByUrl(buildPostDetailUrl(this.post().id, imageIndex));
+  }
+
+  /** Tapping a hashtag token in the content opens its tag page. */
+  goToHashtag(tag: string): void {
+    void this.router.navigate(['/hashtag', tag]);
+  }
+
+  toggleLike(): void {
+    this.engagement.toggleLike(this.post());
+  }
+
+  toggleSave(): void {
+    this.engagement.toggleSave(this.post());
+  }
+
+  async share(): Promise<void> {
+    const post = this.post();
+    await sharePostLink({
+      url: new URL(buildPostDetailUrl(post.id), document.baseURI).href,
+      title: post.userName,
+      text: post.aboutPost || undefined,
+      notification: this.notification,
+    });
   }
 
   openViewer(index: number): void {

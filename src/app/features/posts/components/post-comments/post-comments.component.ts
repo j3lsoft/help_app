@@ -31,6 +31,7 @@ import { PostComment } from '../../models/post-comment.model';
 })
 export class PostCommentsComponent {
   private readonly auth = inject(AuthService);
+  private readonly elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
 
   readonly postId = input.required<string>();
 
@@ -110,5 +111,17 @@ export class PostCommentsComponent {
     }
     el.scrollIntoView({ behavior: 'smooth', block: 'center' });
     el.focus();
+  }
+
+  /**
+   * Scrolls the section into view without focusing the composer: the
+   * `?comments=1` deep link lands the user here, and stealing focus on
+   * navigation would pop the mobile keyboard without a gesture.
+   */
+  reveal(): void {
+    this.elementRef.nativeElement.scrollIntoView({
+      behavior: 'smooth',
+      block: 'start',
+    });
   }
 }

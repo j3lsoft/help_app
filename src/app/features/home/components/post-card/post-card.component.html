@@ -54,7 +54,7 @@
     <app-expandable-text
       [text]="post().aboutPost"
       class="post-card__body"
-      (hashtagTap)="hashtagClick.emit($event)"
+      (hashtagTap)="goToHashtag($event)"
     />
   } @else if (post().postImages.length === 0) {
     <!-- A Post with neither text nor media still needs a reachable spot; a
@@ -94,7 +94,7 @@
     <button
       type="button"
       class="post-card__action"
-      (click)="$event.stopPropagation(); likeClick.emit()"
+      (click)="$event.stopPropagation(); toggleLike()"
       [attr.aria-pressed]="post().hasLiked"
       [attr.aria-label]="post().hasLiked ? 'Unlike post' : 'Like post'"
     >
@@ -123,7 +123,7 @@
     <button
       type="button"
       class="post-card__action"
-      (click)="$event.stopPropagation(); commentClick.emit()"
+      (click)="$event.stopPropagation(); openComments()"
       aria-label="View comments"
     >
       <span class="post-card__action-icon-wrap">
@@ -143,7 +143,7 @@
     <button
       type="button"
       class="post-card__action"
-      (click)="$event.stopPropagation(); saveClick.emit()"
+      (click)="$event.stopPropagation(); toggleSave()"
       [attr.aria-pressed]="!!post().postSaved"
       [attr.aria-label]="post().postSaved ? 'Remove from saved' : 'Save post'"
     >
@@ -163,7 +163,7 @@
     <button
       type="button"
       class="post-card__action"
-      (click)="$event.stopPropagation(); shareClick.emit()"
+      (click)="$event.stopPropagation(); share()"
       aria-label="Share post"
     >
       <span class="post-card__action-icon-wrap">

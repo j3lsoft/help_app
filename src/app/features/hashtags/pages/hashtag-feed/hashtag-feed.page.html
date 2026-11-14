@@ -9,11 +9,6 @@
     <div class="hashtag-feed__post-wrapper">
       <app-post-card
         [post]="item"
-        (likeClick)="handleLike(item)"
-        (saveClick)="handleSave(item)"
-        (postClick)="goToPostDetail($event)"
-        (mediaClick)="goToPostDetail($event.postId, $event.imageIndex)"
-        (hashtagClick)="goToHashtag($event)"
       ></app-post-card>
     </div>
   } @empty {

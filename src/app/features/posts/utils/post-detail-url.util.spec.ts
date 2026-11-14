@@ -12,4 +12,14 @@ describe('buildPostDetailUrl', () => {
   it('pins the tapped image in the query string', () => {
     expect(buildPostDetailUrl('p1', 2)).toBe('post-detail/p1?image=2');
   });
+
+  it('targets the comments section when the card comment button opens it', () => {
+    expect(buildPostDetailUrl('p1', undefined, 'comments')).toBe(
+      'post-detail/p1?comments=1'
+    );
+  });
+
+  it('keeps an empty id from producing a malformed url', () => {
+    expect(buildPostDetailUrl('')).toBe('post-detail/');
+  });
 });

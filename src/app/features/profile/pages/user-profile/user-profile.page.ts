@@ -36,7 +36,6 @@ import { ProfileMediaGridComponent } from '@features/profile/components/profile-
 import { ProfileSkeletonComponent } from '@features/profile/components/profile-skeleton/profile-skeleton.component';
 import { ProfileTabsComponent } from '@features/profile/components/profile-tabs/profile-tabs.component';
 import { PostCardComponent } from '@features/home/components/post-card/post-card.component';
-import { Post } from '@features/posts/models/post-view.model';
 import { addIcons } from 'ionicons';
 import { chevronBack } from 'ionicons/icons';
 import { catchError, map, of, switchMap } from 'rxjs';
@@ -45,10 +44,8 @@ import { PROFILE_ERROR_MAP } from '../../errors/profile-error.config';
 import { ProfileService } from '../../services/profile.service';
 import { RelationshipService } from '../../services/relationship.service';
 import { PostsApiService } from '@features/posts/services/posts-api.service';
-import { EngagementStore } from '@features/posts/services/engagement.store';
-import { buildPostDetailUrl } from '@features/posts/utils/post-detail-url.util';
-import { ProfileTab } from '../../models/profile-tab.model';
 import { createProfilePostsList } from '../../posts-list/create-profile-posts-list';
+import { ProfileTab } from '../../models/profile-tab.model';
 import {
   normalizeWebsiteUrl,
   stripWebsiteProtocol,
@@ -86,7 +83,6 @@ export class UserProfilePage implements ViewWillEnter, OnDestroy {
   private readonly errorFacade = inject(ErrorFacade);
   private readonly relationships = inject(RelationshipService);
   private readonly postsApi = inject(PostsApiService);
-  private readonly engagement = inject(EngagementStore);
 
   private readonly profileLoadError = signal<AppError | null>(null);
 
@@ -291,24 +287,6 @@ export class UserProfilePage implements ViewWillEnter, OnDestroy {
 
   closeViewer() {
     this.postsList.closeViewer();
-  }
-
-  handlePostLike(post: Post) {
-    this.engagement.toggleLike(post);
-  }
-
-  handlePostSave(post: Post) {
-    this.engagement.toggleSave(post);
-  }
-
-  goToPostDetail(postId: string, imageIndex?: number) {
-    if (postId) {
-      this.router.navigateByUrl(buildPostDetailUrl(postId, imageIndex));
-    }
-  }
-
-  goToHashtag(tag: string) {
-    this.router.navigate(['/hashtag', tag]);
   }
 
   toggleFollow() {

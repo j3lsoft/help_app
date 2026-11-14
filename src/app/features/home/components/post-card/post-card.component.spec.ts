@@ -1,4 +1,7 @@
 import { ComponentFixture, TestBed, waitForAsync } from '@angular/core/testing';
+import { Router } from '@angular/router';
+import { NotificationService } from '@core/services/notification.service';
+import { EngagementStore } from '@features/posts/services/engagement.store';
 import { Post } from '@features/posts/models/post-view.model';
 import { PostCardComponent } from './post-card.component';
 
@@ -42,15 +45,39 @@ const TEXTLESS_IMAGE: Post = {
 describe('PostCardComponent', () => {
   let component: PostCardComponent;
   let fixture: ComponentFixture<PostCardComponent>;
+  let routerSpy: jasmine.SpyObj<Router>;
+  let engagementSpy: jasmine.SpyObj<EngagementStore>;
 
   beforeEach(waitForAsync(() => {
+    routerSpy = jasmine.createSpyObj('Router', ['navigate', 'navigateByUrl']);
+    engagementSpy = jasmine.createSpyObj('EngagementStore', [
+      'toggleLike',
+      'toggleSave',
+    ]);
+
     TestBed.configureTestingModule({
       imports: [PostCardComponent],
+      providers: [
+        { provide: Router, useValue: routerSpy },
+        { provide: EngagementStore, useValue: engagementSpy },
+        {
+          provide: NotificationService,
+          useValue: jasmine.createSpyObj('NotificationService', [
+            'showSuccess',
+            'showInfo',
+          ]),
+        },
+      ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(PostCardComponent);
     component = fixture.componentInstance;
   }));
+
+  afterEach(() => {
+    delete (navigator as unknown as { share?: unknown }).share;
+    delete (navigator as unknown as { clipboard?: unknown }).clipboard;
+  });
 
   it('should render a single image without dots', () => {
     fixture.componentRef.setInput('post', SINGLE);
@@ -78,14 +105,9 @@ describe('PostCardComponent', () => {
     expect(host.querySelector('app-post-media-carousel')).toBeNull();
   });
 
-  it('should emit the tapped image index, not open the Lightbox, on an image tap', () => {
+  it('should open the detail pinned to the tapped image, not the Lightbox', () => {
     fixture.componentRef.setInput('post', CAROUSEL);
     fixture.detectChanges();
-
-    let activation: { postId: string; imageIndex: number } | undefined;
-    let postEmitted = false;
-    component.mediaClick.subscribe((value) => (activation = value));
-    component.postClick.subscribe(() => (postEmitted = true));
 
     const images = (fixture.nativeElement as HTMLElement).querySelectorAll(
       '.carousel__image'
@@ -93,17 +115,15 @@ describe('PostCardComponent', () => {
     (images[1] as HTMLElement).click();
     fixture.detectChanges();
 
-    expect(activation).toEqual({ postId: 'p2', imageIndex: 1 });
-    expect(postEmitted).toBeFalse();
+    expect(routerSpy.navigateByUrl).toHaveBeenCalledWith(
+      'post-detail/p2?image=1'
+    );
     expect(component.viewerOpen()).toBeFalse();
   });
 
   it('should open the Lightbox from the media expand button', () => {
     fixture.componentRef.setInput('post', SINGLE);
     fixture.detectChanges();
-
-    let postEmitted = false;
-    component.postClick.subscribe(() => (postEmitted = true));
 
     (fixture.nativeElement as HTMLElement)
       .querySelector('.post-card__media-expand')
@@ -112,7 +132,7 @@ describe('PostCardComponent', () => {
 
     expect(component.viewerOpen()).toBeTrue();
     expect(component.viewerIndex()).toBe(0);
-    expect(postEmitted).toBeFalse();
+    expect(routerSpy.navigateByUrl).not.toHaveBeenCalled();
   });
 
   it('should close the Lightbox', () => {
@@ -151,43 +171,35 @@ describe('PostCardComponent', () => {
     expect(component.viewerOpen()).toBeFalse();
   });
 
-  it('should emit the post id when tapping anywhere on the card', () => {
+  it('should open the post detail when tapping anywhere on the card', () => {
     fixture.componentRef.setInput('post', SINGLE);
     fixture.detectChanges();
-
-    let emitted: string | undefined;
-    component.postClick.subscribe((id) => (emitted = id));
 
     const card = (fixture.nativeElement as HTMLElement).querySelector(
       '.post-card'
     ) as HTMLElement;
     card.click();
 
-    expect(emitted).toBe('p1');
+    expect(routerSpy.navigateByUrl).toHaveBeenCalledWith('post-detail/p1');
   });
 
-  it('should emit the post id on keyboard activation', () => {
+  it('should open the post detail on keyboard activation', () => {
     fixture.componentRef.setInput('post', SINGLE);
     fixture.detectChanges();
-
-    let emitted: string | undefined;
-    component.postClick.subscribe((id) => (emitted = id));
 
     const card = (fixture.nativeElement as HTMLElement).querySelector(
       '.post-card'
     ) as HTMLElement;
     card.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
 
-    expect(emitted).toBe('p1');
+    expect(routerSpy.navigateByUrl).toHaveBeenCalledWith('post-detail/p1');
   });
 
-  it('should not open the post when tapping the author', () => {
+  it('should offer the author profile on a masthead tap without opening the detail', () => {
     fixture.componentRef.setInput('post', SINGLE);
     fixture.detectChanges();
 
-    let postEmitted = false;
     let followedUser: string | undefined;
-    component.postClick.subscribe(() => (postEmitted = true));
     component.userClick.subscribe((name) => (followedUser = name));
 
     (fixture.nativeElement as HTMLElement)
@@ -195,10 +207,10 @@ describe('PostCardComponent', () => {
       ?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
 
     expect(followedUser).toBe('alicia');
-    expect(postEmitted).toBeFalse();
+    expect(routerSpy.navigateByUrl).not.toHaveBeenCalled();
   });
 
-  it('should not emit a profile tap when the author block has no handle', () => {
+  it('should not offer a profile tap when the author block has no handle', () => {
     fixture.componentRef.setInput('post', { ...SINGLE, username: '' });
     fixture.detectChanges();
 
@@ -212,30 +224,73 @@ describe('PostCardComponent', () => {
     expect(followed).toBeFalse();
   });
 
-  it('should not open the post when tapping an action', () => {
+  it('should like through the engagement store without opening the detail', () => {
     fixture.componentRef.setInput('post', SINGLE);
     fixture.detectChanges();
-
-    let postEmitted = false;
-    let liked = false;
-    component.postClick.subscribe(() => (postEmitted = true));
-    component.likeClick.subscribe(() => (liked = true));
 
     const like = (fixture.nativeElement as HTMLElement).querySelectorAll(
       '.post-card__action'
     )[0] as HTMLElement;
     like.click();
 
-    expect(liked).toBeTrue();
-    expect(postEmitted).toBeFalse();
+    expect(engagementSpy.toggleLike).toHaveBeenCalledWith(SINGLE);
+    expect(routerSpy.navigateByUrl).not.toHaveBeenCalled();
+  });
+
+  it('should land the comment action on the detail comments section', () => {
+    fixture.componentRef.setInput('post', SINGLE);
+    fixture.detectChanges();
+
+    const comment = (fixture.nativeElement as HTMLElement).querySelectorAll(
+      '.post-card__action'
+    )[1] as HTMLElement;
+    comment.click();
+
+    expect(routerSpy.navigateByUrl).toHaveBeenCalledWith(
+      'post-detail/p1?comments=1'
+    );
+  });
+
+  it('should save through the engagement store without opening the detail', () => {
+    fixture.componentRef.setInput('post', SINGLE);
+    fixture.detectChanges();
+
+    const save = (fixture.nativeElement as HTMLElement).querySelectorAll(
+      '.post-card__action'
+    )[2] as HTMLElement;
+    save.click();
+
+    expect(engagementSpy.toggleSave).toHaveBeenCalledWith(SINGLE);
+    expect(routerSpy.navigateByUrl).not.toHaveBeenCalled();
+  });
+
+  it('should share the post deep link through the Web Share API', async () => {
+    fixture.componentRef.setInput('post', SINGLE);
+    fixture.detectChanges();
+    const share = jasmine.createSpy('share').and.resolveTo(undefined);
+    Object.defineProperty(navigator, 'share', {
+      value: share,
+      configurable: true,
+    });
+
+    const shareAction = (fixture.nativeElement as HTMLElement).querySelectorAll(
+      '.post-card__action'
+    )[3] as HTMLElement;
+    shareAction.click();
+    await fixture.whenStable();
+
+    expect(share).toHaveBeenCalledWith(
+      jasmine.objectContaining({
+        title: 'Alicia',
+        text: 'hello',
+        url: jasmine.stringContaining('post-detail/p1'),
+      })
+    );
   });
 
   it('should not open the post when expanding the truncated text', () => {
     fixture.componentRef.setInput('post', TRUNCATED);
     fixture.detectChanges();
-
-    let postEmitted = false;
-    component.postClick.subscribe(() => (postEmitted = true));
 
     const more = (fixture.nativeElement as HTMLElement).querySelector(
       '.expandable-text__more'
@@ -243,7 +298,7 @@ describe('PostCardComponent', () => {
     expect(more).not.toBeNull();
     more.click();
 
-    expect(postEmitted).toBeFalse();
+    expect(routerSpy.navigateByUrl).not.toHaveBeenCalled();
   });
 
   it('should render the username and date inline after the author name', () => {
@@ -274,21 +329,6 @@ describe('PostCardComponent', () => {
     );
   });
 
-  it('should emit saveClick when tapping the bookmark action', () => {
-    fixture.componentRef.setInput('post', SINGLE);
-    fixture.detectChanges();
-
-    let emitted = false;
-    component.saveClick.subscribe(() => (emitted = true));
-
-    const save = (fixture.nativeElement as HTMLElement).querySelectorAll(
-      '.post-card__action'
-    )[2] as HTMLElement;
-    save.click();
-
-    expect(emitted).toBeTrue();
-  });
-
   it('should reserve a tappable target when the post has no text', () => {
     fixture.componentRef.setInput('post', TEXTLESS);
     fixture.detectChanges();
@@ -301,14 +341,11 @@ describe('PostCardComponent', () => {
     fixture.componentRef.setInput('post', TEXTLESS);
     fixture.detectChanges();
 
-    let emitted: string | undefined;
-    component.postClick.subscribe((id) => (emitted = id));
-
     (fixture.nativeElement as HTMLElement)
       .querySelector('.post-card__open-target')
       ?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
 
-    expect(emitted).toBe('p5');
+    expect(routerSpy.navigateByUrl).toHaveBeenCalledWith('post-detail/p5');
   });
 
   it('should not reserve the target when the post has text', () => {

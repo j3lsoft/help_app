@@ -5,7 +5,7 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
 import { ErrorMapConfig } from '@core/errors/error-map.interface';
 import { ErrorFacade } from '@core/errors/facades/error.facade';
 import { AppError } from '@core/models/app-error.model';
@@ -20,13 +20,11 @@ import {
   ViewWillEnter,
 } from '@ionic/angular/standalone';
 import { FeedService } from '@features/home/services/feed.service';
-import { EngagementStore } from '@features/posts/services/engagement.store';
 import { PostCardComponent } from '@features/home/components/post-card/post-card.component';
 import { toPostView } from '@features/posts/adapters/post-view.adapter';
 import { PostResponseDto } from '@features/posts/models/post.dto';
 import { Post } from '@features/posts/models/post-view.model';
 import { PostsApiService } from '@features/posts/services/posts-api.service';
-import { buildPostDetailUrl } from '@features/posts/utils/post-detail-url.util';
 import { applyPostOverrides } from '@features/posts/utils/post-overrides.util';
 import { BackHeaderComponent } from '@shared/components/back-header/back-header.component';
 import { catchError, EMPTY, finalize } from 'rxjs';
@@ -60,12 +58,10 @@ const HASHTAG_ERROR_MAP: ErrorMapConfig = {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HashtagFeedPage implements ViewWillEnter {
-  private readonly router = inject(Router);
   private readonly navCtrl = inject(NavController);
   private readonly route = inject(ActivatedRoute);
   private readonly postsApi = inject(PostsApiService);
   private readonly feed = inject(FeedService);
-  private readonly engagement = inject(EngagementStore);
   private readonly errorFacade = inject(ErrorFacade);
 
   readonly tag = this.route.snapshot.paramMap.get('tag') ?? '';
@@ -99,22 +95,6 @@ export class HashtagFeedPage implements ViewWillEnter {
 
   goBack(): void {
     this.navCtrl.back();
-  }
-
-  goToPostDetail(postId: string, imageIndex?: number): void {
-    void this.router.navigateByUrl(buildPostDetailUrl(postId, imageIndex));
-  }
-
-  goToHashtag(tag: string): void {
-    void this.router.navigate(['/hashtag', tag]);
-  }
-
-  handleLike(post: Post): void {
-    this.engagement.toggleLike(post);
-  }
-
-  handleSave(post: Post): void {
-    this.engagement.toggleSave(post);
   }
 
   handleRefresh(event: CustomEvent): void {

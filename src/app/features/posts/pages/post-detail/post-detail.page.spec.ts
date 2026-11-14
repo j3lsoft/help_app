@@ -21,6 +21,7 @@ import { POST_ERROR_MAP } from '../../errors/post-error.config';
 import { PostResponseDto } from '../../models/post.dto';
 import { PostsApiService } from '../../services/posts-api.service';
 import { PostDetailPage, parseImageIndex } from './post-detail.page';
+import { PostCommentsComponent } from '../../components/post-comments/post-comments.component';
 
 const POST_DTO: PostResponseDto = {
   id: 'post-1',
@@ -177,6 +178,43 @@ describe('PostDetailPage', () => {
     expect(component).toBeTruthy();
     expect(postsApiSpy.getPostById).toHaveBeenCalledWith('post-1');
     expect(component.post()).toEqual(POST_DTO);
+  });
+
+  it('should scroll to the comments section when opened with the ?comments deep link', async () => {
+    const scrollSpy = spyOn(Element.prototype, 'scrollIntoView');
+    const routeStub = TestBed.inject(ActivatedRoute) as unknown as {
+      snapshot: { queryParamMap?: ParamMap };
+    };
+    routeStub.snapshot.queryParamMap = convertToParamMap({ comments: '1' });
+
+    const linkFixture = TestBed.createComponent(PostDetailPage);
+    const linkComponent = linkFixture.componentInstance;
+    linkFixture.detectChanges();
+    await linkFixture.whenStable();
+    await new Promise((resolve) => setTimeout(resolve));
+    linkFixture.detectChanges();
+
+    expect(
+      (linkComponent as unknown as { commentsTarget: () => boolean })
+        .commentsTarget()
+    ).toBe(true);
+    expect(scrollSpy).toHaveBeenCalled();
+  });
+
+  it('should not scroll to the comments on a plain detail visit', async () => {
+    const revealSpy = spyOn(PostCommentsComponent.prototype, 'reveal');
+    const routeStub = TestBed.inject(ActivatedRoute) as unknown as {
+      snapshot: { queryParamMap?: ParamMap };
+    };
+    routeStub.snapshot.queryParamMap = convertToParamMap({});
+
+    const linkFixture = TestBed.createComponent(PostDetailPage);
+    linkFixture.detectChanges();
+    await linkFixture.whenStable();
+    await new Promise((resolve) => setTimeout(resolve));
+    linkFixture.detectChanges();
+
+    expect(revealSpy).not.toHaveBeenCalled();
   });
 
   it('should render author, content and carousel images in position order', () => {

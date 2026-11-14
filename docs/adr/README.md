@@ -9,3 +9,4 @@
 - **0007** — [Media tap opens the detail; Lightbox via expand button](0007-media-tap-opens-detail-expand-button.md)
 - **0008** — [Session survives transient refresh failures (only 401/403 log out)](0008-session-survives-transient-refresh-failures.md)
 - **0009** — [One Posts List: one deep module for the profile's paginated Post lists](0009-one-posts-list-no-loaders.md)
+- **0010** — [Deep PostCard: the card owns its interactions; hosts bind only the Post](0010-deep-postcard-owns-interactions.md)

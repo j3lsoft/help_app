@@ -13,7 +13,6 @@ import { LoggerService } from '@core/services/logger.service';
 import { toAppError } from '@core/utils/app-error.utils';
 import { AuthService } from '@features/auth/services/auth.service';
 import { PostCardComponent } from '@features/home/components/post-card/post-card.component';
-import { Post } from '@features/posts/models/post-view.model';
 import { ProfileHeaderComponent } from '@features/profile/components/profile-header/profile-header.component';
 import { ProfileMediaGridComponent } from '@features/profile/components/profile-media-grid/profile-media-grid.component';
 import { ProfileSkeletonComponent } from '@features/profile/components/profile-skeleton/profile-skeleton.component';
@@ -23,9 +22,7 @@ import { RelationshipService } from '@features/profile/services/relationship.ser
 import { createProfilePostsList } from '../../posts-list/create-profile-posts-list';
 import { LikesApiService } from '@features/posts/services/likes-api.service';
 import { SavesApiService } from '@features/posts/services/saves-api.service';
-import { buildPostDetailUrl } from '@features/posts/utils/post-detail-url.util';
 import { PostsApiService } from '@features/posts/services/posts-api.service';
-import { EngagementStore } from '@features/posts/services/engagement.store';
 import { ImageLightboxComponent } from '@shared/components/image-lightbox/image-lightbox.component';
 import {
   IonButton,
@@ -84,7 +81,6 @@ export class ProfilePage implements ViewWillEnter, OnDestroy {
   private postsApi = inject(PostsApiService);
   private likesApi = inject(LikesApiService);
   private savesApi = inject(SavesApiService);
-  private readonly engagement = inject(EngagementStore);
   private readonly errorFacade = inject(ErrorFacade);
 
   private readonly postsList = createProfilePostsList({
@@ -258,24 +254,6 @@ export class ProfilePage implements ViewWillEnter, OnDestroy {
 
   closeViewer() {
     this.postsList.closeViewer();
-  }
-
-  handlePostLike(post: Post) {
-    this.engagement.toggleLike(post);
-  }
-
-  handlePostSave(post: Post) {
-    this.engagement.toggleSave(post);
-  }
-
-  goToPostDetail(postId: string, imageIndex?: number) {
-    if (postId) {
-      this.router.navigateByUrl(buildPostDetailUrl(postId, imageIndex));
-    }
-  }
-
-  goToHashtag(tag: string) {
-    this.router.navigate(['/hashtag', tag]);
   }
 
   goBack() {

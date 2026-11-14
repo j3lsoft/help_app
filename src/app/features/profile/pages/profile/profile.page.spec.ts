@@ -12,6 +12,7 @@ import { AuthService } from '@features/auth/services/auth.service';
 import { FeedApiService } from '@features/home/services/feed-api.service';
 import { LikesApiService } from '@features/posts/services/likes-api.service';
 import { SavesApiService } from '@features/posts/services/saves-api.service';
+import { EngagementStore } from '@features/posts/services/engagement.store';
 import { FeedService } from '@features/home/services/feed.service';
 import { Post } from '@features/posts/models/post-view.model';
 import { LoggerService } from '@core/services/logger.service';
@@ -95,19 +96,6 @@ describe('ProfilePage', () => {
   it('should initialize with empty posts and zero count', () => {
     expect(component.posts()).toEqual([]);
     expect(component.postsCount()).toBe('0');
-  });
-
-  it('should handle post click navigation', () => {
-    expect(() => component.goToPostDetail('123')).not.toThrow();
-  });
-
-  it('should navigate to the detail pinned to the tapped image', () => {
-    const router = TestBed.inject(Router);
-    spyOn(router, 'navigateByUrl');
-
-    component.goToPostDetail('p1', 2);
-
-    expect(router.navigateByUrl).toHaveBeenCalledWith('post-detail/p1?image=2');
   });
 
   it('should default to the posts tab', () => {
@@ -266,9 +254,9 @@ describe('ProfilePage', () => {
     expect(savesApiSpy.getSavedPosts).toHaveBeenCalled();
     expect(component.savedCards().length).toBe(1);
 
-    // Un-saving from the list itself toggles the overlay flag to `false`:
+    // Un-saving from the card toggles the overlay flag to `false`:
     // the card drops right away and the DELETE goes out.
-    component.handlePostSave(component.savedCards()[0]);
+    TestBed.inject(EngagementStore).toggleSave(component.savedCards()[0]);
 
     expect(component.savedCards().length).toBe(0);
     expect(savesApiSpy.unsave).toHaveBeenCalledWith('p1');

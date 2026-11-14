@@ -48,6 +48,7 @@ import { Observable, catchError, firstValueFrom, map, of } from 'rxjs';
 import { AuthService } from '@features/auth/services/auth.service';
 import { LoggerService } from '@core/services/logger.service';
 import { NotificationService } from '@core/services/notification.service';
+import { sharePostLink } from '../../utils/share-post.util';
 import { AppError } from '@core/models/app-error.model';
 import { isAppError, toAppError } from '@core/utils/app-error.utils';
 import { BackHeaderComponent } from '@shared/components/back-header/back-header.component';
@@ -125,6 +126,20 @@ export class PostDetailPage {
       this.editing.set(false);
       this.viewerOpen.set(false);
     });
+
+    effect(() => {
+      if (!this.commentsTarget() || this.commentsTargetConsumed) {
+        return;
+      }
+      const section = this.commentsSection();
+      if (!section || !this.post()) {
+        return;
+      }
+      // The viewChild signal is reactive: the effect re-runs once the
+      // comments section has rendered, so the scroll always finds it.
+      this.commentsTargetConsumed = true;
+      section.reveal();
+    });
   }
 
   private readonly initialPostId =
@@ -158,6 +173,18 @@ export class PostDetailPage {
     { initialValue: 0 }
   );
 
+  /**
+   * Whether the list's comment button targeted the comments section
+   * (`?comments=1`, the card's deep link for its Comments action).
+   */
+  private readonly commentsTarget = toSignal(
+    (
+      (this.route.queryParamMap as Observable<ParamMap> | undefined) ??
+      of(this.route.snapshot.queryParamMap ?? convertToParamMap({}))
+    ).pipe(map((params: ParamMap) => params.get('comments') === '1')),
+    { initialValue: false }
+  );
+
   readonly saved = computed(() =>
     this.engagement.postSaved(
       this.postId(),
@@ -180,6 +207,8 @@ export class PostDetailPage {
   readonly viewerIndex = signal(0);
 
   private readonly commentsSection = viewChild(PostCommentsComponent);
+  /** The `?comments=1` deep link scrolls here once; re-navigations don't re-scroll. */
+  private commentsTargetConsumed = false;
   readonly commentsCount = computed(
     () => this.commentsSection()?.count() ?? 0
   );
@@ -408,25 +437,12 @@ export class PostDetailPage {
     if (!post) {
       return;
     }
-    const url = typeof window !== 'undefined' ? window.location.href : '';
-    try {
-      if (typeof navigator !== 'undefined' && navigator.share) {
-        await navigator.share({
-          title: this.authorName(),
-          text: post.content ?? undefined,
-          url,
-        });
-        return;
-      }
-      if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(url);
-        await this.notification.showSuccess('Link copied');
-        return;
-      }
-      await this.notification.showInfo('Sharing is not available yet');
-    } catch {
-      // The native share sheet was dismissed; nothing to report.
-    }
+    await sharePostLink({
+      url: typeof window !== 'undefined' ? window.location.href : '',
+      title: this.authorName(),
+      text: post.content ?? undefined,
+      notification: this.notification,
+    });
   }
 
   toggleMenu(): void {
