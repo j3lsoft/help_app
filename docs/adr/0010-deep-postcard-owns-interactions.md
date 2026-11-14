@@ -1,6 +1,5 @@
 # Deep PostCard: the card owns its interactions; hosts bind only the Post
 
-> **Status:** Accepted · **Date:** 2026-11-13
 > **Relations:** Amends ADR 0007 (the tap semantics stand; the wiring moves inside the card). Follows ADR 0009 and the ADR 0003 precedent of collapsing shallow surfaces into one deep module.
 
 Context: `PostCardComponent` had an interface as wide as its behaviour: 1 required input plus 8 outputs (`userClick`, `likeClick`, `commentClick`, `saveClick`, `shareClick`, `postClick`, `mediaClick`, `hashtagClick`). Seven of the eight had identical, universal behaviour at every host — like/save through the `EngagementStore`, post/media/comment through `buildPostDetailUrl` (home's `goToComments` was literally `goToPostDetail` without an index), hashtag through `/hashtag/:tag` — yet every host re-declared the same 4 delegate one-liners and repeated the 6-binding wiring block 6 times across 4 templates. Two outputs were dead weight: `shareClick` was wired by 0 of 6 hosts (a visible button announcing itself as actionable to the screen reader, the same defect ADR 0007 denounced in the "…" button) and `userClick` was wired only by home, because in the profile pages the author IS the profile on screen.

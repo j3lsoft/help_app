@@ -1,6 +1,5 @@
 # Post image exclusive Filters + composable Edits baked on canvas
 
-> **Status:** Accepted · **Date:** unknown (predates git tracking)
 > **Relations:** The dedicated UI page originally described here was superseded by ADR 0002 (single Composer), which hosts the live preview; the state model (`PostEditState`, effective signals) and `bakeImageFilter` remain in force. This ADR also absorbs the former ADR 0002 ("Differentiated BakedImage JPEG/WebP with a 2MB budget") as the "Bake output format & budget" section below.
 
 

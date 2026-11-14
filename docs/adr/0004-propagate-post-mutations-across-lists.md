@@ -1,6 +1,5 @@
 # Propagating Post mutations across lists
 
-> **Status:** Accepted · **Date:** 2026-09-26
 > **Relations:** Amended by ADR 0005 (engagement extraction into a single `EngagementStore`). The former ADR 0006 ("Unified PostView with optional author/engagement") is absorbed below as the "Server-backed feed & unified PostView" amendment.
 
 
@@ -16,7 +15,6 @@ Consequence: ADR 0006 stays intact — `ionViewWillEnter` remains the reconcilia
 
 *(Absorbed from the former ADR 0006 — one Post model + one mutation log, projected everywhere, is a single continuous decision.)*
 
-> **Status:** Accepted · **Date:** 2026-10-23
 > **Relations:** Consummated by ADR 0005 (likes became server-backed through the `EngagementStore`; the optional-field logic remains in force for saves/comments).
 
 Context: the backend exposes two different shapes for the same Post concept on read: `PostResponseDto` (carries `authorId` and — since the hashtags feature — `hashtags`, but **not** the embedded author nor engagement counters) and the new `FeedItemResponseDto` from `GET /api/v1/feed` (carries the embedded `author`, but not `authorId`, not `hashtags`, and not engagement). The mutation log above requires a common model so it can propagate deletions/edits/additions across the Home Feed and the profile lists; until now that model was `Post`, populated by `toPostView` which **invented** counters (`postLikes: '0'`) because the contract does not carry them. With the real feed connected, the app would show fabricated "0 likes" on real content from other users.

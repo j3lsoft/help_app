@@ -1,6 +1,5 @@
 # One Posts List: one deep module for the profile's paginated Post lists
 
-> **Status:** Accepted · **Date:** 2026-11-13
 > **Relations:** Collapses over ADR 0004 (mutation log projection, incl. its unified PostView amendment) and ADR 0006 (lifecycle refresh seam); leaves ADR 0005 (EngagementStore) untouched.
 
 Context: "a paged list of Posts with session mutations" was implemented five times. `ProfilePage` and `UserProfilePage` carried near-parallel bodies (~20 members identical byte-for-byte, ~15 methods + 8 computeds each), and `features/profile/utils/` held three loader factories — `createProfilePostsLoader` (owner scope, `postsCount`, `notFound`) and its ~99%-identical twins `createLikedPostsLoader` / `createSavedPostsLoader`, differing only in DTO type and `logContext`. The 422 reset-and-retry policy and the stale-while-revalidate refresh existed in three copies, tested three times, while the genuinely deep shared core (`loadPaginatedPage`) had no direct spec. The projection leaked across its seam: both pages read `FeedService.overrides()` internals (`removedIds`) to filter the Media Grid, and the Likes/Saved tabs hand-assembled `applyPostOverrides(toPostView(...))` instead of going through `projectProfilePosts`. A latent bug hid in the 422 policy: `loadFirst` reset the retry flag, so two consecutive 422s retried forever.

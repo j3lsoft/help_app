@@ -1,6 +1,5 @@
 # Refreshing a tab's child page when returning from a root-level route
 
-> **Status:** Accepted · **Date:** unknown (predates git tracking)
 > **Relations:** Extended in scope by ADR 0004 (the unified PostView amendment: the Home Feed now also projects the mutation log; the `ionViewWillEnter` refresh remains the server reconciliation as defined here).
 
 
