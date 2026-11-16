@@ -9,37 +9,76 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { IonIcon, IonImg, IonText, IonTextarea } from '@ionic/angular/standalone';
+import { NgTemplateOutlet } from '@angular/common';
+import {
+  AlertController,
+  IonIcon,
+  IonImg,
+  IonSpinner,
+  IonText,
+  IonTextarea,
+} from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
-import { chatbubbleOutline, send } from 'ionicons/icons';
+import {
+  chatbubbleOutline,
+  closeOutline,
+  send,
+  trashOutline,
+} from 'ionicons/icons';
 import { AuthService } from '@features/auth/services/auth.service';
 import { TimeAgoPipe } from '@shared/pipes/time-ago.pipe';
-import { createCommentSeed } from '../../data/post-comments.mock';
-import { PostComment } from '../../models/post-comment.model';
+import { toAppError } from '@core/utils/app-error.utils';
+import { ErrorFacade } from '@core/errors/facades/error.facade';
+import { COMMENTS_ERROR_MAP } from '../../errors/comments-error.config';
+import { CommentView } from '../../models/comment-view.model';
+import { CommentsStore } from '../../services/comments.store';
 
 /**
- * Inline comments for a Post. Comments currently live only in memory (the
- * backend has no comment endpoints yet): the list is seeded from a mock and
- * new comments are appended locally.
+ * Inline comments of a Post, backed by the comments API. Roots load eagerly
+ * (newest first); replies load one level at a time through each comment's
+ * `replyCount`, oldest first. A removed comment with surviving replies
+ * renders as a tombstone — no author, no body, not replyable — so the
+ * conversation below it stays readable. Creates and deletes settle with the
+ * server's authoritative answer (no optimistic comment).
  */
 @Component({
   selector: 'app-post-comments',
   templateUrl: './post-comments.component.html',
   styleUrls: ['./post-comments.component.scss'],
-  imports: [IonIcon, IonImg, IonText, IonTextarea, TimeAgoPipe],
+  imports: [
+    IonIcon,
+    IonImg,
+    IonSpinner,
+    IonText,
+    IonTextarea,
+    TimeAgoPipe,
+    NgTemplateOutlet,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PostCommentsComponent {
   private readonly auth = inject(AuthService);
+  private readonly store = inject(CommentsStore);
+  private readonly errorFacade = inject(ErrorFacade);
+  private readonly alertController = inject(AlertController);
   private readonly elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
 
   readonly postId = input.required<string>();
 
-  readonly comments = signal<PostComment[]>(createCommentSeed());
   readonly draft = signal('');
+  /** Comment the composer is answering; `null` writes a root comment. */
+  readonly replyTo = signal<CommentView | null>(null);
+  /** Business failure of the last submission, projected onto the composer. */
+  readonly composerError = signal<string | null>(null);
 
+  readonly thread = computed(() => this.store.thread(this.postId()));
+  readonly comments = computed(() => this.thread()?.roots.items ?? []);
+  readonly rootsLoading = computed(() => !!this.thread()?.roots.loading);
   readonly count = computed(() => this.comments().length);
-  readonly canSubmit = computed(() => this.draft().trim().length > 0);
+  readonly submitting = computed(() => !!this.thread()?.creating);
+  readonly canSubmit = computed(
+    () => this.draft().trim().length > 0 && !this.submitting()
+  );
   readonly viewerName = computed(() => {
     const user = this.auth.currentUser();
     return user?.displayName || user?.username || 'You';
@@ -52,16 +91,26 @@ export class PostCommentsComponent {
     () => this.auth.currentUser()?.avatarUrl || ''
   );
 
+  /** Load failure of the roots, rendered inline with a retry action. */
+  readonly commentsError = computed(() => {
+    const error = this.thread()?.loadError;
+    return error
+      ? this.errorFacade.getMessage(error, COMMENTS_ERROR_MAP['comments-load'])
+      : null;
+  });
+
   private readonly commentInput =
     viewChild<ElementRef<HTMLElement>>('commentInput');
 
   constructor() {
-    addIcons({ chatbubbleOutline, send });
-    // A fresh Post starts a fresh local thread.
+    addIcons({ chatbubbleOutline, closeOutline, send, trashOutline });
+    // A fresh Post starts a fresh composer and kicks the roots load off once.
     effect(() => {
       this.postId();
-      this.comments.set(createCommentSeed());
       this.draft.set('');
+      this.replyTo.set(null);
+      this.composerError.set(null);
+      this.store.ensureRoots(this.postId());
     });
   }
 
@@ -75,32 +124,116 @@ export class PostCommentsComponent {
       return;
     }
     event.preventDefault();
-    this.submit();
+    void this.submit();
   }
 
-  submit(): void {
+  async submit(): Promise<void> {
     const text = this.draft().trim();
-    if (!text) {
+    const parent = this.replyTo();
+    if (!text || this.submitting()) {
       return;
     }
-    const user = this.auth.currentUser();
-    const comment: PostComment = {
-      id: this.nextCommentId(),
-      authorId: user?.id ?? 'me',
-      authorName: this.viewerName(),
-      authorAvatar: this.viewerAvatar(),
-      text,
-      createdAt: new Date().toISOString(),
-    };
-    this.comments.update((list) => [...list, comment]);
-    this.draft.set('');
+    this.composerError.set(null);
+    try {
+      await this.store.createComment(
+        this.postId(),
+        text,
+        parent ?? undefined
+      );
+      this.draft.set('');
+      this.replyTo.set(null);
+    } catch (error) {
+      // Business failures project inline; technical ones already toasted at
+      // the interceptor, and this composer keeps the last message.
+      const appError = toAppError(error);
+      this.composerError.set(
+        this.errorFacade.getMessage(
+          appError,
+          COMMENTS_ERROR_MAP['comment-create']
+        )
+      );
+      appError.handled = true;
+    }
   }
 
-  private nextCommentId(): string {
-    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
-      return `comment-local-${crypto.randomUUID()}`;
+  startReply(comment: CommentView): void {
+    if (comment.isRemoved) {
+      return; // Tombstones cannot receive replies.
     }
-    return `comment-local-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    this.replyTo.set(comment);
+  }
+
+  cancelReply(): void {
+    this.replyTo.set(null);
+  }
+
+  retry(): void {
+    this.store.loadRoots(this.postId());
+  }
+
+  loadReplies(comment: CommentView): void {
+    this.store.loadReplies(this.postId(), comment);
+  }
+
+  loadMoreReplies(comment: CommentView): void {
+    this.store.loadMoreReplies(this.postId(), comment);
+  }
+
+  repliesOf(comment: CommentView): CommentView[] {
+    return this.store.repliesOf(this.postId(), comment.id);
+  }
+
+  repliesLoaded(comment: CommentView): boolean {
+    return !!this.thread()?.replies[comment.id]?.loaded;
+  }
+
+  repliesLoading(comment: CommentView): boolean {
+    return !!this.thread()?.replies[comment.id]?.loading;
+  }
+
+  hasMoreReplies(comment: CommentView): boolean {
+    return !!this.thread()?.replies[comment.id]?.cursor;
+  }
+
+  isOwn(comment: CommentView): boolean {
+    return !!comment.authorId && comment.authorId === this.auth.currentUser()?.id;
+  }
+
+  /** Confirmation first: a deleted comment never comes back, and one with
+   * replies survives only as a tombstone for other people's words. */
+  async askRemove(comment: CommentView): Promise<void> {
+    if (!this.isOwn(comment) || this.submitting()) {
+      return;
+    }
+    const alert = await this.alertController.create({
+      header: 'Delete comment?',
+      message:
+        comment.replyCount > 0
+          ? 'The replies to it will remain as placeholders. This cannot be undone.'
+          : 'This cannot be undone.',
+      buttons: [
+        { text: 'Cancel', role: 'cancel' },
+        {
+          text: 'Delete',
+          role: 'destructive',
+          handler: () => void this.remove(comment),
+        },
+      ],
+    });
+    await alert.present();
+  }
+
+  /**
+   * Withdraws the Viewer's comment after `askRemove` confirmed it. Failures
+   * surface through the error facade; the tree rolls back first.
+   */
+  async remove(comment: CommentView): Promise<void> {
+    try {
+      await this.store.removeComment(this.postId(), comment);
+    } catch (error) {
+      const appError = toAppError(error);
+      this.errorFacade.handle(appError, COMMENTS_ERROR_MAP['comment-delete']);
+    }
   }
 
   /** Brings the composer into view and focuses it (used by the Comments action). */

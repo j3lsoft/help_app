@@ -33,6 +33,8 @@ export interface LikedPostResponseDto {
   /** When the Viewer liked the post; LikedPosts is ordered by this. */
   likedAt: string;
   likeCount: number;
+  /** Total visible comments the post carries, embedded at read time. */
+  commentCount: number;
   hasLiked: true;
   /** Whether the Viewer has also saved this post, resolved from their mark. */
   hasSaved: boolean;

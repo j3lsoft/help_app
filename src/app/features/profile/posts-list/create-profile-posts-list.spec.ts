@@ -30,6 +30,7 @@ function makePost(id: string, overrides: Partial<PostResponseDto> = {}): PostRes
     createdAt: '2026-08-25T00:00:00Z',
     updatedAt: '2026-08-25T00:00:00Z',
     likeCount: 7,
+    commentCount: 0,
     hasLiked: false,
     hasSaved: false,
     ...overrides,

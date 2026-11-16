@@ -12,7 +12,7 @@ const BASE: Post = {
   username: 'alice',
   aboutPost: 'hello',
   likeCount: 10,
-  postComments: '0',
+  commentCount: 0,
   postSaved: false,
   postImages: ['a.png'],
   hasLiked: false,

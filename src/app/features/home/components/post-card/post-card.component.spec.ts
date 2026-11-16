@@ -13,7 +13,7 @@ const SINGLE: Post = {
   createdAt: '2026-09-01T00:00:00Z',
   aboutPost: 'hello',
   likeCount: 10300,
-  postComments: '100',
+  commentCount: 100,
   postSaved: false,
   postImages: ['a.png'],
   hasLiked: false,

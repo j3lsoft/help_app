@@ -11,12 +11,15 @@ export interface Post {
   username: string;
   aboutPost: string;
   /**
-   * Engagement state, embedded at read time by the server. `likeCount` is the
-   * only counter with a contract: saves are private, so they carry the
-   * Viewer's `postSaved` flag and no count of their own (see docs/adr/0004).
+   * Engagement state, embedded at read time by the server. `likeCount` and
+   * `commentCount` are the counters with a contract; saves are private, so
+   * they carry the Viewer's `postSaved` flag and no count of their own (see
+   * docs/adr/0004). A counter the read does not embed stays absent — no zero
+   * is invented.
    */
   likeCount?: number;
-  postComments?: string;
+  /** Total visible comments the Post carries, embedded at read time. */
+  commentCount?: number;
   postSaved?: boolean;
   /** Ordered carousel images. Empty for text-only Posts. */
   postImages: string[];

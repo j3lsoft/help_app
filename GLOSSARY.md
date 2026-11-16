@@ -31,7 +31,7 @@ A token starting with `#` inside the Content, extracted by the backend at write 
 _Avoid_: tag, label
 
 **Feed**:
-Chronological list of Posts shown on Home, read from `GET /api/v1/feed` (viewer plus followed users, published only, cursor-paginated). Like engagement totals come embedded in every read (`likeCount`, `hasLiked`), so like counters are real server numbers; the save state comes embedded too as the Viewer's private flag (`hasSaved`) — saves carry no counter (see Save). Session mutations (delete, edit, like, save, create) are propagated across lists through `FeedService`'s mutation log, so a change in one list shows in the others immediately (see `docs/adr/0004` and `docs/adr/0005`).
+Chronological list of Posts shown on Home, read from `GET /api/v1/feed` (viewer plus followed users, published only, cursor-paginated). Like engagement totals come embedded in every read (`likeCount`, `hasLiked`), so like counters are real server numbers; the save state comes embedded too as the Viewer's private flag (`hasSaved`) — saves carry no counter (see Save); and the visible comment total travels embedded as `commentCount` (see Comment). Session mutations (delete, edit, like, save, create) are propagated across lists through `FeedService`'s mutation log, so a change in one list shows in the others immediately (see `docs/adr/0004` and `docs/adr/0005`).
 _Avoid_: timeline, wall
 
 ### Engagement
@@ -51,6 +51,18 @@ _Avoid_: bookmark (as a noun for the feature), favorite, keep, loose "guardado"
 **Unsave**:
 Reversal of a Save on the same Post. The `DELETE` answers 204 with no body, so the projected flag after an Unsave stands until the next authoritative read (same optimistic pattern as Unlike).
 _Avoid_: loose remove save
+
+**Comment**:
+An immutable, authored written response to a `published` Post, persisted through `POST /api/v1/posts/{postId}/comments` and read back with an embedded author block and `replyCount` (see Reply). The author may withdraw it (`DELETE /api/v1/comments/{commentId}`, author-only); withdrawn comments become Tombstones when they carry surviving replies. Reads travel as a lazy tree: a Post's roots newest-first, each comment's replies oldest-first, one level per request. Every Post read embeds `commentCount`, the total of visible comments (Tombstones excluded); when a read carries no count, the counter stays hidden — no zero is invented (see `docs/adr/0004`).
+_Avoid_: loose feedback, response, chat message
+
+**Reply**:
+A Comment whose parent is another Comment, written through `POST /api/v1/comments/{commentId}/replies` at any depth: the Post is inherited from the parent, never carried in the path. A thread is read as a conversation, so replies are ordered oldest-first while a Post's roots are newest-first. Answering a Tombstone is rejected with 422.
+_Avoid_: answer, loose response, nested comment
+
+**Tombstone**:
+The placeholder left where a Comment with surviving descendants was withdrawn (by its author or a soft-deleted account): no body, no author, not counted in the Post's `commentCount`, and never replyable. Deliberately different from the `replyCount` it appears in: `replyCount` is a navigation affordance counting the direct replies a comment carries, Tombstones included, while `commentCount` counts only visible comments — a "42 comments" label can never be satisfied by placeholders. When the last live descendant goes, the chain is pruned upward (see the backend's ADR 0028).
+_Avoid_: removed comment, deleted comment, ghost
 
 **LikedPosts**:
 Private list of Posts the Viewer liked (`GET /api/v1/me/likes`), cursor-paginated, ordered from the most recently liked (`likedAt`). It only renders on the Viewer's own profile; another user's profile has no Likes tab.

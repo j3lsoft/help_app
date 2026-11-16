@@ -32,6 +32,8 @@ export interface FeedItemResponseDto {
   author: FeedAuthorResponseDto;
   /** Total likes the post carries, embedded at read time. */
   likeCount: number;
+  /** Total visible comments the post carries, embedded at read time. */
+  commentCount: number;
   /** Whether the authenticated user has liked this post. */
   hasLiked: boolean;
   /**

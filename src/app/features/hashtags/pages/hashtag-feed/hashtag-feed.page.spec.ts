@@ -22,6 +22,7 @@ const POST_DTO: PostResponseDto = {
   createdAt: '2026-10-20T10:00:00Z',
   updatedAt: '2026-10-20T10:00:00Z',
   likeCount: 7,
+  commentCount: 0,
   hasLiked: false,
   hasSaved: false,
 };

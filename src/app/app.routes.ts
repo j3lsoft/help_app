@@ -148,12 +148,6 @@ export const routes: Routes = [
       import('./screens/videos/videos.page').then((m) => m.VideosPage),
   },
   {
-    path: 'comments',
-    canMatch: [authGuard],
-    loadComponent: () =>
-      import('./screens/comments/comments.page').then((m) => m.CommentsPage),
-  },
-  {
     path: 'post-detail/:id',
     canMatch: [authGuard],
     loadComponent: () =>

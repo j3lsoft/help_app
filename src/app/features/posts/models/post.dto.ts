@@ -36,6 +36,8 @@ export interface PostResponseDto {
   updatedAt: string;
   /** Total likes the post carries, embedded at read time. */
   likeCount: number;
+  /** Total visible comments the post carries, embedded at read time. */
+  commentCount: number;
   /** Whether the viewer has liked this post; `false` for anonymous viewers. */
   hasLiked: boolean;
   /**

@@ -125,6 +125,7 @@ describe('ProfilePage', () => {
             createdAt: '2026-08-25T00:00:00Z',
             updatedAt: '2026-08-25T00:00:00Z',
             likeCount: 7,
+            commentCount: 0,
             hasLiked: false,
             hasSaved: false,
           },
@@ -157,6 +158,7 @@ describe('ProfilePage', () => {
       createdAt: '2026-08-25T00:00:00Z',
       updatedAt: '2026-08-25T00:00:00Z',
       likeCount: 7,
+      commentCount: 0,
       hasLiked: false,
       hasSaved: false,
     };
@@ -205,6 +207,7 @@ describe('ProfilePage', () => {
     updatedAt: '2026-08-25T00:00:00Z',
     savedAt: '2026-08-20T00:00:00Z',
     likeCount: 7,
+    commentCount: 0,
     hasLiked: false,
     hasSaved: false,
   };
@@ -231,7 +234,7 @@ describe('ProfilePage', () => {
       userName: 'Test',
       username: 'test',
       aboutPost: 'fresh',
-      postComments: '0',
+      commentCount: 0,
       postSaved: false,
       postImages: [],
       hasLiked: false,

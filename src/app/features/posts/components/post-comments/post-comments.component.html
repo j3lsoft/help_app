@@ -6,18 +6,35 @@
         <ion-img [src]="viewerAvatar()" class="comments__avatar" alt=""></ion-img>
       }
     </span>
-    <ion-textarea
-      #commentInput
-      class="comments__input"
-      [value]="draft()"
-      (ionInput)="onDraftInput($event)"
-      (keydown)="onKeydown($event)"
-      placeholder="Add a comment..."
-      mode="ios"
-      rows="1"
-      [autoGrow]="true"
-      aria-label="Add a comment"
-    ></ion-textarea>
+    <div class="comments__composer-body">
+      @if (replyTo(); as parent) {
+        <div class="comments__replying">
+          <ion-text class="grayColor12Regular comments__replying-label">
+            Replying to {{ parent.authorName || 'a removed comment' }}
+          </ion-text>
+          <button
+            type="button"
+            class="comments__replying-cancel"
+            (click)="cancelReply()"
+            aria-label="Cancel reply"
+          >
+            <ion-icon name="close-outline" aria-hidden="true"></ion-icon>
+          </button>
+        </div>
+      }
+      <ion-textarea
+        #commentInput
+        class="comments__input"
+        [value]="draft()"
+        (ionInput)="onDraftInput($event)"
+        (keydown)="onKeydown($event)"
+        [placeholder]="replyTo() ? 'Reply...' : 'Add a comment...'"
+        mode="ios"
+        rows="1"
+        [autoGrow]="true"
+        aria-label="Add a comment"
+      ></ion-textarea>
+    </div>
     <button
       type="button"
       class="comments__send"
@@ -29,7 +46,24 @@
     </button>
   </div>
 
-  @if (comments().length === 0) {
+  @if (composerError(); as message) {
+    <ion-text class="grayColor12Regular comments__error" role="alert">
+      {{ message }}
+    </ion-text>
+  }
+
+  @if (commentsError(); as message) {
+    <div class="comments__load-error">
+      <ion-text class="grayColor14Regular">{{ message }}</ion-text>
+      <button type="button" class="comments__retry" (click)="retry()">
+        Retry
+      </button>
+    </div>
+  } @else if (rootsLoading() && comments().length === 0) {
+    <div class="comments__loading">
+      <ion-spinner name="crescent" aria-label="Loading comments"></ion-spinner>
+    </div>
+  } @else if (comments().length === 0) {
     <div class="comments__empty">
       <ion-icon name="chatbubble-outline" aria-hidden="true"></ion-icon>
       <ion-text class="grayColor12Regular">Be the first to comment</ion-text>
@@ -38,34 +72,115 @@
     <ul class="comments__list">
       @for (comment of comments(); track comment.id) {
         <li class="comments__item">
-          <span class="comments__avatar-wrap" aria-hidden="true">
-            <span class="comments__avatar-fallback">{{
-              comment.authorName.charAt(0)
-            }}</span>
-            @if (comment.authorAvatar) {
-              <ion-img
-                [src]="comment.authorAvatar"
-                class="comments__avatar"
-                alt=""
-              ></ion-img>
-            }
-          </span>
-          <div class="comments__content">
-            <div class="comments__meta">
-              <ion-text class="blackColor14SemiBold comments__author">
-                {{ comment.authorName }}
-              </ion-text>
-              <span class="comments__sep" aria-hidden="true">·</span>
-              <ion-text class="grayColor12Regular comments__time">
-                {{ comment.createdAt | timeAgo }}
-              </ion-text>
-            </div>
-            <ion-text class="blackColor14Regular comments__text">
-              {{ comment.text }}
-            </ion-text>
-          </div>
+          <ng-container
+            [ngTemplateOutlet]="commentNode"
+            [ngTemplateOutletContext]="{ $implicit: comment }"
+          ></ng-container>
         </li>
       }
     </ul>
+    @if (rootsLoading()) {
+      <div class="comments__loading">
+        <ion-spinner name="crescent" aria-label="Loading more comments"></ion-spinner>
+      </div>
+    }
   }
+
+  <!-- One comment node, recursive: each comment renders its own loaded
+       replies with the same template, one level at a time. -->
+  <ng-template #commentNode let-comment>
+    <article class="comments__node">
+      @if (comment.isRemoved) {
+        <div class="comments__tombstone">
+          <ion-text class="grayColor12Regular">
+            This comment was removed.
+          </ion-text>
+        </div>
+      } @else {
+        <span class="comments__avatar-wrap" aria-hidden="true">
+          <span class="comments__avatar-fallback">
+            {{ comment.authorName.charAt(0) }}
+          </span>
+          @if (comment.authorAvatar) {
+            <ion-img
+              [src]="comment.authorAvatar"
+              class="comments__avatar"
+              alt=""
+            ></ion-img>
+          }
+        </span>
+        <div class="comments__content">
+          <div class="comments__meta">
+            <ion-text class="blackColor14SemiBold comments__author">
+              {{ comment.authorName }}
+            </ion-text>
+            <span class="comments__sep" aria-hidden="true">·</span>
+            <ion-text class="grayColor12Regular comments__time">
+              {{ comment.createdAt | timeAgo }}
+            </ion-text>
+          </div>
+          <ion-text class="blackColor14Regular comments__text">
+            {{ comment.text }}
+          </ion-text>
+          <div class="comments__actions">
+            <button
+              type="button"
+              class="comments__action"
+              (click)="startReply(comment)"
+            >
+              Reply
+            </button>
+            @if (isOwn(comment)) {
+              <button
+                type="button"
+                class="comments__action comments__action--danger"
+                (click)="askRemove(comment)"
+              >
+                Delete
+              </button>
+            }
+          </div>
+        </div>
+      }
+
+      @if (comment.replyCount > 0) {
+        @if (repliesLoaded(comment) || repliesLoading(comment)) {
+          <ul class="comments__list comments__list--nested">
+            @for (reply of repliesOf(comment); track reply.id) {
+              <li class="comments__item">
+                <ng-container
+                  [ngTemplateOutlet]="commentNode"
+                  [ngTemplateOutletContext]="{ $implicit: reply }"
+                ></ng-container>
+              </li>
+            }
+            @if (repliesLoading(comment)) {
+              <li class="comments__loading">
+                <ion-spinner name="crescent" aria-label="Loading replies"></ion-spinner>
+              </li>
+            } @else if (hasMoreReplies(comment)) {
+              <li>
+                <button
+                  type="button"
+                  class="comments__more"
+                  (click)="loadMoreReplies(comment)"
+                >
+                  View more replies
+                </button>
+              </li>
+            }
+          </ul>
+        } @else {
+          <button
+            type="button"
+            class="comments__more"
+            (click)="loadReplies(comment)"
+          >
+            View {{ comment.replyCount }}
+            {{ comment.replyCount === 1 ? 'reply' : 'replies' }}
+          </button>
+        }
+      }
+    </article>
+  </ng-template>
 </section>

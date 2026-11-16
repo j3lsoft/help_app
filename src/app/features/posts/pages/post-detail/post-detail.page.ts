@@ -58,6 +58,7 @@ import { PostMediaCarouselComponent } from '@shared/components/post-media-carous
 import { ShortNumberPipe } from '@shared/pipes/short-number.pipe';
 import { splitHashtagSegments } from '@shared/utils/hashtag.utils';
 import { EngagementStore } from '@features/posts/services/engagement.store';
+import { CommentsStore } from '../../services/comments.store';
 import { FeedService } from '@features/home/services/feed.service';
 import { PostCommentsComponent } from '../../components/post-comments/post-comments.component';
 import { ErrorFacade } from 'src/app/core/errors/facades/error.facade';
@@ -95,6 +96,7 @@ export class PostDetailPage {
   private readonly auth = inject(AuthService);
   private readonly feed = inject(FeedService);
   private readonly engagement = inject(EngagementStore);
+  private readonly comments = inject(CommentsStore);
   private readonly notification = inject(NotificationService);
   private readonly errorFacade = inject(ErrorFacade);
   private readonly logger = inject(LoggerService);
@@ -210,9 +212,19 @@ export class PostDetailPage {
   private readonly commentsSection = viewChild(PostCommentsComponent);
   /** The `?comments=1` deep link scrolls here once; re-navigations don't re-scroll. */
   private commentsTargetConsumed = false;
-  readonly commentsCount = computed(
-    () => this.commentsSection()?.count() ?? 0
-  );
+  readonly commentsCount = computed(() => {
+    // Server count (embedded in the read) plus this session's drift, so a
+    // comment written or removed here is counted immediately. Older reads
+    // without the embedded count fall back to the loaded roots.
+    const view = this.view();
+    if (view?.commentCount !== undefined) {
+      return Math.max(
+        0,
+        view.commentCount + this.comments.visibleDelta(this.postId())
+      );
+    }
+    return this.commentsSection()?.count() ?? 0;
+  });
 
   /**
    * Normalized load failure. The resource stores the raw failure, but this

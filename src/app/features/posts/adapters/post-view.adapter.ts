@@ -24,6 +24,8 @@ export interface PostSourceDto {
   likeCount: number;
   hasLiked: boolean;
   hasSaved: boolean;
+  /** Embedded at read time by newer reads; absent in older cached shapes. */
+  commentCount?: number;
 }
 
 /** Author context and optional local fallbacks for one projection. */
@@ -114,6 +116,7 @@ export function toPostView(dto: PostSourceDto, options: PostViewOptions): Post {
     aboutPost: dto.content ?? '',
     createdAt: dto.createdAt,
     likeCount: dto.likeCount,
+    commentCount: dto.commentCount,
     hasLiked: dto.hasLiked,
     postImages,
     postSaved: dto.hasSaved,

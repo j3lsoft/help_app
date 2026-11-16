@@ -24,10 +24,22 @@
     list-style: none;
   }
 
+  &__list--nested {
+    margin-top: 12px;
+    padding-left: 20px;
+    gap: 14px;
+  }
+
   &__item {
     display: flex;
     align-items: flex-start;
     gap: 10px;
+  }
+
+  &__node {
+    display: block;
+    flex: 1;
+    min-width: 0;
   }
 
   &__avatar-wrap {
@@ -90,6 +102,130 @@
     overflow-wrap: anywhere;
   }
 
+  &__actions {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-top: 4px;
+  }
+
+  &__action {
+    padding: 0;
+    background: none;
+    border: none;
+    color: var(--lightGrayColor);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: 2px solid var(--primaryColor);
+      outline-offset: 2px;
+    }
+  }
+
+  &__action--danger {
+    color: var(--redColor, #e5484d);
+  }
+
+  &__tombstone {
+    padding: 8px 12px;
+    border-radius: 12px;
+    background: rgba(4, 19, 49, 0.04);
+  }
+
+  &__more {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 10px;
+    margin-top: 8px;
+    background: rgba(4, 19, 49, 0.04);
+    border: none;
+    border-radius: 999px;
+    color: var(--primaryColor);
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: 2px solid var(--primaryColor);
+      outline-offset: 2px;
+    }
+  }
+
+  &__loading {
+    display: flex;
+    justify-content: center;
+    padding: 10px 0;
+
+    ion-spinner {
+      width: 22px;
+      height: 22px;
+      color: var(--lightGrayColor);
+    }
+  }
+
+  &__error {
+    display: block;
+    padding: 0 0 10px 46px;
+    color: var(--redColor, #e5484d);
+  }
+
+  &__load-error {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 0;
+  }
+
+  &__retry {
+    padding: 4px 12px;
+    background: none;
+    border: 1px solid var(--extraLightGrayColor);
+    border-radius: 999px;
+    color: var(--primaryColor);
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: 2px solid var(--primaryColor);
+      outline-offset: 2px;
+    }
+  }
+
+  &__replying {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 6px;
+  }
+
+  &__replying-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__replying-cancel {
+    display: inline-flex;
+    align-items: center;
+    padding: 0;
+    background: none;
+    border: none;
+    color: var(--lightGrayColor);
+    cursor: pointer;
+
+    ion-icon {
+      font-size: 14px;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--primaryColor);
+      outline-offset: 2px;
+    }
+  }
+
   &__composer {
     display: flex;
     align-items: flex-start;
@@ -99,12 +235,17 @@
     border-bottom: 1px solid rgba(4, 19, 49, 0.16);
   }
 
+  &__composer-body {
+    flex: 1;
+    min-width: 0;
+  }
+
   &__composer:focus-within &__avatar-wrap {
     box-shadow: 0 0 0 2px rgba(18, 195, 236, 0.32);
   }
 
   &__input {
-    flex: 1;
+    width: 100%;
     --background: #f6f8fa;
     --border-radius: 16px;
     --padding-start: 16px;

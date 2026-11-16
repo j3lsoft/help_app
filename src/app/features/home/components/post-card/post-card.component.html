@@ -134,9 +134,9 @@
           aria-hidden="true"
         ></ion-icon>
       </span>
-      @if (post().postComments !== undefined) {
+      @if (post().commentCount !== undefined) {
         <span class="post-card__action-count">
-          {{ post().postComments | shortNumber }}
+          {{ post().commentCount | shortNumber }}
         </span>
       }
     </button>

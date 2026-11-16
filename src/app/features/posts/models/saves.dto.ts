@@ -32,6 +32,8 @@ export interface SavedPostResponseDto {
   /** When the Viewer saved the post; SavedPosts is ordered by this. */
   savedAt: string;
   likeCount: number;
+  /** Total visible comments the post carries, embedded at read time. */
+  commentCount: number;
   hasLiked: boolean;
   /** Always `true`: this is the Viewer's own list. */
   hasSaved: true;

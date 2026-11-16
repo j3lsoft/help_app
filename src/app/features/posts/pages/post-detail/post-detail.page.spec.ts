@@ -14,6 +14,7 @@ import { AuthService } from '@features/auth/services/auth.service';
 import { EngagementStore } from '@features/posts/services/engagement.store';
 import { LikesApiService } from '../..//services/likes-api.service';
 import { SavesApiService } from '../../services/saves-api.service';
+import { CommentsApiService } from '../../services/comments-api.service';
 import { FeedApiService } from '@features/home/services/feed-api.service';
 import { FeedService } from '@features/home/services/feed.service';
 import { ErrorFacade } from '@core/errors/facades/error.facade';
@@ -49,6 +50,7 @@ const POST_DTO: PostResponseDto = {
   createdAt: '2026-08-25T00:00:00Z',
   updatedAt: '2026-08-25T00:00:00Z',
   likeCount: 7,
+  commentCount: 3,
   hasLiked: false,
   hasSaved: false,
 };
@@ -95,6 +97,15 @@ describe('PostDetailPage', () => {
     ]);
     likesApiSpy.like.and.returnValue(pendingLike$);
     likesApiSpy.unlike.and.returnValue(of(void 0));
+
+    const commentsApiSpy = jasmine.createSpyObj<CommentsApiService>(
+      'CommentsApiService',
+      ['create', 'reply', 'getRoots', 'getReplies', 'remove']
+    );
+    commentsApiSpy.getRoots.and.returnValue(of({ items: [], nextCursor: null }));
+    commentsApiSpy.getReplies.and.returnValue(
+      of({ items: [], nextCursor: null })
+    );
 
     const savesApiSpy = jasmine.createSpyObj('SavesApiService', [
       'save',
@@ -147,6 +158,7 @@ describe('PostDetailPage', () => {
         { provide: PostsApiService, useValue: postsApiSpy },
         { provide: LikesApiService, useValue: likesApiSpy },
         { provide: SavesApiService, useValue: savesApiSpy },
+        { provide: CommentsApiService, useValue: commentsApiSpy },
         {
           provide: FeedApiService,
           useValue: jasmine.createSpyObj('FeedApiService', ['getFeed']),
@@ -294,7 +306,7 @@ describe('PostDetailPage', () => {
   });
 
   it('should show the inline comment count next to the comments action', () => {
-    expect(component.commentsCount()).toBeGreaterThan(0);
+    expect(component.commentsCount()).toBe(3);
   });
 
   it('should render the four post actions', () => {
@@ -395,7 +407,7 @@ describe('PostDetailPage', () => {
       userName: 'Tester',
       username: '',
       aboutPost: 'hello carousel',
-      postComments: '0',
+      commentCount: 0,
       postImages: [],
       hasLiked: false,
     });
@@ -454,7 +466,7 @@ describe('PostDetailPage', () => {
       userName: 'Tester',
       username: '',
       aboutPost: 'hello carousel',
-      postComments: '0',
+      commentCount: 0,
       postImages: [],
       hasLiked: false,
     });
@@ -523,7 +535,7 @@ describe('PostDetailPage', () => {
       userName: 'Tester',
       username: '',
       aboutPost: 'hello carousel',
-      postComments: '0',
+      commentCount: 0,
       postImages: [],
       hasLiked: false,
     });
@@ -550,7 +562,7 @@ describe('PostDetailPage', () => {
       userName: 'Tester',
       username: '',
       aboutPost: 'hello carousel',
-      postComments: '0',
+      commentCount: 0,
       postImages: [],
       hasLiked: false,
     });
@@ -575,7 +587,7 @@ describe('PostDetailPage', () => {
       userName: 'Tester',
       username: '',
       aboutPost: 'hello carousel',
-      postComments: '0',
+      commentCount: 0,
       postImages: [],
       hasLiked: false,
     };
@@ -652,6 +664,15 @@ describe('PostDetailPage navigation', () => {
         { provide: PostsApiService, useValue: postsApiSpy },
         { provide: LikesApiService, useValue: jasmine.createSpyObj("LikesApiService", ["like", "unlike", "getLikedPosts"]) },
         { provide: SavesApiService, useValue: jasmine.createSpyObj("SavesApiService", ["save", "unsave", "getSavedPosts"]) },
+        {
+          provide: CommentsApiService,
+          useValue: (() => {
+            const spy = jasmine.createSpyObj("CommentsApiService", ["create", "reply", "getRoots", "getReplies", "remove"]);
+            spy.getRoots.and.returnValue(of({ items: [], nextCursor: null }));
+            spy.getReplies.and.returnValue(of({ items: [], nextCursor: null }));
+            return spy;
+          })(),
+        },
         {
           provide: FeedApiService,
           useValue: jasmine.createSpyObj('FeedApiService', ['getFeed']),
@@ -752,6 +773,15 @@ describe('PostDetailPage as visitor', () => {
         { provide: PostsApiService, useValue: postsApiSpy },
         { provide: LikesApiService, useValue: jasmine.createSpyObj("LikesApiService", ["like", "unlike", "getLikedPosts"]) },
         { provide: SavesApiService, useValue: jasmine.createSpyObj("SavesApiService", ["save", "unsave", "getSavedPosts"]) },
+        {
+          provide: CommentsApiService,
+          useValue: (() => {
+            const spy = jasmine.createSpyObj("CommentsApiService", ["create", "reply", "getRoots", "getReplies", "remove"]);
+            spy.getRoots.and.returnValue(of({ items: [], nextCursor: null }));
+            spy.getReplies.and.returnValue(of({ items: [], nextCursor: null }));
+            return spy;
+          })(),
+        },
         {
           provide: FeedApiService,
           useValue: jasmine.createSpyObj('FeedApiService', ['getFeed']),

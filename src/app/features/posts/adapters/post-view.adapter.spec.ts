@@ -27,6 +27,7 @@ describe('post-view.adapter', () => {
     createdAt: '2026-08-25T00:00:00Z',
     updatedAt: '2026-08-25T00:00:00Z',
     likeCount: 7,
+    commentCount: 3,
     hasLiked: false,
     hasSaved: false,
   };
@@ -54,6 +55,7 @@ describe('post-view.adapter', () => {
       username: 'author',
       aboutPost: 'hello world',
       likeCount: 7,
+      commentCount: 3,
       hasLiked: false,
       postSaved: false,
       postImages: ['https://storage.example.com/uploads/post.jpg'],
@@ -61,12 +63,12 @@ describe('post-view.adapter', () => {
     });
   });
 
-  it('maps the embedded like engagement as numbers, leaving other counters out', () => {
+  it('maps the embedded engagement as numbers, including the comment total', () => {
     const post = toPostView(POST_DTO, { author: AUTHOR });
 
     expect(post.likeCount).toBe(7);
     expect(post.hasLiked).toBeFalse();
-    expect(post.postComments).toBeUndefined();
+    expect(post.commentCount).toBe(3);
     expect(post.postSaved).toBeFalse();
 
     const liked = toPostView(

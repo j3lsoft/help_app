@@ -24,6 +24,7 @@ function dto(id: string, content = 'server'): PostResponseDto {
     createdAt: '2026-09-01T00:00:00Z',
     updatedAt: '2026-09-01T00:00:00Z',
     likeCount: 7,
+    commentCount: 0,
     hasLiked: false,
     hasSaved: false,
   };
@@ -36,7 +37,7 @@ function created(id: string, authorId: string): CreatedPostEntry {
     userName: 'Alice',
     username: 'alice',
     aboutPost: 'fresh',
-    postComments: '0',
+    commentCount: 0,
     postSaved: false,
     postImages: [],
     hasLiked: false,

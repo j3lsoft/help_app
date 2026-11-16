@@ -18,6 +18,7 @@ function makeFeedItem(id: string, overrides: Partial<FeedItemResponseDto> = {}):
     createdAt: '2026-10-20T10:00:00Z',
     updatedAt: '2026-10-20T10:00:00Z',
     likeCount: 7,
+    commentCount: 3,
     hasLiked: false,
     hasSaved: false,
     media: [
@@ -94,7 +95,7 @@ describe('FeedService', () => {
     expect(post.postImages).toEqual(['https://cdn.example.com/p1.png']);
     expect(post.likeCount).toBe(7);
     expect(post.hasLiked).toBeFalse();
-    expect(post.postComments).toBeUndefined();
+    expect(post.commentCount).toBe(3);
     expect(post.postSaved).toBeFalse();
   });
 
