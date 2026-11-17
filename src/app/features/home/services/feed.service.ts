@@ -9,6 +9,7 @@ import {
 } from '@features/posts/utils/post-overrides.util';
 import { EngagementStore } from '@features/posts/services/engagement.store';
 import { toPostView } from '@features/posts/adapters/post-view.adapter';
+import { registerSessionScoped } from '@core/services/session/session-scoped';
 import { FeedApiService } from './feed-api.service';
 
 const FEED_PAGE_SIZE = 20;
@@ -29,6 +30,12 @@ const FEED_PAGE_SIZE = 20;
 export class FeedService {
   private readonly api = inject(FeedApiService);
   private readonly engagement = inject(EngagementStore);
+
+  constructor() {
+    // The mutation log (and the engagement it cascades to) dies with the
+    // Viewer's session; see `SESSION_SCOPED_STORES`.
+    registerSessionScoped(this);
+  }
 
   private readonly _serverPosts = signal<readonly Post[]>([]);
   private readonly _nextCursor = signal<string | null>(null);

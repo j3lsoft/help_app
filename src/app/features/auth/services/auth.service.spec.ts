@@ -4,6 +4,10 @@ import { AppStorageService } from '@core/services/storage/app-storage.service';
 import { SecureStorageService } from '@core/services/storage/secure-storage.service';
 import { STORAGE_KEYS } from '@core/services/storage/storage-keys';
 import { LoggerService } from '@core/services/logger.service';
+import {
+  SESSION_SCOPED_STORES,
+  SessionScoped,
+} from '@core/services/session/session-scoped';
 import { NEVER, of, throwError } from 'rxjs';
 import {
   AuthUserDto,
@@ -21,6 +25,9 @@ describe('AuthService', () => {
   let authApiMock: jasmine.SpyObj<AuthApiService>;
   let routerMock: jasmine.SpyObj<Router>;
   let loggerMock: jasmine.SpyObj<LoggerService>;
+  let feedStore: jasmine.SpyObj<SessionScoped>;
+  let commentsStore: jasmine.SpyObj<SessionScoped>;
+  let draftStore: jasmine.SpyObj<SessionScoped>;
 
   beforeEach(() => {
     storageMock = jasmine.createSpyObj('AppStorageService', [
@@ -47,6 +54,12 @@ describe('AuthService', () => {
     routerMock.navigateByUrl.and.returnValue(Promise.resolve(true));
     authApiMock.logout.and.returnValue(of({ message: 'ok' }));
 
+    // Session-scoped stores, registered through the same token the real
+    // stores register with; a new store is covered by adding it here.
+    feedStore = jasmine.createSpyObj('FeedService', ['reset']);
+    commentsStore = jasmine.createSpyObj('CommentsStore', ['reset']);
+    draftStore = jasmine.createSpyObj('PostCreationService', ['reset']);
+
     TestBed.configureTestingModule({
       providers: [
         AuthService,
@@ -55,6 +68,10 @@ describe('AuthService', () => {
         { provide: AuthApiService, useValue: authApiMock },
         { provide: Router, useValue: routerMock },
         { provide: LoggerService, useValue: loggerMock },
+        {
+          provide: SESSION_SCOPED_STORES,
+          useValue: [feedStore, commentsStore, draftStore],
+        },
       ],
     });
 
@@ -107,6 +124,39 @@ describe('AuthService', () => {
     });
     expect(loggerMock.warn).toHaveBeenCalled();
   }));
+
+  it('resets every session-scoped store on logout', async () => {
+    await service.logout();
+
+    expect(feedStore.reset).toHaveBeenCalled();
+    expect(commentsStore.reset).toHaveBeenCalled();
+    expect(draftStore.reset).toHaveBeenCalled();
+  });
+
+  it('resets the stores before the sign-in navigation', async () => {
+    const order: string[] = [];
+    feedStore.reset.and.callFake(() => order.push('reset'));
+    routerMock.navigateByUrl.and.callFake(() => {
+      order.push('navigate');
+      return Promise.resolve(true);
+    });
+
+    await service.logout();
+
+    expect(order).toEqual(['reset', 'navigate']);
+  });
+
+  it('resets the session-scoped stores even when server logout fails', async () => {
+    authApiMock.logout.and.returnValue(
+      throwError(() => new Error('network error'))
+    );
+
+    await service.logout();
+
+    expect(feedStore.reset).toHaveBeenCalled();
+    expect(commentsStore.reset).toHaveBeenCalled();
+    expect(draftStore.reset).toHaveBeenCalled();
+  });
 
   const loginUser: LoginUserResponseDto = {
     id: 'u1',

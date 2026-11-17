@@ -1,3 +1,4 @@
+import { TestBed } from '@angular/core/testing';
 import { PostCreationService } from './post-creation.service';
 import { MAX_MEDIA_ITEMS, POST_EDIT_STATE_NEUTRAL } from '../models/post-creation.model';
 
@@ -5,7 +6,10 @@ describe('PostCreationService - Multi-Media & Edit State', () => {
   let svc: PostCreationService;
 
   beforeEach(() => {
-    svc = new PostCreationService();
+    // Through DI, not `new`: the constructor registers the draft in the
+    // session-scoped stores token, which needs the injection context.
+    TestBed.configureTestingModule({});
+    svc = TestBed.inject(PostCreationService);
   });
 
   it('should start empty with neutral states', () => {

@@ -5,6 +5,7 @@ import { AppError } from '@core/models/app-error.model';
 import { toAppError } from '@core/utils/app-error.utils';
 import { toCommentView } from '../adapters/comment-view.adapter';
 import { CommentView } from '../models/comment-view.model';
+import { registerSessionScoped } from '@core/services/session/session-scoped';
 import { CommentsApiService } from './comments-api.service';
 
 /** One paginated level of the comments tree (keyset by `(createdAt, id)`). */
@@ -56,6 +57,12 @@ const EMPTY_PAGE: CommentPage = {
 export class CommentsStore {
   private readonly api = inject(CommentsApiService);
   private readonly logger = inject(LoggerService);
+
+  constructor() {
+    // The comments cache dies with the Viewer's session; see
+    // `SESSION_SCOPED_STORES`.
+    registerSessionScoped(this);
+  }
 
   private readonly _threads = signal<ReadonlyMap<string, CommentThreadState>>(
     new Map()

@@ -11,3 +11,4 @@
 - **0009** — [One Posts List: one deep module for the profile's paginated Post lists](0009-one-posts-list-no-loaders.md)
 - **0010** — [Deep PostCard: the card owns its interactions; hosts bind only the Post](0010-deep-postcard-owns-interactions.md)
 - **0011** — [Comments render as the backend's lazy tree: one level per request, tombstones visible, counts server-authored](0011-comments-lazy-tree-tombstones-server-counts.md)
+- **0012** — [Session-scoped stores reset through one seam (`SESSION_SCOPED_STORES`)](0012-session-scoped-stores-reset-through-one-seam.md)

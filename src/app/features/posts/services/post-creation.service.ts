@@ -11,6 +11,7 @@ import {
   buildEffectiveFilterCssForItem,
   buildEffectiveTransformCssForItem,
 } from '../utils/post-effective-filter.util';
+import { registerSessionScoped } from '@core/services/session/session-scoped';
 
 function revokeWebObjectUrl(image: SelectedPostImage): void {
   if (image.origin !== 'web' || !image.src.startsWith('blob:')) {
@@ -68,6 +69,13 @@ function clampSharpen(value: number): number {
 export class PostCreationService {
   private readonly _items = signal<MediaItem[]>([]);
   private readonly _activeItemId = signal<string | null>(null);
+
+  constructor() {
+    // The Composer draft dies with the Viewer's session (a real logout, not
+    // the transient refresh failures ADR 0008 protects the draft from); see
+    // `SESSION_SCOPED_STORES`.
+    registerSessionScoped(this);
+  }
 
   readonly mediaItems = this._items.asReadonly();
   readonly activeItemId = this._activeItemId.asReadonly();

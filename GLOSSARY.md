@@ -178,7 +178,7 @@ Public view of another user by `username` (`GET /users/:username`). Exposes `bio
 _Avoid_: generic user profile, other user
 
 **Viewer**:
-The authenticated user in their relation to a visited profile: the subject of `Relationship` and `SocialCounts`. Not to be confused with the Lightbox.
+The authenticated user in their relation to a visited profile: the subject of `Relationship` and `SocialCounts`. Not to be confused with the Lightbox. The Viewer's session ends at logout (explicit, conclusive-401 or password reset — all funnel through `AuthService.logout`); the stores scoped to it (`FeedService`'s mutation log, `CommentsStore`, the Composer draft) register in the `SESSION_SCOPED_STORES` seam so no logout path can forget one (see `docs/adr/0012`).
 _Avoid_: current user, me (see AuthUser / Me)
 
 **Relationship**:

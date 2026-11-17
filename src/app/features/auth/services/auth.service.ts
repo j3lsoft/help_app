@@ -6,6 +6,10 @@ import { AppStorageService } from '@core/services/storage/app-storage.service';
 import { SecureStorageService } from '@core/services/storage/secure-storage.service';
 import { STORAGE_KEYS } from '@core/services/storage/storage-keys';
 import { LoggerService } from '@core/services/logger.service';
+import {
+  SESSION_SCOPED_STORES,
+  SessionScoped,
+} from '@core/services/session/session-scoped';
 import { firstValueFrom, timeout } from 'rxjs';
 import {
   AuthUserDto,
@@ -29,6 +33,7 @@ export class AuthService implements AuthState {
   private readonly authApi = inject(AuthApiService);
   private readonly router = inject(Router);
   private readonly logger = inject(LoggerService);
+  private readonly sessionStores = inject(SESSION_SCOPED_STORES);
 
   private readonly _currentUser = signal<AuthUserDto | null>(null);
   readonly currentUser = this._currentUser.asReadonly();
@@ -85,6 +90,12 @@ export class AuthService implements AuthState {
     await this.storage.remove(STORAGE_KEYS.pendingChangePasswordToken);
     await this.storage.remove(STORAGE_KEYS.userData);
     this._currentUser.set(null);
+    // Every store scoped to the Viewer's session dies here: the explicit
+    // logout, the conclusive-401 logout from the interceptor and the password
+    // reset all cross this single point, so none of them can forget a store.
+    for (const store of this.sessionStores) {
+      store.reset();
+    }
     await this.router.navigateByUrl('/auth/sign-in', { replaceUrl: true });
   }
 
