@@ -885,6 +885,46 @@ describe('PostCommentsComponent', () => {
     expect(api.getRoots).toHaveBeenCalledTimes(1);
   });
 
+  it('keeps answering the thread root after every submission in thread view', async () => {
+    fixture.componentRef.setInput('threadRoot', root('r0', { replyCount: 1 }));
+    api.getReplies.and.returnValue(of({ items: [], nextCursor: null }));
+    fixture.detectChanges();
+    fixture.detectChanges();
+
+    let created = 0;
+    api.reply.and.callFake((parentId: string, content: string) => {
+      created += 1;
+      return of(dto(`new-reply-${created}`, { parentId, content }));
+    });
+    api.create.and.callFake(() =>
+      of(dto('should-not-be-a-root-comment'))
+    );
+
+    store.setDraft('post-1', 'First reply');
+    await component.submit();
+    fixture.detectChanges();
+    fixture.detectChanges();
+
+    expect(api.reply).toHaveBeenCalledWith('r0', 'First reply');
+    expect(api.create).not.toHaveBeenCalled();
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain(
+      'First reply'
+    );
+
+    store.setDraft('post-1', 'Second reply');
+    await component.submit();
+    fixture.detectChanges();
+    fixture.detectChanges();
+
+    // The composer keeps answering the thread root: the second post is a
+    // reply again, not an invisible Post root.
+    expect(api.reply).toHaveBeenCalledWith('r0', 'Second reply');
+    expect(api.create).not.toHaveBeenCalled();
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain(
+      'Second reply'
+    );
+  });
+
   it('answers the thread root by default in thread view', () => {
     fixture.componentRef.setInput('threadRoot', root('r1', { replyCount: 1 }));
     fixture.detectChanges();

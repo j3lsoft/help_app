@@ -194,7 +194,10 @@ export class PostCommentsComponent {
         parent ?? undefined
       );
       this.store.setDraft(this.postId(), '');
-      this.replyTo.set(null);
+      // The composer rests on the thread root when one heads the view:
+      // resetting to `null` would demote the next post to a root comment
+      // the thread view never renders.
+      this.replyTo.set(this.threadRoot());
       this.status.set(
         parent ? 'Reply posted' : 'Comment posted'
       );
@@ -223,7 +226,10 @@ export class PostCommentsComponent {
   }
 
   cancelReply(): void {
-    this.replyTo.set(null);
+    // In thread view the composer always answers the thread root; the
+    // strip's cancel restores that target instead of demoting to a root
+    // comment the thread view never renders.
+    this.replyTo.set(this.threadRoot());
   }
 
   /** Whether the composer is currently answering this comment. */
