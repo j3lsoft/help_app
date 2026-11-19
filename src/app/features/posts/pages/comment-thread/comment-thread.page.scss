@@ -1,0 +1,21 @@
+.thread__content {
+  --background: var(--whiteColor);
+  --padding-start: 16px;
+  --padding-end: 16px;
+
+  // Column scroll: the comments section stretches to the viewport, so the
+  // pinned composer sits at the bottom edge even on a short thread.
+  &::part(scroll) {
+    display: flex;
+    flex-direction: column;
+  }
+}
+
+.thread__missing {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 200px;
+  padding: 40px 20px;
+  text-align: center;
+}

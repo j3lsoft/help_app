@@ -156,6 +156,14 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'comment-thread/:postId/:commentId',
+    canMatch: [authGuard],
+    loadComponent: () =>
+      import(
+        './features/posts/pages/comment-thread/comment-thread.page'
+      ).then((m) => m.CommentThreadPage),
+  },
+  {
     path: 'hashtag/:tag',
     canMatch: [authGuard],
     loadComponent: () =>

@@ -64,6 +64,10 @@ _Avoid_: answer, loose response, nested comment
 The placeholder left where a Comment with surviving descendants was withdrawn (by its author or a soft-deleted account): no body, no author, not counted in the Post's `commentCount`, and never replyable. Deliberately different from the `replyCount` it appears in: `replyCount` is a navigation affordance counting the direct replies a comment carries, Tombstones included, while `commentCount` counts only visible comments — a "42 comments" label can never be satisfied by placeholders. When the last live descendant goes, the chain is pruned upward (see the backend's ADR 0028).
 _Avoid_: removed comment, deleted comment, ghost
 
+**Thread view**:
+The full-screen screen a Comment's reply affordance opens when its conversation runs deeper than the inline render: the Comment heads the page and every direct reply renders beneath it at once — all cursor pages load on open, nothing hides behind an affordance — while a reply that has replies of its own opens a further Thread view, so the reply tree lives in the navigation stack, not in indent depth. It is a navigation view of the lazy tree, not a new read model: it reads through the same `GET /api/v1/comments/{commentId}/replies` cursor and is headed by the Comment carried in navigation state.
+_Avoid_: conversation page, comment detail, nested screen
+
 **LikedPosts**:
 Private list of Posts the Viewer liked (`GET /api/v1/me/likes`), cursor-paginated, ordered from the most recently liked (`likedAt`). It only renders on the Viewer's own profile; another user's profile has no Likes tab.
 _Avoid_: likes feed, my likes, public likes list

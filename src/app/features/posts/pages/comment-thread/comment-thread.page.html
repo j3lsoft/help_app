@@ -1,0 +1,14 @@
+<app-back-header title="Conversation" (backClick)="goBack()">
+</app-back-header>
+
+<ion-content class="thread__content">
+  @if (threadRoot(); as root) {
+    <app-post-comments [postId]="postId()" [threadRoot]="root"></app-post-comments>
+  } @else {
+    <div class="thread__missing">
+      <ion-text class="grayColor14Regular">
+        Open the post to view this conversation.
+      </ion-text>
+    </div>
+  }
+</ion-content>
