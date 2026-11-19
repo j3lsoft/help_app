@@ -45,11 +45,6 @@
           </li>
         }
       </ul>
-      @if (rootsLoading()) {
-        <div class="comments__loading">
-          <ion-spinner name="crescent" aria-label="Loading more comments"></ion-spinner>
-        </div>
-      }
     }
   </div>
 
@@ -257,8 +252,7 @@
                       class="comments__more"
                       (click)="toggleReplies(comment)"
                     >
-                      View {{ comment.replyCount - 1 }}
-                      {{ comment.replyCount - 1 === 1 ? 'reply' : 'replies' }}
+                      View {{ repliesLabel(comment.replyCount - 1) }}
                     </button>
                   </li>
                 }
@@ -270,8 +264,7 @@
               class="comments__more"
               (click)="toggleReplies(comment)"
             >
-              View {{ comment.replyCount }}
-              {{ comment.replyCount === 1 ? 'reply' : 'replies' }}
+              View {{ repliesLabel(comment.replyCount) }}
             </button>
           }
         } @else {
@@ -282,8 +275,7 @@
             class="comments__more"
             (click)="openConversation(comment)"
           >
-            View {{ comment.replyCount }}
-            {{ comment.replyCount === 1 ? 'reply' : 'replies' }}
+            View {{ repliesLabel(comment.replyCount) }}
           </button>
         }
       }

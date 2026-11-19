@@ -101,25 +101,6 @@ describe('CommentsStore', () => {
     expect(thread().roots.items.length).toBe(1);
   });
 
-  it('appends the next page of roots through the keyset cursor', () => {
-    api.getRoots.and.returnValue(of({ items: [commentDto({ id: 'c1' })], nextCursor: 'cursor-2' }));
-    store.loadRoots('post-1');
-
-    api.getRoots.and.returnValue(of({ items: [commentDto({ id: 'c3' })], nextCursor: null }));
-    store.loadMoreRoots('post-1');
-
-    expect(thread().roots.items.map((c) => c.id)).toEqual(['c1', 'c3']);
-    expect(thread().roots.cursor).toBeNull();
-  });
-
-  it('ignores loadMoreRoots without a cursor', () => {
-    api.getRoots.and.returnValue(of({ items: [], nextCursor: null }));
-    store.loadRoots('post-1');
-    store.loadMoreRoots('post-1');
-
-    expect(api.getRoots).toHaveBeenCalledTimes(1);
-  });
-
   it('loads replies of one comment, oldest first', () => {
     api.getRoots.and.returnValue(
       of({ items: [commentDto({ id: 'c1', replyCount: 2 })], nextCursor: null })

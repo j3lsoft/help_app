@@ -156,32 +156,6 @@ export class CommentsStore {
     });
   }
 
-  /** Fetches the next page of roots, appending it in server order. */
-  loadMoreRoots(postId: string): void {
-    const state = this.thread(postId);
-    const cursor = state?.roots.cursor;
-    if (!cursor || state.roots.loading) {
-      return;
-    }
-    this.patchThread(postId, (current) => ({
-      ...current,
-      roots: { ...current.roots, loading: true },
-    }));
-    this.api.getRoots(postId, { cursor }).subscribe({
-      next: (page) =>
-        this.patchThread(postId, (current) => ({
-          ...current,
-          roots: {
-            ...current.roots,
-            items: [...current.roots.items, ...page.items.map(toCommentView)],
-            cursor: page.nextCursor,
-            loading: false,
-          },
-        })),
-      error: (error: unknown) => this.failPageLoad(postId, error),
-    });
-  }
-
   /**
    * Fetches the first page of one comment's direct replies (oldest first).
    * Tombstones included: they are placeholders inside the conversation.

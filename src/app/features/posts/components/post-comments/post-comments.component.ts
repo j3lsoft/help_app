@@ -295,6 +295,11 @@ export class PostCommentsComponent {
   /** Steps of visual indent the thread is allowed to grow. */
   readonly REPLY_INDENT_LEVELS = REPLY_INDENT_LEVELS;
 
+  /** The reply affordance label, pluralized once for its three call sites. */
+  repliesLabel(count: number): string {
+    return `${count} ${count === 1 ? 'reply' : 'replies'}`;
+  }
+
   /**
    * A capped comment hands its deeper conversation to the thread view: a
    * full-screen page rooted at the comment (which opens further thread

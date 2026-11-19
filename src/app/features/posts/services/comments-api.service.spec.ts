@@ -85,10 +85,10 @@ describe('CommentsApiService', () => {
   });
 
   it('should GET roots with the previous nextCursor on later pages', () => {
-    service.getRoots('post-1', { cursor: 'cursor-1', limit: 40 }).subscribe();
+    service.getRoots('post-1', { cursor: 'cursor-1' }).subscribe();
 
     const req = httpMock.expectOne(
-      `${baseUrl}/posts/post-1/comments?limit=40&cursor=cursor-1`
+      `${baseUrl}/posts/post-1/comments?limit=20&cursor=cursor-1`
     );
     expect(req.request.method).toBe('GET');
     req.flush({ items: [], nextCursor: null });

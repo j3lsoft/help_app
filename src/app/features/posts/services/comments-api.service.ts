@@ -12,8 +12,6 @@ import {
 interface GetCommentsOptions {
   /** Opaque base64 cursor from the previous page's nextCursor. */
   cursor?: string | null;
-  /** Number of items per page. */
-  limit?: number;
 }
 
 @Injectable({
@@ -56,7 +54,7 @@ export class CommentsApiService {
     postId: string,
     options: GetCommentsOptions = {}
   ): Observable<PaginatedCommentsResponseDto> {
-    let params = new HttpParams().set('limit', options.limit ?? 20);
+    let params = new HttpParams().set('limit', 20);
     if (options.cursor) {
       params = params.set('cursor', options.cursor);
     }
@@ -74,7 +72,7 @@ export class CommentsApiService {
     commentId: string,
     options: GetCommentsOptions = {}
   ): Observable<PaginatedCommentsResponseDto> {
-    let params = new HttpParams().set('limit', options.limit ?? 20);
+    let params = new HttpParams().set('limit', 20);
     if (options.cursor) {
       params = params.set('cursor', options.cursor);
     }
