@@ -4,13 +4,23 @@
     --padding-end: 16px;
     --padding-top: 8px;
     --background: var(--whiteColor);
+
+    // Column scroll: the article stretches to the viewport, so the pinned
+    // composer sits at the bottom edge even on a short thread.
+    &::part(scroll) {
+      display: flex;
+      flex-direction: column;
+    }
   }
 
   &__article {
     position: relative;
+    display: flex;
+    flex-direction: column;
+    flex: 1 0 auto;
     max-width: 680px;
+    width: 100%;
     margin: 0 auto;
-    padding-bottom: calc(24px + env(safe-area-inset-bottom));
   }
 
   &__masthead {
@@ -175,7 +185,7 @@
   }
 
   &__menu-item--danger {
-    color: var(--ion-color-danger, #eb445a);
+    color: var(--dangerColor);
   }
 
   &__media {
@@ -430,7 +440,7 @@
 
   &__error-icon {
     font-size: 28px;
-    color: var(--ion-color-danger, #eb445a);
+    color: var(--dangerColor);
   }
 
   &__error-title {
