@@ -1,15 +1,17 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   ElementRef,
   computed,
   effect,
   inject,
   input,
   signal,
-  viewChild,
+  untracked,
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
+import { Router } from '@angular/router';
 import {
   AlertController,
   IonIcon,
@@ -35,11 +37,18 @@ import { CommentsStore } from '../../services/comments.store';
 
 /**
  * Inline comments of a Post, backed by the comments API. Roots load eagerly
- * (newest first); replies load one level at a time through each comment's
- * `replyCount`, oldest first. A removed comment with surviving replies
- * renders as a tombstone — no author, no body, not replyable — so the
- * conversation below it stays readable. Creates and deletes settle with the
- * server's authoritative answer (no optimistic comment).
+ * (newest first); replies preload one level at a time through each comment's
+ * `replyCount`, oldest first. The visual indent caps at `REPLY_INDENT_LEVELS`
+ * steps — deeper replies stop indenting and name their parent with an
+ * "@Author" prefix. A removed comment with surviving replies renders as a
+ * tombstone — no author, no body, not replyable — so the conversation below
+ * it stays readable. Deletes answer the Viewer's own hold on a comment.
+ */
+const REPLY_INDENT_LEVELS = 1;
+
+/**
+ * The inline comments section of a Post: one recursive node template, a
+ * session-scoped store, and a composer that follows the reader.
  */
 @Component({
   selector: 'app-post-comments',
@@ -61,19 +70,43 @@ export class PostCommentsComponent {
   private readonly store = inject(CommentsStore);
   private readonly errorFacade = inject(ErrorFacade);
   private readonly alertController = inject(AlertController);
+  private readonly router = inject(Router);
   private readonly elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
 
   readonly postId = input.required<string>();
 
-  readonly draft = signal('');
+  /**
+   * Root of the full-screen thread view (`comment-thread`): the comment the
+   * view is headed by. `null` renders the Post's own inline comments.
+   */
+  readonly threadRoot = input<CommentView | null>(null);
+
+  /** The Viewer's draft for this Post, persisted in the session store. */
+  readonly draft = computed(() => this.store.draft(this.postId()));
   /** Comment the composer is answering; `null` writes a root comment. */
   readonly replyTo = signal<CommentView | null>(null);
+  /** Threads the Viewer opened beyond the teaser reply, by parent id. */
+  private readonly expandedReplies = signal<ReadonlySet<string>>(
+    new Set<string>()
+  );
   /** Business failure of the last submission, projected onto the composer. */
   readonly composerError = signal<string | null>(null);
+  /** Announced through the live region: posting outcome for assistive tech. */
+  readonly status = signal('');
 
   readonly thread = computed(() => this.store.thread(this.postId()));
-  readonly comments = computed(() => this.thread()?.roots.items ?? []);
-  readonly rootsLoading = computed(() => !!this.thread()?.roots.loading);
+  /**
+   * Thread view: the root comment is the only top-level entry; Post view:
+   * the Post's roots. (The thread root may be a tombstone — the header of
+   * a conversation that lost its head but keeps its replies.)
+   */
+  readonly comments = computed(() => {
+    const root = this.threadRoot();
+    return root ? [root] : (this.thread()?.roots.items ?? []);
+  });
+  readonly rootsLoading = computed(
+    () => !this.threadRoot() && !!this.thread()?.roots.loading
+  );
   readonly count = computed(() => this.comments().length);
   readonly submitting = computed(() => !!this.thread()?.creating);
   readonly canSubmit = computed(
@@ -99,23 +132,43 @@ export class PostCommentsComponent {
       : null;
   });
 
-  private readonly commentInput =
-    viewChild<ElementRef<HTMLElement>>('commentInput');
+  private readonly commentTextarea = (): HTMLIonTextareaElement | null =>
+    this.elementRef.nativeElement.querySelector('ion-textarea');
 
   constructor() {
     addIcons({ chatbubbleOutline, closeOutline, send, trashOutline });
-    // A fresh Post starts a fresh composer and kicks the roots load off once.
+    // A fresh Post starts a fresh reply target and kicks the roots load off
+    // once. In thread view the composer answers the thread root instead,
+    // and the Post's roots are never loaded. The only tracked reads are
+    // `postId` and `threadRoot`: `ensureRoots` reads the thread state, so
+    // it runs untracked — a store mutation mid-composition (a background
+    // preload, a load of replies) must never reset the composer.
     effect(() => {
-      this.postId();
-      this.draft.set('');
-      this.replyTo.set(null);
-      this.composerError.set(null);
-      this.store.ensureRoots(this.postId());
+      const postId = this.postId();
+      const root = this.threadRoot();
+      untracked(() => {
+        this.replyTo.set(root ?? null);
+        this.composerError.set(null);
+        if (!root) {
+          this.store.ensureRoots(postId);
+        }
+      });
     });
+    // The teaser preloader owns the thread reactivity in its own effect.
+    effect(() => {
+      this.prewarmReplies();
+    });
+    // A pending hold must not fire its dialog after the view is gone.
+    inject(DestroyRef).onDestroy(() => this.cancelPress());
   }
 
   onDraftInput(event: Event): void {
-    this.draft.set((event.target as { value?: string }).value ?? '');
+    const value = (event.target as { value?: string }).value ?? '';
+    // Skip no-op writes: feeding the same value back can reset the caret
+    // position while typing.
+    if (value !== this.draft()) {
+      this.store.setDraft(this.postId(), value);
+    }
   }
 
   /** Enter posts the comment; Shift+Enter keeps inserting a newline. */
@@ -140,18 +193,21 @@ export class PostCommentsComponent {
         text,
         parent ?? undefined
       );
-      this.draft.set('');
+      this.store.setDraft(this.postId(), '');
       this.replyTo.set(null);
+      this.status.set(
+        parent ? 'Reply posted' : 'Comment posted'
+      );
     } catch (error) {
       // Business failures project inline; technical ones already toasted at
       // the interceptor, and this composer keeps the last message.
       const appError = toAppError(error);
-      this.composerError.set(
-        this.errorFacade.getMessage(
-          appError,
-          COMMENTS_ERROR_MAP['comment-create']
-        )
+      const message = this.errorFacade.getMessage(
+        appError,
+        COMMENTS_ERROR_MAP['comment-create']
       );
+      this.composerError.set(message);
+      this.status.set(message);
       appError.handled = true;
     }
   }
@@ -161,14 +217,61 @@ export class PostCommentsComponent {
       return; // Tombstones cannot receive replies.
     }
     this.replyTo.set(comment);
+    // The sticky composer is already on screen: focusing it is the whole
+    // move, no scroll needed.
+    this.focusComposer();
   }
 
   cancelReply(): void {
     this.replyTo.set(null);
   }
 
+  /** Whether the composer is currently answering this comment. */
+  isReplyTarget(comment: CommentView): boolean {
+    return this.replyTo()?.id === comment.id;
+  }
+
   retry(): void {
     this.store.loadRoots(this.postId());
+  }
+
+  /**
+   * The teaser reply needs data the API does not embed, so the root
+   * comments preload their first replies page in the background (one GET
+   * per commented-on root, once per session). The thread view goes one
+   * step further for its headed comment: it pages that level until the
+   * cursor is exhausted, so every direct reply is on screen. Deeper levels
+   * live in their own thread views and are not fetched here; a failed page
+   * stops the auto-retry (its `failed` flag) and the retry affordance
+   * doubles as the manual retry.
+   */
+  private prewarmReplies(): void {
+    const postId = this.postId();
+    const root = this.threadRoot();
+    const state = this.thread();
+    if (!state && !root) {
+      return;
+    }
+    const pending = (id: string): boolean => {
+      const page = state?.replies[id];
+      return !page || (!page.loaded && !page.loading && !page.failed);
+    };
+    const preload = (comment: CommentView): void => {
+      if (comment.replyCount > 0 && pending(comment.id)) {
+        this.store.loadReplies(postId, comment);
+      }
+    };
+    for (const comment of root ? [root] : (state?.roots.items ?? [])) {
+      if (comment.replyCount === 0) {
+        continue;
+      }
+      const page = state?.replies[comment.id];
+      if (root && page?.loaded && page.cursor && !page.loading && !page.failed) {
+        this.store.loadMoreReplies(postId, comment);
+      } else {
+        preload(comment);
+      }
+    }
   }
 
   loadReplies(comment: CommentView): void {
@@ -183,8 +286,71 @@ export class PostCommentsComponent {
     return this.store.repliesOf(this.postId(), comment.id);
   }
 
+  /** Steps of visual indent the thread is allowed to grow. */
+  readonly REPLY_INDENT_LEVELS = REPLY_INDENT_LEVELS;
+
+  /**
+   * A capped comment hands its deeper conversation to the thread view: a
+   * full-screen page rooted at the comment (which opens further thread
+   * views for its own deeper levels). The `CommentView` travels in
+   * navigation state so the view can render the comment without a
+   * single-comment fetch the API does not offer.
+   */
+  openConversation(comment: CommentView): void {
+    void this.router.navigateByUrl(
+      `comment-thread/${this.postId()}/${comment.id}`,
+      { state: { comment } }
+    );
+  }
+
   repliesLoaded(comment: CommentView): boolean {
     return !!this.thread()?.replies[comment.id]?.loaded;
+  }
+
+  /** Whether this comment heads the thread view (its replies render in full). */
+  isThreadRoot(comment: CommentView): boolean {
+    return this.threadRoot()?.id === comment.id;
+  }
+
+  /** The last page fetch of this level failed; the thread view offers a retry. */
+  repliesFailed(comment: CommentView): boolean {
+    return !!this.thread()?.replies[comment.id]?.failed;
+  }
+
+  /** Manual retry after a failed page; the happy path pages automatically. */
+  retryReplies(comment: CommentView): void {
+    if (this.thread()?.replies[comment.id]?.cursor) {
+      this.store.loadMoreReplies(this.postId(), comment);
+      return;
+    }
+    this.store.loadReplies(this.postId(), comment);
+  }
+
+  /** Preloaded replies past the teaser, revealed by `toggleReplies`. */
+  remainingReplies(comment: CommentView): CommentView[] {
+    return this.repliesOf(comment).slice(1);
+  }
+
+  isRepliesExpanded(comment: CommentView): boolean {
+    return this.expandedReplies().has(comment.id);
+  }
+
+  /**
+   * The affordance behind the teaser: first use preloads or retries the
+   * page (the store guards re-entries), later use folds the remaining
+   * replies out. Expansion is one-way — a revealed conversation stays open.
+   */
+  toggleReplies(comment: CommentView): void {
+    if (!this.repliesLoaded(comment)) {
+      this.loadReplies(comment);
+      return;
+    }
+    if (
+      this.remainingReplies(comment).length > 0 ||
+      this.hasMoreReplies(comment)
+    ) {
+      this.expandedReplies.update((ids) => new Set(ids).add(comment.id));
+    }
   }
 
   repliesLoading(comment: CommentView): boolean {
@@ -197,6 +363,97 @@ export class PostCommentsComponent {
 
   isOwn(comment: CommentView): boolean {
     return !!comment.authorId && comment.authorId === this.auth.currentUser()?.id;
+  }
+
+  /** Whether the hold-to-delete gesture applies to this comment. */
+  isRemovable(comment: CommentView): boolean {
+    return this.isOwn(comment) && !comment.isRemoved;
+  }
+
+  // --- hold-to-delete ------------------------------------------------------
+  // The inline delete button is gone: the Viewer's own comments answer a
+  // sustained press with the same confirmation dialog the button used. The
+  // keyboard equivalent is `onCommentKeydown`.
+
+  private static readonly LONG_PRESS_MS = 500;
+  private static readonly PRESS_DRAG_PX = 10;
+
+  private pressTimer: ReturnType<typeof setTimeout> | null = null;
+  private pressOrigin: { x: number; y: number } | null = null;
+
+  /** Starts the hold; a press landing on a button (e.g. Reply) never counts. */
+  onPressStart(event: PointerEvent, comment: CommentView): void {
+    if (
+      this.pressTimer !== null ||
+      (event.target as HTMLElement | null)?.closest('button')
+    ) {
+      return;
+    }
+    if (!this.isRemovable(comment)) {
+      return;
+    }
+    this.pressOrigin = { x: event.clientX, y: event.clientY };
+    this.pressTimer = setTimeout(() => {
+      this.pressTimer = null;
+      this.pressOrigin = null;
+      void this.askRemove(comment);
+    }, PostCommentsComponent.LONG_PRESS_MS);
+  }
+
+  /** A press that turns into a drag (scroll, selection) is not a hold. */
+  onPressMove(event: PointerEvent): void {
+    const origin = this.pressOrigin;
+    if (!origin) {
+      return;
+    }
+    const dx = event.clientX - origin.x;
+    const dy = event.clientY - origin.y;
+    const tolerance = PostCommentsComponent.PRESS_DRAG_PX;
+    if (dx * dx + dy * dy > tolerance * tolerance) {
+      this.cancelPress();
+    }
+  }
+
+  onPressEnd(): void {
+    this.cancelPress();
+  }
+
+  private cancelPress(): void {
+    if (this.pressTimer !== null) {
+      clearTimeout(this.pressTimer);
+      this.pressTimer = null;
+    }
+    this.pressOrigin = null;
+  }
+
+  /**
+   * Only the hold-to-delete gesture needs the suppression, and only where
+   * long-press menus exist: the desktop right-click stays native.
+   */
+  onCommentContextMenu(event: Event, comment: CommentView): void {
+    if (
+      this.isRemovable(comment) &&
+      window.matchMedia?.('(pointer: coarse)').matches
+    ) {
+      event.preventDefault();
+    }
+  }
+
+  /**
+   * Keyboard equivalent of the hold-to-delete: Enter or Space on the
+   * focused own comment opens the same confirmation. Keydowns raised on
+   * nested controls (the Reply button) bubble here and are ignored, so the
+   * comment body itself is the only activation target.
+   */
+  onCommentKeydown(event: KeyboardEvent, comment: CommentView): void {
+    if (event.target !== event.currentTarget) {
+      return;
+    }
+    const isActivation = event.key === 'Enter' || event.key === ' ';
+    if (isActivation && this.isRemovable(comment)) {
+      event.preventDefault();
+      void this.askRemove(comment);
+    }
   }
 
   /** Confirmation first: a deleted comment never comes back, and one with
@@ -236,14 +493,35 @@ export class PostCommentsComponent {
     }
   }
 
-  /** Brings the composer into view and focuses it (used by the Comments action). */
-  focusInput(): void {
-    const el = this.commentInput()?.nativeElement;
+  /**
+   * Focuses the composer through Ionic's API: `setFocus` reaches the native
+   * input inside the shadow DOM, so the caret is visible immediately.
+   * Focusing the host element only lights the wrapper and leaves the cursor
+   * hidden until the first keystroke.
+   */
+  private focusComposer(): void {
+    const el = this.commentTextarea();
     if (!el) {
       return;
     }
-    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    el.focus();
+    if (typeof el.setFocus === 'function') {
+      el.setFocus();
+    } else {
+      // Un-upgraded element (tests): the native focus is all there is.
+      el.focus();
+    }
+  }
+
+  /** Brings the composer into view and focuses it (used by the Comments action). */
+  focusInput(): void {
+    const el = this.commentTextarea();
+    if (!el) {
+      return;
+    }
+    // `nearest`: the sticky composer is usually already on screen, and
+    // scrolling to its in-flow position would jump away from the thread.
+    el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    this.focusComposer();
   }
 
   /**
