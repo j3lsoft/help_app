@@ -39,7 +39,14 @@ bootstrapApplication(AppComponent, {
     { provide: ErrorHandler, useClass: GlobalErrorHandler },
     { provide: RouteReuseStrategy, useClass: IonicRouteStrategy },
     AUTH_PROVIDERS,
-    provideIonicAngular({ navAnimation: iosTransitionAnimation }),
+    provideIonicAngular({
+      navAnimation: iosTransitionAnimation,
+      // Capacitor's keyboard resize keeps inputs visible on native, and web
+      // browsers have no native keyboard: the scroll-assist helpers only add
+      // delayed scroll jumps (and hide the caret while they settle).
+      scrollAssist: false,
+      hideCaretOnScroll: false,
+    }),
     provideRouter(routes, withPreloading(PreloadAllModules)),
     provideHttpClient(
       withFetch(),
