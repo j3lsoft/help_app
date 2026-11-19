@@ -4,9 +4,11 @@
   --whiteColor: #ffffff;
   --blackColor: #000000;
   --grayColor: #949494;
+  --darkGrayColor: #6b6b6b;
   --lightGrayColor: #b7b7b7;
   --secondaryColor: #041331;
   --redColor: #ff0000;
+  --dangerColor: #c81e3f;
   --blueColor: #3a7bd5;
   --extraLightGrayColor: #e6e6e6;
   --greenColor: #35cb00;
@@ -21,6 +23,12 @@
 }
 .ion-color-grayColor {
   --ion-color-base: var(--grayColor);
+}
+.ion-color-darkGrayColor {
+  --ion-color-base: var(--darkGrayColor);
+}
+.ion-color-dangerColor {
+  --ion-color-base: var(--dangerColor);
 }
 .ion-color-primaryColor {
   --ion-color-base: var(--primaryColor);

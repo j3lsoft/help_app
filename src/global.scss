@@ -221,8 +221,8 @@ ion-toast.app-toast--success {
 }
 
 ion-toast.app-toast--error {
-  --app-toast-accent: var(--redColor);
-  --app-toast-accent-rgb: 255, 0, 0;
+  --app-toast-accent: var(--dangerColor);
+  --app-toast-accent-rgb: 200, 30, 63;
 }
 
 ion-toast.app-toast--warning {
