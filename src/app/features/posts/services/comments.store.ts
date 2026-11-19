@@ -16,6 +16,12 @@ export interface CommentPage {
   /** Whether the first page has been fetched at least once. */
   loaded: boolean;
   loading: boolean;
+  /**
+   * Whether the first-page fetch failed. The background preloader (the
+   * teaser of the comments UI) reads it to stop retrying in a loop; the
+   * "View N replies" affordance still retries manually.
+   */
+  failed: boolean;
 }
 
 /** Session state of one Post's comments. */
@@ -41,6 +47,7 @@ const EMPTY_PAGE: CommentPage = {
   cursor: null,
   loaded: false,
   loading: false,
+  failed: false,
 };
 
 /**
@@ -68,11 +75,31 @@ export class CommentsStore {
     new Map()
   );
 
+  /** Composer draft per Post, kept for the whole session. */
+  private readonly _drafts = signal<ReadonlyMap<string, string>>(new Map());
+
   /** Cached threads by Post id; a thread stays for the whole session. */
   readonly threads = this._threads.asReadonly();
 
   thread(postId: string): CommentThreadState | undefined {
     return this._threads().get(postId);
+  }
+
+  /** The Viewer's saved draft for a Post; empty when they never typed one. */
+  draft(postId: string): string {
+    return this._drafts().get(postId) ?? '';
+  }
+
+  setDraft(postId: string, value: string): void {
+    this._drafts.update((drafts) => {
+      const next = new Map(drafts);
+      if (value) {
+        next.set(postId, value);
+      } else {
+        next.delete(postId);
+      }
+      return next;
+    });
   }
 
   /** Loaded replies of one comment; empty until the level is fetched. */
@@ -111,6 +138,7 @@ export class CommentsStore {
             cursor: page.nextCursor,
             loaded: true,
             loading: false,
+            failed: false,
           },
         })),
       error: (error: unknown) => {
@@ -157,11 +185,12 @@ export class CommentsStore {
   /**
    * Fetches the first page of one comment's direct replies (oldest first).
    * Tombstones included: they are placeholders inside the conversation.
+   * Bootstraps the thread state on demand: a cold thread view of a Post the
+   * session never opened has no roots page, yet its replies must load.
    */
   loadReplies(postId: string, parent: CommentView): void {
-    const state = this.thread(postId);
-    const page = state?.replies[parent.id];
-    if (!state || page?.loading || page?.loaded) {
+    const page = this.thread(postId)?.replies[parent.id];
+    if (page?.loading || page?.loaded) {
       return;
     }
     this.patchThread(postId, (current) => ({
@@ -180,6 +209,7 @@ export class CommentsStore {
             cursor: response.nextCursor,
             loaded: true,
             loading: false,
+            failed: false,
           }),
         })),
       error: (error: unknown) => this.failPageLoad(postId, error, parent.id),
@@ -207,6 +237,7 @@ export class CommentsStore {
             items: [...page.items, ...response.items.map(toCommentView)],
             cursor: response.nextCursor,
             loading: false,
+            failed: false,
           }),
         })),
       error: (error: unknown) => this.failPageLoad(postId, error, parent.id),
@@ -285,6 +316,7 @@ export class CommentsStore {
   /** Clears the whole cache (e.g. on logout). */
   reset(): void {
     this._threads.set(new Map());
+    this._drafts.set(new Map());
   }
 
   // --- internals -----------------------------------------------------------
@@ -427,6 +459,7 @@ export class CommentsStore {
               [parentId]: {
                 ...(state.replies[parentId] ?? EMPTY_PAGE),
                 loading: false,
+                failed: true,
               },
             },
           }
