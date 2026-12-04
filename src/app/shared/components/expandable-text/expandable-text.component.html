@@ -1,7 +1,13 @@
 <span class="expandable-text">
   <span #content class="expandable-text__content" tabindex="-1">
     @for (segment of segments(); track $index) {
-      @if (segment.hashtag) {
+      @if (segment.mention) {
+        <button
+          type="button"
+          class="expandable-text__mention"
+          (click)="$event.stopPropagation(); onMentionTap(segment.mention!.username)"
+        >{{ segment.text }}</button>
+      } @else if (segment.hashtag) {
         <button
           type="button"
           class="expandable-text__hashtag"

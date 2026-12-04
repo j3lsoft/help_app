@@ -30,9 +30,13 @@ _Avoid_: writer, poster
 A token starting with `#` inside the Content, extracted by the backend at write time (lowercased, at most 10 per Post) and read back as the Post's `hashtags`. Rendered inline as a tappable token that opens the hashtag page; the composer autocompletes tags while typing. It is not its own entity beyond that listing.
 _Avoid_: tag, label
 
+**Mention**:
+A reference inside Content from an `@`-prefixed Username to an existing active user, resolved when the content is written. The text stays exactly as authored even if that user renames; a malformed handle, an unknown username, an email local part or a removed account stays plain text.
+_Avoid_: handle, at-tag, loose "mención"
+
 **Feed**:
-Chronological list of Posts shown on Home, read from `GET /api/v1/feed` (viewer plus followed users, published only, cursor-paginated). Like engagement totals come embedded in every read (`likeCount`, `hasLiked`), so like counters are real server numbers; the save state comes embedded too as the Viewer's private flag (`hasSaved`) — saves carry no counter (see Save); and the visible comment total travels embedded as `commentCount` (see Comment). Session mutations (delete, edit, like, save, create) are propagated across lists through `FeedService`'s mutation log, so a change in one list shows in the others immediately (see `docs/adr/0004` and `docs/adr/0005`).
-_Avoid_: timeline, wall
+Server-ranked list of Posts shown on Home, read from `GET /api/v1/feed`: published Posts from the Viewer and followed users, plus recent Posts from second-degree connections, ordered by UTC day with direct-network Posts before affinity candidates, cursor-paginated. Like totals, the Viewer's save flag and the visible comment total travel embedded (`likeCount`, `hasLiked`, `hasSaved`, `commentCount`); session mutations (delete, edit, like, save, create) propagate across lists through `FeedService`'s mutation log (see `docs/adr/0004` and `docs/adr/0005`).
+_Avoid_: timeline, wall, chronological feed, "Home Feed" (endpoint/route name only)
 
 ### Engagement
 
@@ -148,6 +152,10 @@ _Avoid_: gallery, photos tab
 **Username**:
 Unique user handle with implicit `@`. Stable identifier for routes (`/user-profile/:username`).
 _Avoid_: loose handle, user, nick
+
+**UsernameSuggestions**:
+The prefix-matched usernames offered while composing a Mention; autocomplete by prefix, not a search over profiles.
+_Avoid_: user search, user lookup
 
 **DisplayName**:
 Visible user name. Mutable, not unique.

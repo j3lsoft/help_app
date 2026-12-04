@@ -4,6 +4,7 @@
  */
 import {
   MediaReferenceResponseDto,
+  MentionResponseDto,
   PostAuthorResponseDto,
 } from './post.dto';
 
@@ -26,6 +27,7 @@ export interface SavedPostResponseDto {
   content: string | null;
   media: MediaReferenceResponseDto[];
   hashtags: string[];
+  mentions: MentionResponseDto[];
   status: 'published';
   createdAt: string;
   updatedAt: string;

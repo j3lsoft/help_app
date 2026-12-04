@@ -22,6 +22,18 @@ export interface PostAuthorResponseDto {
   avatarUrl: string | null;
 }
 
+/**
+ * One resolved reference inside Content. Offsets are Unicode code points,
+ * include the leading `@` and have an exclusive end. `username` is the
+ * current profile handle, resolved at read time rather than frozen in text.
+ */
+export interface MentionResponseDto {
+  userId: string;
+  username: string;
+  startOffset: number;
+  endOffset: number;
+}
+
 export interface PostResponseDto {
   id: string;
   authorId: string;
@@ -31,6 +43,8 @@ export interface PostResponseDto {
   media: MediaReferenceResponseDto[];
   /** Hashtags extracted from the content at write time (lowercased, max 10). */
   hashtags: string[];
+  /** Resolved references in the content; always present, empty when none. */
+  mentions: MentionResponseDto[];
   status: PostStatus;
   createdAt: string;
   updatedAt: string;

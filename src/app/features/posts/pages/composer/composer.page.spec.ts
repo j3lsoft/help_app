@@ -5,6 +5,7 @@ import { LoggerService } from '@core/services/logger.service';
 import { NotificationService } from '@core/services/notification.service';
 import { MediaUpload } from '@core/services/media/upload/services/media-upload.service';
 import { AuthService } from '@features/auth/services/auth.service';
+import { ProfileApiService } from '@features/profile/services/profile-api.service';
 import { FeedApiService } from '@features/home/services/feed-api.service';
 import { FeedService } from '@features/home/services/feed.service';
 import { LikesApiService } from '@features/posts/services/likes-api.service';
@@ -33,6 +34,7 @@ describe('ComposerPage', () => {
   let publishSpy: jasmine.SpyObj<PostPublishService>;
   let notificationSpy: jasmine.SpyObj<NotificationService>;
   let postsApiSpy: jasmine.SpyObj<PostsApiService>;
+  let profileApiSpy: jasmine.SpyObj<ProfileApiService>;
   let likesApiSpy: jasmine.SpyObj<LikesApiService>;
   let postCreationService: PostCreationService;
 
@@ -51,6 +53,7 @@ describe('ComposerPage', () => {
     ],
     author: { id: 'author-1', username: 'author', displayName: 'Author', avatarUrl: null },
     hashtags: [],
+    mentions: [],
     status: 'published',
     createdAt: '2026-08-25T00:00:00Z',
     updatedAt: '2026-08-25T00:00:00Z',
@@ -90,6 +93,10 @@ describe('ComposerPage', () => {
       'getHashtagSuggestions',
     ]);
     postsApiSpy.getHashtagSuggestions.and.returnValue(of({ items: [] }));
+    profileApiSpy = jasmine.createSpyObj('ProfileApiService', [
+      'suggestUsernames',
+    ]);
+    profileApiSpy.suggestUsernames.and.returnValue(of({ items: [] }));
     notificationSpy = jasmine.createSpyObj('NotificationService', [
       'showSuccess',
     ]);
@@ -134,6 +141,7 @@ describe('ComposerPage', () => {
           useValue: jasmine.createSpyObj('FeedApiService', ['getFeed']),
         },
         { provide: PostsApiService, useValue: postsApiSpy },
+        { provide: ProfileApiService, useValue: profileApiSpy },
         { provide: LikesApiService, useValue: likesApiSpy },
         { provide: SavesApiService, useValue: savesApiSpy },
       ],
@@ -447,4 +455,63 @@ describe('ComposerPage', () => {
     expect(component.hashtagCount()).toBe(11);
     expect(component.overHashtagLimit()).toBeTrue();
   }));
+
+  it('should offer usernames for the @prefix being typed', fakeAsync(() => {
+    const ana = { id: 'u2', username: 'ana', displayName: 'Ana', avatarUrl: null };
+    profileApiSpy.suggestUsernames.and.returnValue(of({ items: [ana] }));
+
+    component.form.setValue({ caption: 'hola @an' });
+    tick(300);
+
+    expect(profileApiSpy.suggestUsernames).toHaveBeenCalledWith('an');
+    expect(component.mentionSuggestions()).toEqual([ana]);
+    tick(300);
+  }));
+
+  it('should replace the typed @token with the chosen username', fakeAsync(() => {
+    const ana = { id: 'u2', username: 'ana', displayName: 'Ana', avatarUrl: null };
+    profileApiSpy.suggestUsernames.and.returnValue(of({ items: [ana] }));
+    component.form.setValue({ caption: 'hola @an' });
+    tick(300);
+
+    component.applyMentionSuggestion(ana);
+
+    expect(component.form.getRawValue().caption).toBe('hola @ana ');
+    expect(component.mentionSuggestions()).toEqual([]);
+    tick(300);
+  }));
+
+  it('should not query usernames for a one-letter @prefix or an email', fakeAsync(() => {
+    component.form.setValue({ caption: 'hola @a' });
+    tick(300);
+    component.form.setValue({ caption: 'hola@juan.com' });
+    tick(300);
+
+    expect(profileApiSpy.suggestUsernames).not.toHaveBeenCalled();
+    expect(component.mentionSuggestions()).toEqual([]);
+  }));
+
+  it('should complete an @prefix in the middle of Content', fakeAsync(() => {
+    const ana = { id: 'u2', username: 'ana', displayName: 'Ana', avatarUrl: null };
+    profileApiSpy.suggestUsernames.and.returnValue(of({ items: [ana] }));
+    component.form.setValue({ caption: 'hola @an mundo' });
+    component.onCaptionInput({
+      target: { value: 'hola @an mundo', selectionStart: 8 },
+    } as unknown as Event);
+    tick(300);
+
+    expect(profileApiSpy.suggestUsernames).toHaveBeenCalledWith('an');
+    component.applyMentionSuggestion(ana);
+
+    expect(component.form.getRawValue().caption).toBe('hola @ana mundo');
+    tick(300);
+  }));
+
+  it('should count Content length in code points, not UTF-16 units', () => {
+    component.form.setValue({ caption: '😀'.repeat(2200) });
+    expect(component.form.controls.caption.hasError('maxlength')).toBeFalse();
+
+    component.form.setValue({ caption: '😀'.repeat(2201) });
+    expect(component.form.controls.caption.hasError('maxlength')).toBeTrue();
+  });
 });

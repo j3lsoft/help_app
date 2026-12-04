@@ -4,6 +4,7 @@
  */
 import {
   MediaReferenceResponseDto,
+  MentionResponseDto,
   PostAuthorResponseDto,
 } from './post.dto';
 
@@ -27,6 +28,7 @@ export interface LikedPostResponseDto {
   content: string | null;
   media: MediaReferenceResponseDto[];
   hashtags: string[];
+  mentions: MentionResponseDto[];
   status: 'published';
   createdAt: string;
   updatedAt: string;

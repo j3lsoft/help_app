@@ -6,6 +6,7 @@ describe('comment-view.adapter', () => {
     id: 'comment-1',
     parentId: null,
     content: 'Nice one...',
+    mentions: [],
     author: {
       id: 'user-18',
       username: 'ishankhatri',
@@ -22,6 +23,7 @@ describe('comment-view.adapter', () => {
       id: 'comment-1',
       parentId: null,
       text: 'Nice one...',
+      mentions: [],
       isRemoved: false,
       authorId: 'user-18',
       authorName: 'Ishan Khatri',
@@ -49,6 +51,7 @@ describe('comment-view.adapter', () => {
     const view = toCommentView({
       ...COMMENT_DTO,
       content: null,
+      mentions: [],
       author: null,
       removedAt: '2026-11-15T12:00:00Z',
     });

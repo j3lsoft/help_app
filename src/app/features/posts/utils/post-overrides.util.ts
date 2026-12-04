@@ -1,3 +1,4 @@
+import { MentionView } from '@shared/models/mention.model';
 import { Post } from '../models/post-view.model';
 
 /**
@@ -33,6 +34,8 @@ export interface CreatedPostEntry {
 export interface PostOverrides {
   removedIds: ReadonlySet<string>;
   contentPatches: ReadonlyMap<string, string>;
+  /** Server-resolved spans of an edit, in UTF-16 indices. */
+  mentionPatches?: ReadonlyMap<string, readonly MentionView[]>;
   engagement: ReadonlyMap<string, PostEngagementOverride>;
 }
 
@@ -59,6 +62,11 @@ export function applyPostOverrides(
   const content = overrides.contentPatches.get(post.id);
   if (content !== undefined) {
     next = { ...next, aboutPost: content };
+  }
+
+  const mentions = overrides.mentionPatches?.get(post.id);
+  if (mentions) {
+    next = { ...next, mentions: [...mentions] };
   }
 
   const engagement = overrides.engagement.get(post.id);

@@ -1,5 +1,7 @@
+import { toMentionViews } from '@shared/utils/mention.utils';
 import {
   MediaReferenceResponseDto,
+  MentionResponseDto,
   PostAuthorResponseDto,
 } from '../models/post.dto';
 import { Post, PostAuthor } from '../models/post-view.model';
@@ -26,6 +28,8 @@ export interface PostSourceDto {
   hasSaved: boolean;
   /** Embedded at read time by newer reads; absent in older cached shapes. */
   commentCount?: number;
+  /** Server references; absent on session-created Posts and older read shapes. */
+  mentions?: MentionResponseDto[];
 }
 
 /** Author context and optional local fallbacks for one projection. */
@@ -114,6 +118,9 @@ export function toPostView(dto: PostSourceDto, options: PostViewOptions): Post {
       (options.fallbackName ?? 'You'),
     username: nameSource?.username ?? '',
     aboutPost: dto.content ?? '',
+    mentions: dto.mentions
+      ? toMentionViews(dto.content, dto.mentions)
+      : undefined,
     createdAt: dto.createdAt,
     likeCount: dto.likeCount,
     commentCount: dto.commentCount,

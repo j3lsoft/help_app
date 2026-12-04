@@ -11,6 +11,7 @@ import { AppError } from '@core/models/app-error.model';
 import { LoggerService } from '@core/services/logger.service';
 import { NotificationService } from '@core/services/notification.service';
 import { AuthService } from '@features/auth/services/auth.service';
+import { ProfileApiService } from '@features/profile/services/profile-api.service';
 import { EngagementStore } from '@features/posts/services/engagement.store';
 import { LikesApiService } from '../..//services/likes-api.service';
 import { SavesApiService } from '../../services/saves-api.service';
@@ -46,6 +47,7 @@ const POST_DTO: PostResponseDto = {
   ],
   author: { id: 'author-1', username: 'author', displayName: 'Author', avatarUrl: null },
   hashtags: [],
+  mentions: [],
   status: 'published',
   createdAt: '2026-08-25T00:00:00Z',
   updatedAt: '2026-08-25T00:00:00Z',
@@ -160,10 +162,22 @@ describe('PostDetailPage', () => {
         { provide: SavesApiService, useValue: savesApiSpy },
         { provide: CommentsApiService, useValue: commentsApiSpy },
         {
+          provide: ProfileApiService,
+          useValue: jasmine.createSpyObj('ProfileApiService', {
+            suggestUsernames: of({ items: [] }),
+          }),
+        },
+        {
           provide: FeedApiService,
           useValue: jasmine.createSpyObj('FeedApiService', ['getFeed']),
         },
         { provide: AuthService, useValue: authSpy },
+        {
+          provide: ProfileApiService,
+          useValue: jasmine.createSpyObj('ProfileApiService', {
+            suggestUsernames: of({ items: [] }),
+          }),
+        },
         { provide: ErrorFacade, useValue: errorFacadeSpy },
         {
           provide: LoggerService,
@@ -679,6 +693,12 @@ describe('PostDetailPage navigation', () => {
         },
         { provide: AuthService, useValue: authSpy },
         {
+          provide: ProfileApiService,
+          useValue: jasmine.createSpyObj('ProfileApiService', {
+            suggestUsernames: of({ items: [] }),
+          }),
+        },
+        {
           provide: ErrorFacade,
           useValue: jasmine.createSpyObj('ErrorFacade', [
             'handle',
@@ -787,6 +807,12 @@ describe('PostDetailPage as visitor', () => {
           useValue: jasmine.createSpyObj('FeedApiService', ['getFeed']),
         },
         { provide: AuthService, useValue: authSpy },
+        {
+          provide: ProfileApiService,
+          useValue: jasmine.createSpyObj('ProfileApiService', {
+            suggestUsernames: of({ items: [] }),
+          }),
+        },
         {
           provide: ErrorFacade,
           useValue: jasmine.createSpyObj('ErrorFacade', [

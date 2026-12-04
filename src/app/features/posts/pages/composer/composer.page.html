@@ -51,7 +51,7 @@
         <div class="composer-caption__input">
           <ion-textarea
             formControlName="caption"
-            [maxlength]="captionMaxLength"
+            (ionInput)="onCaptionInput($event)"
             placeholder="What's happening?"
             autocapitalize="sentences"
             auto-grow="true"
@@ -74,6 +74,11 @@
           }
         </div>
       }
+
+      <app-mention-picker
+        [suggestions]="mentionSuggestions()"
+        (userSelected)="applyMentionSuggestion($event)"
+      />
 
       @if (hashtagCount() >= hashtagLimit) {
         <ion-text

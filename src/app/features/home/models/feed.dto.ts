@@ -2,10 +2,12 @@
  * DTOs for the Home Feed read endpoint (`GET /api/v1/feed`).
  *
  * The feed item is a distinct shape from `PostResponseDto`: it embeds the
- * author, carries no `authorId` nor hashtags, but the Like engagement is
- * embedded at read time (`likeCount`/`hasLiked`), so the feed card renders
+ * author and carries no `authorId`, but exposes hashtags, resolved mentions
+ * and embedded engagement (`likeCount`/`hasLiked`), so the feed card renders
  * real counters.
  */
+
+import { MentionResponseDto } from '@features/posts/models/post.dto';
 
 export interface FeedAuthorResponseDto {
   id: string;
@@ -30,6 +32,13 @@ export interface FeedItemResponseDto {
   updatedAt: string;
   media: FeedMediaResponseDto[];
   author: FeedAuthorResponseDto;
+  /**
+   * Backend-normalized tags from Content, without `#`. Contract metadata:
+   * inline tokens are rendered from Content because this array has no offsets.
+   */
+  hashtags: string[];
+  /** Resolved references in Content; always present, empty when none. */
+  mentions: MentionResponseDto[];
   /** Total likes the post carries, embedded at read time. */
   likeCount: number;
   /** Total visible comments the post carries, embedded at read time. */

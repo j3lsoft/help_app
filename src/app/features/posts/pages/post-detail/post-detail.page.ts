@@ -53,10 +53,11 @@ import { sharePostLink } from '../../utils/share-post.util';
 import { AppError } from '@core/models/app-error.model';
 import { isAppError, toAppError } from '@core/utils/app-error.utils';
 import { BackHeaderComponent } from '@shared/components/back-header/back-header.component';
+import { toMentionViews } from '@shared/utils/mention.utils';
+import { ExpandableTextComponent } from '@shared/components/expandable-text/expandable-text.component';
 import { ImageLightboxComponent } from '@shared/components/image-lightbox/image-lightbox.component';
 import { PostMediaCarouselComponent } from '@shared/components/post-media-carousel/post-media-carousel.component';
 import { ShortNumberPipe } from '@shared/pipes/short-number.pipe';
-import { splitHashtagSegments } from '@shared/utils/hashtag.utils';
 import { EngagementStore } from '@features/posts/services/engagement.store';
 import { CommentsStore } from '../../services/comments.store';
 import { FeedService } from '@features/home/services/feed.service';
@@ -80,6 +81,7 @@ import { PostsApiService } from '../../services/posts-api.service';
     IonText,
     IonTextarea,
     BackHeaderComponent,
+    ExpandableTextComponent,
     ImageLightboxComponent,
     PostCommentsComponent,
     PostMediaCarouselComponent,
@@ -318,11 +320,6 @@ export class PostDetailPage {
 
   readonly hasContent = computed(() => !!this.post()?.content?.trim());
 
-  /** Content split into plain and hashtag segments for inline rendering. */
-  readonly contentSegments = computed(() =>
-    splitHashtagSegments(this.post()?.content ?? '')
-  );
-
   readonly isEdited = computed(() => {
     const post = this.post();
     return !!post && post.createdAt !== post.updatedAt;
@@ -330,6 +327,12 @@ export class PostDetailPage {
 
   goToHashtag(tag: string): void {
     void this.router.navigate(['/hashtag', tag]);
+  }
+
+  goToMention(username: string): void {
+    if (username) {
+      void this.router.navigate(['/user-profile', username]);
+    }
   }
 
   readonly authorAvatar = computed(() => this.view()?.userProfilePic ?? '');
@@ -474,7 +477,11 @@ export class PostDetailPage {
       const updated = await firstValueFrom(
         this.postsApi.editPost(post.id, { content, mediaIds })
       );
-      this.feed.updatePostContent(post.id, updated.content ?? '');
+      this.feed.updatePostContent(
+        post.id,
+        updated.content ?? '',
+        toMentionViews(updated.content, updated.mentions)
+      );
       this.editing.set(false);
       this.loadError.set(null);
       this.postResource.reload();

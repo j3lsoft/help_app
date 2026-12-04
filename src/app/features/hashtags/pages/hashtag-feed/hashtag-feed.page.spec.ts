@@ -18,6 +18,7 @@ const POST_DTO: PostResponseDto = {
   content: 'hello #travel',
   media: [],
   hashtags: ['travel'],
+  mentions: [],
   status: 'published',
   createdAt: '2026-10-20T10:00:00Z',
   updatedAt: '2026-10-20T10:00:00Z',

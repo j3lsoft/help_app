@@ -118,6 +118,13 @@ export class PostCardComponent {
     void this.router.navigate(['/hashtag', tag]);
   }
 
+  /** A Mention navigates by the read-time Username, like the author masthead. */
+  goToMention(username: string): void {
+    if (username) {
+      void this.router.navigate(['/user-profile', username]);
+    }
+  }
+
   toggleLike(): void {
     this.engagement.toggleLike(this.post());
   }

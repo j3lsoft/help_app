@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed, waitForAsync } from '@angular/core/testing';
+import { of } from 'rxjs';
 import {
   ActivatedRoute,
   convertToParamMap,
@@ -6,6 +7,7 @@ import {
 } from '@angular/router';
 import { NavController } from '@ionic/angular/standalone';
 import { AuthService } from '@features/auth/services/auth.service';
+import { ProfileApiService } from '@features/profile/services/profile-api.service';
 import { ErrorFacade } from '@core/errors/facades/error.facade';
 import { LoggerService } from '@core/services/logger.service';
 import { CommentsApiService } from '../../services/comments-api.service';
@@ -81,6 +83,12 @@ describe('CommentThreadPage', () => {
             'getReplies',
             'remove',
           ]),
+        },
+        {
+          provide: ProfileApiService,
+          useValue: jasmine.createSpyObj('ProfileApiService', {
+            suggestUsernames: of({ items: [] }),
+          }),
         },
         {
           provide: ErrorFacade,

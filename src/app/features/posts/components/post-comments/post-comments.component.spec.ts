@@ -9,6 +9,7 @@ import { Subject, of, throwError } from 'rxjs';
 import { Router } from '@angular/router';
 import { AlertController } from '@ionic/angular/standalone';
 import { AuthService } from '@features/auth/services/auth.service';
+import { ProfileApiService } from '@features/profile/services/profile-api.service';
 import { ErrorFacade } from '@core/errors/facades/error.facade';
 import { LoggerService } from '@core/services/logger.service';
 import { CommentResponseDto, PaginatedCommentsResponseDto } from '../../models/comment.dto';
@@ -57,6 +58,7 @@ function dto(
     id,
     parentId: null,
     content: `Comment ${id}`,
+    mentions: [],
     author: {
       id: 'user-18',
       username: 'ishankhatri',
@@ -111,6 +113,12 @@ describe('PostCommentsComponent', () => {
         { provide: AlertController, useValue: alertController },
         { provide: Router, useValue: router },
         {
+          provide: ProfileApiService,
+          useValue: jasmine.createSpyObj('ProfileApiService', {
+            suggestUsernames: of({ items: [] }),
+          }),
+        },
+        {
           provide: LoggerService,
           useValue: jasmine.createSpyObj('LoggerService', [
             'error',
@@ -151,6 +159,7 @@ describe('PostCommentsComponent', () => {
             id: 'c1',
             parentId: null,
             content: 'Nice one...',
+            mentions: [],
             author: {
               id: 'user-18',
               username: 'ishankhatri',
@@ -333,6 +342,7 @@ describe('PostCommentsComponent', () => {
             id: 'c-gone',
             parentId: null,
             content: null,
+            mentions: [],
             author: null,
             createdAt: '2026-11-15T10:00:00Z',
             removedAt: '2026-11-15T12:00:00Z',

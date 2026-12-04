@@ -101,6 +101,52 @@ describe('ExpandableTextComponent', () => {
     expect(tapped).toBe('niño');
   });
 
+  it('should render mentions as tappable tokens and emit the current username', () => {
+    let tapped = '';
+    fixture.componentInstance.mentionTap.subscribe((username) => (tapped = username));
+    fixture.componentRef.setInput('text', 'Hola 😀 @ana y @ana');
+    fixture.componentRef.setInput('mentions', [
+      { userId: 'u2', username: 'ana', startOffset: 8, endOffset: 12 },
+      { userId: 'u2', username: 'ana', startOffset: 15, endOffset: 19 },
+    ]);
+    fixture.detectChanges();
+
+    const tokens = (fixture.nativeElement as HTMLElement).querySelectorAll(
+      '.expandable-text__mention'
+    );
+    expect(tokens.length).toBe(2);
+    expect(tokens[0].textContent).toBe('@ana');
+
+    (tokens[1] as HTMLElement).click();
+    expect(tapped).toBe('ana');
+  });
+
+  it('should leave unresolved @text as plain text', () => {
+    fixture.componentRef.setInput('text', 'hola @unknown');
+    fixture.detectChanges();
+
+    expect(
+      (fixture.nativeElement as HTMLElement).querySelector('.expandable-text__mention')
+    ).toBeNull();
+  });
+
+  it('should keep a mention cut by the truncation as plain text', () => {
+    fixture.componentRef.setInput('text', `${LONG_TEXT} @ana`);
+    fixture.componentRef.setInput('mentions', [
+      {
+        userId: 'u2',
+        username: 'ana',
+        startOffset: LONG_TEXT.length + 1,
+        endOffset: LONG_TEXT.length + 5,
+      },
+    ]);
+    fixture.detectChanges();
+
+    expect(
+      (fixture.nativeElement as HTMLElement).querySelector('.expandable-text__mention')
+    ).toBeNull();
+  });
+
   it('should keep a hashtag cut by the truncation as plain text', () => {
     fixture.componentRef.setInput('text', `${LONG_TEXT} #travel`);
     fixture.detectChanges();

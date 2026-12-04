@@ -1,0 +1,12 @@
+@if (suggestions().length > 0) {
+  <div class="mention-picker" role="list" aria-label="Username suggestions">
+    @for (user of suggestions(); track user.id) {
+      <button
+        type="button"
+        class="mention-picker__chip"
+        role="listitem"
+        (click)="userSelected.emit(user)"
+      >@{{ user.username }}</button>
+    }
+  </div>
+}

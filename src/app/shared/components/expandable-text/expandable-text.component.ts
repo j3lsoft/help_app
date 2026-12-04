@@ -9,17 +9,19 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { MentionView } from '@shared/models/mention.model';
 import { FEED_TEXT_LIMIT, smartTruncate } from '@shared/utils/smart-truncate.utils';
 import {
-  HashtagSegment,
-  splitHashtagSegments,
-} from '@shared/utils/hashtag.utils';
+  ContentSegment,
+  splitContentSegments,
+} from '@shared/utils/mention.utils';
 
 /**
  * Inline text with a smart cut at ~280 chars. Shows "…Show more" to expand.
  * Expansion is one-way: once expanded the toggle disappears and there is no
  * collapse. Resets when the bound text changes (e.g. the post is edited).
- * Hashtag tokens render as tappable segments and emit `hashtagTap`.
+ * Hashtag and Mention tokens render as tappable segments and emit
+ * `hashtagTap` / `mentionTap`.
  */
 @Component({
   selector: 'app-expandable-text',
@@ -31,12 +33,22 @@ import {
 export class ExpandableTextComponent {
   readonly text = input.required<string>();
   readonly limit = input<number>(FEED_TEXT_LIMIT);
+  /** Comments render their whole body; only feed cards truncate. */
+  readonly truncate = input(true);
+  /** Server-resolved spans; UTF-16 indices into `text`. */
+  readonly mentions = input<readonly MentionView[]>([]);
 
   /** Tag (without `#`) of a tapped hashtag token. */
   readonly hashtagTap = output<string>();
+  /** Current username of the person a tapped Mention points to. */
+  readonly mentionTap = output<string>();
 
   readonly expanded = signal(false);
-  private readonly truncation = computed(() => smartTruncate(this.text(), this.limit()));
+  private readonly truncation = computed(() =>
+    this.truncate()
+      ? smartTruncate(this.text(), this.limit())
+      : { preview: this.text(), isTruncated: false }
+  );
   private readonly contentRef = viewChild.required<ElementRef<HTMLElement>>('content');
 
   readonly isTruncated = computed(() => this.truncation().isTruncated);
@@ -50,10 +62,10 @@ export class ExpandableTextComponent {
    * so the trailing token of a collapsed truncation stays plain text instead
    * of linking to a half tag.
    */
-  readonly segments = computed<HashtagSegment[]>(() => {
-    const segments = splitHashtagSegments(this.displayText());
+  readonly segments = computed<ContentSegment[]>(() => {
+    const segments = splitContentSegments(this.displayText(), this.mentions());
     const last = segments[segments.length - 1];
-    if (this.isCollapsedView() && last?.hashtag) {
+    if (this.isCollapsedView() && (last?.hashtag || last?.mention)) {
       segments[segments.length - 1] = { text: last.text };
     }
     return segments;
@@ -70,6 +82,10 @@ export class ExpandableTextComponent {
 
   onHashtagTap(hashtag: string): void {
     this.hashtagTap.emit(hashtag);
+  }
+
+  onMentionTap(username: string): void {
+    this.mentionTap.emit(username);
   }
 
   expand(): void {

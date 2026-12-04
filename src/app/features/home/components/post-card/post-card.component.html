@@ -53,8 +53,10 @@
   @if (post().aboutPost) {
     <app-expandable-text
       [text]="post().aboutPost"
+      [mentions]="post().mentions ?? []"
       class="post-card__body"
       (hashtagTap)="goToHashtag($event)"
+      (mentionTap)="goToMention($event)"
     />
   } @else if (post().postImages.length === 0) {
     <!-- A Post with neither text nor media still needs a reachable spot; a

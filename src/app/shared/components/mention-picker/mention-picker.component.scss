@@ -1,0 +1,24 @@
+.mention-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-top: 4px;
+
+  &__chip {
+    margin: 0;
+    padding: 4px 8px;
+    background: transparent;
+    border: 1px solid var(--primaryColor);
+    border-radius: 12px;
+    color: var(--primaryColor);
+    cursor: pointer;
+    font: inherit;
+    font-size: 12px;
+    -webkit-tap-highlight-color: transparent;
+
+    &:focus-visible {
+      outline: 2px solid var(--primaryColor);
+      outline-offset: 2px;
+    }
+  }
+}

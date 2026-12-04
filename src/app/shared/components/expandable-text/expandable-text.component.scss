@@ -24,8 +24,9 @@
     color: var(--grayColor);
   }
 
-  /* Inline hashtag token: body font, app blue, tappable to its tag page. */
-  &__hashtag {
+  /* Inline tokens: body font, app blue, tappable to their destination. */
+  &__hashtag,
+  &__mention {
     display: inline;
     margin: 0;
     padding: 0;

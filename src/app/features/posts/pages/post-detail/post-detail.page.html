@@ -201,17 +201,13 @@
         </section>
       } @else if (hasContent()) {
         <p class="detail__body">
-          @for (segment of contentSegments(); track $index) {
-            @if (segment.hashtag) {
-              <button
-                type="button"
-                class="detail__hashtag"
-                (click)="$event.stopPropagation(); goToHashtag(segment.hashtag!)"
-              >{{ segment.text }}</button>
-            } @else {
-              {{ segment.text }}
-            }
-          }
+          <app-expandable-text
+            [text]="view()?.aboutPost ?? ''"
+            [mentions]="view()?.mentions ?? []"
+            [truncate]="false"
+            (hashtagTap)="goToHashtag($event)"
+            (mentionTap)="goToMention($event)"
+          />
         </p>
       }
 

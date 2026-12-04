@@ -7,7 +7,12 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import {
+  AbstractControl,
+  FormBuilder,
+  ReactiveFormsModule,
+  ValidationErrors,
+} from '@angular/forms';
 import { Router } from '@angular/router';
 import {
   IonContent,
@@ -40,14 +45,23 @@ import { MediaUpload } from '@core/services/media/upload/services/media-upload.s
 import { clearServerFieldErrors } from '@core/utils/server-validation-errors.utils';
 import { handleInlineFormError } from '@core/utils/form-error-handler.utils';
 import { AuthService } from '@features/auth/services/auth.service';
+import { ProfileApiService } from '@features/profile/services/profile-api.service';
 import { FeedService } from '@features/home/services/feed.service';
 import { BackHeaderComponent } from '@shared/components/back-header/back-header.component';
+import { MentionPickerComponent } from '@shared/components/mention-picker/mention-picker.component';
+import { MentionSuggestion } from '@shared/models/mention.model';
 import {
   HASHTAG_LIMIT,
   completeHashtagQuery,
   countHashtags,
   currentHashtagQuery,
 } from '@shared/utils/hashtag.utils';
+import {
+  completeMentionQuery,
+  currentMentionQuery,
+  mentionSuggestions,
+  readMentionQuery,
+} from '@shared/utils/mention.utils';
 import { ErrorFacade } from 'src/app/core/errors/facades/error.facade';
 import { POST_ERROR_MAP } from '../../errors/post-error.config';
 import { PostsApiService } from '../../services/posts-api.service';
@@ -63,6 +77,22 @@ import { PhotoEditorComponent } from '../../components/photo-editor/photo-editor
 import { MediaGridComponent } from '../../components/media-grid/media-grid.component';
 export const CAPTION_MAX_LENGTH = 2200;
 
+/** Counts Content the way the backend does: Unicode code points, not UTF-16. */
+export function contentLengthValidator(
+  control: AbstractControl
+): ValidationErrors | null {
+  const value = control.value as string | null | undefined;
+  const actualLength = value ? [...value].length : 0;
+  return actualLength > CAPTION_MAX_LENGTH
+    ? {
+        maxlength: {
+          requiredLength: CAPTION_MAX_LENGTH,
+          actualLength,
+        },
+      }
+    : null;
+}
+
 @Component({
   selector: 'app-composer',
   templateUrl: './composer.page.html',
@@ -77,6 +107,7 @@ export const CAPTION_MAX_LENGTH = 2200;
     IonTextarea,
     MediaGridComponent,
     PhotoEditorComponent,
+    MentionPickerComponent,
     ReactiveFormsModule,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -91,13 +122,13 @@ export class ComposerPage implements ViewWillLeave {
   readonly postCreation = inject(PostCreationService);
   private readonly postPublish = inject(PostPublishService);
   private readonly postsApi = inject(PostsApiService);
+  private readonly profileApi = inject(ProfileApiService);
   private readonly errorFacade = inject(ErrorFacade);
   private readonly notification = inject(NotificationService);
   private readonly auth = inject(AuthService);
   private readonly feed = inject(FeedService);
   private readonly destroyRef = inject(DestroyRef);
 
-  readonly captionMaxLength = CAPTION_MAX_LENGTH;
   readonly currentUser = this.auth.currentUser;
   readonly viewerAvatar = computed(() => this.auth.currentUser()?.avatarUrl ?? '');
   readonly viewerInitial = computed(() => {
@@ -123,7 +154,7 @@ export class ComposerPage implements ViewWillLeave {
   );
 
   readonly form = this.fb.nonNullable.group({
-    caption: ['', [Validators.maxLength(CAPTION_MAX_LENGTH)]],
+    caption: ['', [contentLengthValidator]],
   });
 
   private readonly contentSignal = signal(this.form.getRawValue());
@@ -138,7 +169,12 @@ export class ComposerPage implements ViewWillLeave {
     () => this.hashtagCount() > HASHTAG_LIMIT
   );
 
+  /** Usernames matching the `@prefix` being typed at the caret. */
+  readonly mentionSuggestions = signal<readonly MentionSuggestion[]>([]);
+
   private readonly hashtagQueryChange = new Subject<string | null>();
+  private readonly mentionQueryChange = new Subject<string | null>();
+  private mentionCaret: number | null = null;
 
   readonly canPublish = computed(() => {
     if (this.isPublishing()) {
@@ -163,6 +199,8 @@ export class ComposerPage implements ViewWillLeave {
         const { caption } = this.form.getRawValue();
         this.contentSignal.set(this.form.getRawValue());
         this.hashtagQueryChange.next(currentHashtagQuery(caption));
+        this.mentionCaret = caption.length;
+        this.mentionQueryChange.next(currentMentionQuery(caption));
       });
 
     // Ambient completions: a failed lookup clears the row instead of toasting.
@@ -186,6 +224,12 @@ export class ComposerPage implements ViewWillLeave {
         takeUntilDestroyed(this.destroyRef)
       )
       .subscribe((items) => this.hashtagSuggestions.set(items));
+
+    // A failed username lookup clears the picker instead of interrupting the
+    // author; short prefixes are rejected before a request is sent.
+    mentionSuggestions(this.mentionQueryChange, this.profileApi)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((items) => this.mentionSuggestions.set(items));
   }
 
   /** Completes the trailing `#partial` with the picked tag. */
@@ -193,6 +237,27 @@ export class ComposerPage implements ViewWillLeave {
     const { caption } = this.form.getRawValue();
     this.form.setValue({ caption: completeHashtagQuery(caption, tag) });
     this.hashtagSuggestions.set([]);
+  }
+
+  /** Tracks the caret so a mention can be completed in the middle of Content. */
+  onCaptionInput(event: Event): void {
+    const target = event.target as HTMLIonTextareaElement;
+    const caption = target.value ?? '';
+    readMentionQuery(target, caption, (query, caret) => {
+      this.mentionCaret = caret;
+      this.mentionQueryChange.next(query);
+    });
+  }
+
+  /** Completes the `@partial` ending at the caret with the picked Username. */
+  applyMentionSuggestion(user: MentionSuggestion): void {
+    const { caption } = this.form.getRawValue();
+    this.form.setValue({
+      caption: completeMentionQuery(caption, user.username, this.mentionCaret ?? undefined),
+    });
+    this.mentionSuggestions.set([]);
+    this.mentionCaret = null;
+    this.mentionQueryChange.next(null);
   }
 
   goHome(): void {

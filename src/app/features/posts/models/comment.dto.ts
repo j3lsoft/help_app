@@ -4,7 +4,7 @@
  * and /api/v1/comments/{commentId}/replies in the swagger spec.
  */
 
-import { PostAuthorResponseDto } from './post.dto';
+import { MentionResponseDto, PostAuthorResponseDto } from './post.dto';
 
 /** The author block embedded in every comment response (same shape as posts). */
 export type CommentAuthorResponseDto = PostAuthorResponseDto;
@@ -22,6 +22,8 @@ export interface CommentResponseDto {
   parentId: string | null;
   /** `null` on tombstones. */
   content: string | null;
+  /** Resolved references in Content; empty on tombstones. */
+  mentions: MentionResponseDto[];
   /** `null` on tombstones. */
   author: CommentAuthorResponseDto | null;
   /** ISO 8601 string. */

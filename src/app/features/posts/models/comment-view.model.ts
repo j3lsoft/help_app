@@ -1,3 +1,5 @@
+import { MentionView } from '@shared/models/mention.model';
+
 /**
  * UI projection of a server Comment, rendered by the inline comments section
  * of the post detail. Nesting follows the lazy tree: roots come from the
@@ -10,6 +12,8 @@ export interface CommentView {
   parentId: string | null;
   /** The comment body. Empty for tombstones. */
   text: string;
+  /** Resolved mentions with UTF-16 offsets into `text`; empty on tombstones. */
+  mentions?: MentionView[];
   /**
    * Whether this comment was removed and survives as a tombstone: rendered
    * without author or body, never replyable.

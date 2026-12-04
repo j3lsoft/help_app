@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { EngagementStore } from '@features/posts/services/engagement.store';
 import { LikesApiService } from '@features/posts/services/likes-api.service';
 import { SavesApiService } from '@features/posts/services/saves-api.service';
@@ -14,6 +14,8 @@ function makeFeedItem(id: string, overrides: Partial<FeedItemResponseDto> = {}):
   return {
     id,
     content: `content ${id}`,
+    hashtags: [],
+    mentions: [],
     status: 'published',
     createdAt: '2026-10-20T10:00:00Z',
     updatedAt: '2026-10-20T10:00:00Z',
@@ -112,6 +114,53 @@ describe('FeedService', () => {
 
     expect(api.getFeed).toHaveBeenCalledWith({ limit: 20, cursor: 'cursor-2' });
     expect(service.posts().map((p) => p.id)).toEqual(['p1', 'p2']);
+    expect(service.hasMore()).toBeFalse();
+  });
+
+  it('should project Mention offsets from code points into UTF-16 spans', () => {
+    api.getFeed.and.returnValue(
+      of(
+        makePage([
+          makeFeedItem('p1', {
+            content: 'Hola 😀 @ana y @ana',
+            mentions: [
+              { userId: 'u2', username: 'ana', startOffset: 7, endOffset: 11 },
+              { userId: 'u2', username: 'ana', startOffset: 14, endOffset: 18 },
+            ],
+          }),
+        ])
+      )
+    );
+
+    service.refresh().subscribe();
+
+    expect(service.posts()[0].mentions).toEqual([
+      { userId: 'u2', username: 'ana', startOffset: 8, endOffset: 12 },
+      { userId: 'u2', username: 'ana', startOffset: 15, endOffset: 19 },
+    ]);
+  });
+
+  it('should restart the first page once when a stale cursor is rejected with 422', () => {
+    api.getFeed.and.returnValues(
+      of(makePage([makeFeedItem('p1')], 'stale-cursor')),
+      throwError(() => ({
+        status: 422,
+        code: 'INVALID_CURSOR',
+        message: 'The provided cursor is not valid',
+        handled: false,
+      })),
+      of(makePage([makeFeedItem('fresh')]))
+    );
+
+    service.refresh().subscribe();
+    service.loadMore().subscribe();
+
+    expect(api.getFeed.calls.allArgs()).toEqual([
+      [{ limit: 20 }],
+      [{ limit: 20, cursor: 'stale-cursor' }],
+      [{ limit: 20 }],
+    ]);
+    expect(service.posts().map((post) => post.id)).toEqual(['fresh']);
     expect(service.hasMore()).toBeFalse();
   });
 

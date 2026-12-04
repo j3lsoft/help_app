@@ -1,5 +1,15 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { EMPTY, Observable, finalize, map, tap } from 'rxjs';
+import {
+  EMPTY,
+  Observable,
+  catchError,
+  finalize,
+  map,
+  tap,
+  throwError,
+} from 'rxjs';
+import { toAppError } from '@core/utils/app-error.utils';
+import { MentionView } from '@shared/models/mention.model';
 import { Post } from '@features/posts/models/post-view.model';
 import {
   CreatedPostEntry,
@@ -41,6 +51,8 @@ export class FeedService {
   private readonly _nextCursor = signal<string | null>(null);
   private readonly _loadingMore = signal(false);
   private readonly _refreshing = signal(false);
+  /** A stale cursor gets exactly one transparent retry per feed generation. */
+  private invalidCursorRetried = false;
 
   private readonly _removed = signal<ReadonlyMap<string, RemovedPostEntry>>(
     new Map()
@@ -48,6 +60,9 @@ export class FeedService {
   private readonly _contentPatches = signal<ReadonlyMap<string, string>>(
     new Map()
   );
+  private readonly _mentionPatches = signal<
+    ReadonlyMap<string, readonly MentionView[]>
+  >(new Map());
   private readonly _createdPosts = signal<readonly CreatedPostEntry[]>([]);
 
   /** A page fetch is in flight: the infinite scroll spinner is showing. */
@@ -64,6 +79,7 @@ export class FeedService {
   readonly overrides = computed<PostOverrides>(() => ({
     removedIds: new Set(this._removed().keys()),
     contentPatches: this._contentPatches(),
+    mentionPatches: this._mentionPatches(),
     engagement: this.engagement.engagement(),
   }));
 
@@ -108,6 +124,7 @@ export class FeedService {
           page.items.map((item) => toPostView(item, { author: null, fallbackName: '' }))
         );
         this._nextCursor.set(page.nextCursor);
+        this.invalidCursorRetried = false;
       }),
       map(() => void 0),
       finalize(() => this._refreshing.set(false))
@@ -133,6 +150,18 @@ export class FeedService {
         this._nextCursor.set(page.nextCursor);
       }),
       map(() => void 0),
+      catchError((error: unknown) => {
+        const appError = toAppError(error);
+        if (
+          appError.status === 422 &&
+          appError.code === 'INVALID_CURSOR' &&
+          !this.invalidCursorRetried
+        ) {
+          this.invalidCursorRetried = true;
+          return this.refresh();
+        }
+        return throwError(() => appError);
+      }),
       finalize(() => this._loadingMore.set(false))
     );
   }
@@ -148,9 +177,16 @@ export class FeedService {
     this._serverPosts.update((posts) => [post, ...posts]);
   }
 
-  updatePostContent(postId: string, content: string): void {
+  updatePostContent(
+    postId: string,
+    content: string,
+    mentions: readonly MentionView[] = []
+  ): void {
     this._contentPatches.update((patches) =>
       new Map(patches).set(postId, content)
+    );
+    this._mentionPatches.update((patches) =>
+      new Map(patches).set(postId, mentions)
     );
   }
 
@@ -196,8 +232,10 @@ export class FeedService {
   reset(): void {
     this._serverPosts.set([]);
     this._nextCursor.set(null);
+    this.invalidCursorRetried = false;
     this._removed.set(new Map());
     this._contentPatches.set(new Map());
+    this._mentionPatches.set(new Map());
     this.engagement.reset();
     this._createdPosts.set([]);
   }

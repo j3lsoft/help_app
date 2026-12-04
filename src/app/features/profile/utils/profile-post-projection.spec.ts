@@ -20,6 +20,7 @@ function dto(id: string, content = 'server'): PostResponseDto {
     media: [],
     author: { id: 'author-1', username: 'author', displayName: 'Author', avatarUrl: null },
     hashtags: [],
+    mentions: [],
     status: 'published',
     createdAt: '2026-09-01T00:00:00Z',
     updatedAt: '2026-09-01T00:00:00Z',

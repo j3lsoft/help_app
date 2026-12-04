@@ -19,6 +19,7 @@ describe('CommentsApiService', () => {
     id: 'comment-1',
     parentId: null,
     content: 'Nice one...',
+    mentions: [],
     author: {
       id: 'user-18',
       username: 'ishankhatri',

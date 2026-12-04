@@ -87,6 +87,10 @@
         [autoGrow]="true"
         aria-label="Add a comment"
       ></ion-textarea>
+      <app-mention-picker
+        [suggestions]="mentionSuggestions()"
+        (userSelected)="applyMentionSuggestion($event)"
+      />
     </div>
     <button
       type="button"
@@ -151,7 +155,12 @@
             <span class="blackColor14SemiBold comments__author">
               {{ comment.authorName }}
             </span>
-            {{ comment.text }}
+            <app-expandable-text
+              [text]="comment.text"
+              [mentions]="comment.mentions ?? []"
+              [truncate]="false"
+              (mentionTap)="goToMention($event)"
+            />
           </ion-text>
           <div class="comments__meta">
             <ion-text class="comments__time">

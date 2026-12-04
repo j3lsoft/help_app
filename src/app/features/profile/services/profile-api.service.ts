@@ -1,4 +1,4 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { LoggerService } from '@core/services/logger.service';
 import { environment } from '@env/environment';
@@ -6,6 +6,13 @@ import { MeResponseDto } from '@features/auth/models/auth.dto';
 import { Observable, throwError } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { UpdateProfileDto } from '../models/update-profile.dto';
+import {
+  UsernameSuggestionDto,
+  UsernameSuggestionsResponseDto,
+} from '../models/username-suggestions.dto';
+
+/** Minimum prefix accepted by the suggest endpoint, in code points. */
+const MIN_SUGGEST_PREFIX = 2;
 
 interface UserProfileResponseDto {
   id: string;
@@ -103,6 +110,28 @@ export class ProfileApiService {
           return throwError(() => error);
         })
       );
+  }
+
+  /**
+   * Prefix autocomplete for Mention composition. Prefixes shorter than two
+   * code points are rejected before a request, matching the server rule.
+   */
+  suggestUsernames(prefix: string): Observable<UsernameSuggestionsResponseDto> {
+    const query = prefix.trim();
+    if ([...query].length < MIN_SUGGEST_PREFIX) {
+      return throwError(() => ({
+        status: 422,
+        code: 'INVALID_SUGGEST_PREFIX',
+        message: 'A username prefix needs at least two characters',
+        handled: false,
+      }));
+    }
+
+    const params = new HttpParams().set('q', query);
+    return this.http.get<UsernameSuggestionsResponseDto>(
+      `${this.baseUrl}/api/v1/users/suggest`,
+      { params }
+    );
   }
 
   getPublicProfile(username: string): Observable<PublicProfileResponseDto> {

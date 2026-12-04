@@ -10,8 +10,10 @@ import {
   signal,
   untracked,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NgTemplateOutlet } from '@angular/common';
 import { Router } from '@angular/router';
+import { Subject } from 'rxjs';
 import {
   AlertController,
   IonIcon,
@@ -28,7 +30,16 @@ import {
   trashOutline,
 } from 'ionicons/icons';
 import { AuthService } from '@features/auth/services/auth.service';
+import { ProfileApiService } from '@features/profile/services/profile-api.service';
 import { TimeAgoPipe } from '@shared/pipes/time-ago.pipe';
+import { ExpandableTextComponent } from '@shared/components/expandable-text/expandable-text.component';
+import { MentionPickerComponent } from '@shared/components/mention-picker/mention-picker.component';
+import { MentionSuggestion } from '@shared/models/mention.model';
+import {
+  completeMentionQuery,
+  mentionSuggestions,
+  readMentionQuery,
+} from '@shared/utils/mention.utils';
 import { toAppError } from '@core/utils/app-error.utils';
 import { ErrorFacade } from '@core/errors/facades/error.facade';
 import { COMMENTS_ERROR_MAP } from '../../errors/comments-error.config';
@@ -62,6 +73,8 @@ const REPLY_INDENT_LEVELS = 1;
     IonTextarea,
     TimeAgoPipe,
     NgTemplateOutlet,
+    ExpandableTextComponent,
+    MentionPickerComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -71,7 +84,9 @@ export class PostCommentsComponent {
   private readonly errorFacade = inject(ErrorFacade);
   private readonly alertController = inject(AlertController);
   private readonly router = inject(Router);
+  private readonly profileApi = inject(ProfileApiService);
   private readonly elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly destroyRef = inject(DestroyRef);
 
   readonly postId = input.required<string>();
 
@@ -91,6 +106,10 @@ export class PostCommentsComponent {
   );
   /** Business failure of the last submission, projected onto the composer. */
   readonly composerError = signal<string | null>(null);
+  /** Usernames matching the `@prefix` being typed in the draft. */
+  readonly mentionSuggestions = signal<readonly MentionSuggestion[]>([]);
+  private readonly mentionQueryChange = new Subject<string | null>();
+  private mentionCaret: number | null = null;
   /** Announced through the live region: posting outcome for assistive tech. */
   readonly status = signal('');
 
@@ -158,16 +177,49 @@ export class PostCommentsComponent {
     effect(() => {
       this.prewarmReplies();
     });
+    // A failed lookup clears the picker; short prefixes never hit the API.
+    mentionSuggestions(this.mentionQueryChange, this.profileApi)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((items) => this.mentionSuggestions.set(items));
     // A pending hold must not fire its dialog after the view is gone.
-    inject(DestroyRef).onDestroy(() => this.cancelPress());
+    this.destroyRef.onDestroy(() => this.cancelPress());
   }
 
   onDraftInput(event: Event): void {
-    const value = (event.target as { value?: string }).value ?? '';
+    const target = event.target as HTMLIonTextareaElement;
+    const value = target.value ?? '';
     // Skip no-op writes: feeding the same value back can reset the caret
     // position while typing.
     if (value !== this.draft()) {
       this.store.setDraft(this.postId(), value);
+    }
+    readMentionQuery(target, value, (query, caret) => {
+      this.mentionCaret = caret;
+      this.mentionQueryChange.next(query);
+    });
+  }
+
+  /** Completes the `@partial` ending at the caret with the chosen Username. */
+  applyMentionSuggestion(user: MentionSuggestion): void {
+    const next = completeMentionQuery(
+      this.draft(),
+      user.username,
+      this.mentionCaret ?? undefined
+    );
+    this.store.setDraft(this.postId(), next);
+    const textarea = this.commentTextarea();
+    if (textarea) {
+      textarea.value = next;
+    }
+    this.mentionSuggestions.set([]);
+    this.mentionCaret = null;
+    this.mentionQueryChange.next(null);
+  }
+
+  /** A tapped Mention lands on the person by their current Username. */
+  goToMention(username: string): void {
+    if (username) {
+      void this.router.navigate(['/user-profile', username]);
     }
   }
 
@@ -194,6 +246,8 @@ export class PostCommentsComponent {
         parent ?? undefined
       );
       this.store.setDraft(this.postId(), '');
+      this.mentionSuggestions.set([]);
+      this.mentionQueryChange.next(null);
       // The composer rests on the thread root when one heads the view:
       // resetting to `null` would demote the next post to a root comment
       // the thread view never renders.

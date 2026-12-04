@@ -1,3 +1,5 @@
+import { MentionView } from '@shared/models/mention.model';
+
 /**
  * UI projection of a server Post, rendered by the post card, the profile
  * lists and the post detail. Engagement field names match the backend
@@ -10,6 +12,11 @@ export interface Post {
   /** Author handle without the leading `@`. */
   username: string;
   aboutPost: string;
+  /**
+   * Resolved mentions with UTF-16 offsets into `aboutPost`. Absent on
+   * session-created Posts, which have no server references yet.
+   */
+  mentions?: MentionView[];
   /**
    * Engagement state, embedded at read time by the server. `likeCount` and
    * `commentCount` are the counters with a contract; saves are private, so
