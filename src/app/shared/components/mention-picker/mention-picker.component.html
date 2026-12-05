@@ -3,10 +3,19 @@
     @for (user of suggestions(); track user.id) {
       <button
         type="button"
-        class="mention-picker__chip"
+        class="mention-picker__row"
         role="listitem"
         (click)="userSelected.emit(user)"
-      >@{{ user.username }}</button>
+      >
+        <app-social-user-avatar
+          [avatarUrl]="user.avatarUrl"
+          [displayName]="user.displayName"
+        />
+        <span class="mention-picker__identity">
+          <span class="mention-picker__name">{{ user.displayName }}</span>
+          <span class="mention-picker__handle">&#64;{{ user.username }}</span>
+        </span>
+      </button>
     }
   </div>
 }

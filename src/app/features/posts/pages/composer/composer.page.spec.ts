@@ -518,6 +518,21 @@ describe('ComposerPage', () => {
     expect(tokens[0].textContent).toBe('@ana');
   });
 
+  it('should render typed mentions and hashtags as blue link-coloured tokens', () => {
+    component.form.setValue({ caption: '@yaniel #coff' });
+    fixture.detectChanges();
+
+    const tokens = (fixture.nativeElement as HTMLElement).querySelectorAll(
+      '.composer-caption__mirror .mention-highlight__token'
+    );
+    expect(tokens.length).toBe(2);
+    expect(tokens[0].textContent).toBe('@yaniel');
+    expect(tokens[0].classList).toContain('mention-highlight__token--mention');
+    expect(tokens[1].textContent).toBe('#coff');
+    expect(tokens[1].classList).toContain('mention-highlight__token--hashtag');
+    expect(getComputedStyle(tokens[0]).backgroundColor).toBe('rgba(0, 0, 0, 0)');
+  });
+
   it('should keep focus in the caption after choosing a mention', fakeAsync(() => {
     const ana = { id: 'u2', username: 'ana', displayName: 'Ana', avatarUrl: null };
     profileApiSpy.suggestUsernames.and.returnValue(of({ items: [ana] }));

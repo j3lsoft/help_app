@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import {
-  DraftMentionSegment,
-  draftMentionSegments,
+  DraftTokenSegment,
+  draftHighlightSegments,
 } from '@shared/utils/mention.utils';
 
 /**
@@ -17,7 +17,7 @@ import {
 })
 export class MentionHighlightComponent {
   readonly text = input('');
-  readonly segments = computed<DraftMentionSegment[]>(() =>
-    draftMentionSegments(this.text())
+  readonly segments = computed<DraftTokenSegment[]>(() =>
+    draftHighlightSegments(this.text())
   );
 }

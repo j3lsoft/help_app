@@ -187,26 +187,30 @@ export function restoreMentionFocus(
   }, 0);
 }
 
-/** One piece of a draft: plain text or a mention token being composed. */
-export interface DraftMentionSegment {
+/** One piece of a draft: plain text or a token being composed. */
+export interface DraftTokenSegment {
   text: string;
-  mention?: string;
+  token?: 'mention' | 'hashtag';
+}
+
+interface DraftTokenSpan {
+  start: number;
+  end: number;
+  token: 'mention' | 'hashtag';
 }
 
 /**
- * Locates syntactically valid `@username` tokens in a draft for visual
- * feedback only. It never rewrites Content and never decides whether the
- * account exists: resolution still belongs to the backend.
+ * Locates syntactically valid `@username` and `#tag` tokens in a draft for
+ * visual feedback only. It never rewrites Content and never decides whether
+ * the account exists: resolution still belongs to the backend.
  */
-export function draftMentionSegments(text: string): DraftMentionSegment[] {
-  const segments: DraftMentionSegment[] = [];
-  const pattern = /(^|[^\p{L}\p{N}._@])@([\p{L}\p{N}._]{2,30})/gu;
-  let cursor = 0;
+export function draftHighlightSegments(text: string): DraftTokenSegment[] {
+  const spans: DraftTokenSpan[] = [];
+  const mentionPattern = /(^|[^\p{L}\p{N}._@])@([\p{L}\p{N}._]{2,30})/gu;
   let match: RegExpExecArray | null;
 
-  while ((match = pattern.exec(text)) !== null) {
-    const raw = match[2] ?? '';
-    const username = raw.replace(/\.+$/u, '');
+  while ((match = mentionPattern.exec(text)) !== null) {
+    const username = (match[2] ?? '').replace(/\.+$/u, '');
     if (
       username.length < 2 ||
       username.startsWith('.') ||
@@ -215,17 +219,32 @@ export function draftMentionSegments(text: string): DraftMentionSegment[] {
       continue;
     }
     const start = (match.index ?? 0) + (match[1] ?? '').length;
-    const end = start + 1 + username.length;
-    if (start < cursor) {
-      continue;
-    }
-    if (start > cursor) {
-      segments.push({ text: text.slice(cursor, start) });
-    }
-    segments.push({ text: text.slice(start, end), mention: username });
-    cursor = end;
+    spans.push({ start, end: start + 1 + username.length, token: 'mention' });
   }
 
+  const hashtagPattern = /#[\p{L}\p{N}_]+/gu;
+  while ((match = hashtagPattern.exec(text)) !== null) {
+    spans.push({
+      start: match.index,
+      end: match.index + match[0].length,
+      token: 'hashtag',
+    });
+  }
+
+  spans.sort((left, right) => left.start - right.start);
+
+  const segments: DraftTokenSegment[] = [];
+  let cursor = 0;
+  for (const span of spans) {
+    if (span.start < cursor) {
+      continue;
+    }
+    if (span.start > cursor) {
+      segments.push({ text: text.slice(cursor, span.start) });
+    }
+    segments.push({ text: text.slice(span.start, span.end), token: span.token });
+    cursor = span.end;
+  }
   if (cursor < text.length) {
     segments.push({ text: text.slice(cursor) });
   }

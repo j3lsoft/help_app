@@ -1,24 +1,43 @@
+:host {
+  display: block;
+}
+
 .mention-picker {
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  padding-top: 4px;
+  flex-direction: column;
 
-  &__chip {
-    margin: 0;
-    padding: 4px 8px;
+  &__row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding: 8px 16px;
     background: transparent;
-    border: 1px solid var(--primaryColor);
-    border-radius: 12px;
-    color: var(--primaryColor);
+    border: none;
     cursor: pointer;
-    font: inherit;
-    font-size: 12px;
+    text-align: left;
+    color: var(--ion-text-color, var(--blackColor));
     -webkit-tap-highlight-color: transparent;
 
     &:focus-visible {
       outline: 2px solid var(--primaryColor);
-      outline-offset: 2px;
+      outline-offset: -2px;
     }
+  }
+
+  &__identity {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  &__name {
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  &__handle {
+    font-size: 13px;
+    color: var(--grayColor);
   }
 }

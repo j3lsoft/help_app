@@ -12,10 +12,10 @@
   color: inherit;
   pointer-events: none;
 
+  // Same treatment as a rendered link in the app: blue text, no chip or
+  // background, so the token reads as a mention/hashtag while it is typed.
   &__token {
-    background: rgba(18, 195, 236, 0.18);
-    box-shadow: 0 0 0 1px rgba(18, 195, 236, 0.35);
-    border-radius: 3px;
+    background: transparent;
     color: var(--primaryColor);
   }
 }

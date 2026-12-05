@@ -1,7 +1,11 @@
 <span class="mention-highlight" aria-hidden="true">
   @for (segment of segments(); track $index) {
-    @if (segment.mention) {
-      <mark class="mention-highlight__token">{{ segment.text }}</mark>
+    @if (segment.token) {
+      <span
+        class="mention-highlight__token"
+        [class.mention-highlight__token--mention]="segment.token === 'mention'"
+        [class.mention-highlight__token--hashtag]="segment.token === 'hashtag'"
+      >{{ segment.text }}</span>
     } @else {
       <span>{{ segment.text }}</span>
     }
