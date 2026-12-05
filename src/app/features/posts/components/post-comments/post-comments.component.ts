@@ -37,9 +37,10 @@ import { MentionPickerComponent } from '@shared/components/mention-picker/mentio
 import { MentionHighlightComponent } from '@shared/components/mention-highlight/mention-highlight.component';
 import { MentionSuggestion } from '@shared/models/mention.model';
 import {
-  completeMentionQuery,
+  completeMention,
   mentionSuggestions,
   readMentionQuery,
+  restoreMentionFocus,
 } from '@shared/utils/mention.utils';
 import { toAppError } from '@core/utils/app-error.utils';
 import { ErrorFacade } from '@core/errors/facades/error.facade';
@@ -203,19 +204,20 @@ export class PostCommentsComponent {
 
   /** Completes the `@partial` ending at the caret with the chosen Username. */
   applyMentionSuggestion(user: MentionSuggestion): void {
-    const next = completeMentionQuery(
+    const completion = completeMention(
       this.draft(),
       user.username,
       this.mentionCaret ?? undefined
     );
-    this.store.setDraft(this.postId(), next);
+    this.store.setDraft(this.postId(), completion.text);
     const textarea = this.commentTextarea();
     if (textarea) {
-      textarea.value = next;
+      textarea.value = completion.text;
     }
     this.mentionSuggestions.set([]);
-    this.mentionCaret = null;
+    this.mentionCaret = completion.caret;
     this.mentionQueryChange.next(null);
+    restoreMentionFocus(textarea, completion.caret, completion.text);
   }
 
   /** A tapped Mention lands on the person by their current Username. */

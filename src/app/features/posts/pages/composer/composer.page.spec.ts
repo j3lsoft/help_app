@@ -518,6 +518,25 @@ describe('ComposerPage', () => {
     expect(tokens[0].textContent).toBe('@ana');
   });
 
+  it('should keep focus in the caption after choosing a mention', fakeAsync(() => {
+    const ana = { id: 'u2', username: 'ana', displayName: 'Ana', avatarUrl: null };
+    profileApiSpy.suggestUsernames.and.returnValue(of({ items: [ana] }));
+    component.form.setValue({ caption: 'hola @an' });
+    component.onCaptionInput({
+      target: { value: 'hola @an', selectionStart: 8 },
+    } as unknown as Event);
+    tick(300);
+
+    component.applyMentionSuggestion(ana);
+    tick(300);
+
+    const host = fixture.nativeElement.querySelector('ion-textarea') as HTMLElement;
+    const native = (host.shadowRoot?.querySelector('textarea') ??
+      host.querySelector('textarea')) as HTMLTextAreaElement;
+    expect(document.activeElement === host || document.activeElement === native).toBeTrue();
+    expect(native.selectionStart).toBe(10);
+  }));
+
   it('should count Content length in code points, not UTF-16 units', () => {
     component.form.setValue({ caption: '😀'.repeat(2200) });
     expect(component.form.controls.caption.hasError('maxlength')).toBeFalse();

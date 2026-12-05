@@ -3,6 +3,7 @@ import {
   Component,
   computed,
   DestroyRef,
+  ElementRef,
   inject,
   signal,
 } from '@angular/core';
@@ -58,10 +59,11 @@ import {
   currentHashtagQuery,
 } from '@shared/utils/hashtag.utils';
 import {
-  completeMentionQuery,
+  completeMention,
   currentMentionQuery,
   mentionSuggestions,
   readMentionQuery,
+  restoreMentionFocus,
 } from '@shared/utils/mention.utils';
 import { ErrorFacade } from 'src/app/core/errors/facades/error.facade';
 import { POST_ERROR_MAP } from '../../errors/post-error.config';
@@ -130,6 +132,7 @@ export class ComposerPage implements ViewWillLeave {
   private readonly auth = inject(AuthService);
   private readonly feed = inject(FeedService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
 
   readonly currentUser = this.auth.currentUser;
   readonly viewerAvatar = computed(() => this.auth.currentUser()?.avatarUrl ?? '');
@@ -256,12 +259,20 @@ export class ComposerPage implements ViewWillLeave {
   /** Completes the `@partial` ending at the caret with the picked Username. */
   applyMentionSuggestion(user: MentionSuggestion): void {
     const { caption } = this.form.getRawValue();
-    this.form.setValue({
-      caption: completeMentionQuery(caption, user.username, this.mentionCaret ?? undefined),
-    });
+    const completion = completeMention(
+      caption,
+      user.username,
+      this.mentionCaret ?? undefined
+    );
+    this.form.setValue({ caption: completion.text });
     this.mentionSuggestions.set([]);
-    this.mentionCaret = null;
+    this.mentionCaret = completion.caret;
     this.mentionQueryChange.next(null);
+    restoreMentionFocus(
+      this.elementRef.nativeElement.querySelector('ion-textarea'),
+      completion.caret,
+      completion.text
+    );
   }
 
   goHome(): void {

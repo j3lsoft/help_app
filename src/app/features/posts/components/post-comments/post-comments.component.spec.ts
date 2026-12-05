@@ -225,6 +225,27 @@ describe('PostCommentsComponent', () => {
     );
   });
 
+  it('keeps focus in the comment input after choosing a mention', fakeAsync(() => {
+    component.onDraftInput({
+      target: { value: 'hola @an', selectionStart: 8 },
+    } as unknown as Event);
+    tick(300);
+
+    component.applyMentionSuggestion({
+      id: 'u2',
+      username: 'ana',
+      displayName: 'Ana',
+      avatarUrl: null,
+    });
+    tick(300);
+
+    const host = fixture.nativeElement.querySelector('ion-textarea') as HTMLElement;
+    const native = (host.shadowRoot?.querySelector('textarea') ??
+      host.querySelector('textarea')) as HTMLTextAreaElement;
+    expect(document.activeElement === host || document.activeElement === native).toBeTrue();
+    expect(native.selectionStart).toBe(10);
+  }));
+
   it('shows the retry row when the roots load fails', () => {
     api.getRoots.and.returnValue(
       throwError(() => ({ status: 503, handled: false }))

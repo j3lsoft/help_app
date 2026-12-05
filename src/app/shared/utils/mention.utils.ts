@@ -114,23 +114,77 @@ export function currentMentionQuery(
   return match ? (match[2] ?? '') : null;
 }
 
+/** A completed mention plus the caret position just after it. */
+export interface MentionCompletion {
+  text: string;
+  caret: number;
+}
+
 /** Replaces the `@prefix` ending at the caret with `@username` and a space. */
+export function completeMention(
+  text: string,
+  username: string,
+  caret: number = text.length
+): MentionCompletion {
+  const before = text.slice(0, caret);
+  const after = text.slice(caret);
+  const match = MENTION_QUERY.exec(before);
+  if (!match) {
+    return { text, caret };
+  }
+  const tokenStart = before.length - (match[2] ?? '').length - 1;
+  const spacer = /^\s/u.test(after) ? '' : ' ';
+  const completed = before.replace(MENTION_QUERY, (_, boundary: string) =>
+    `${boundary}@${username}${spacer}`
+  );
+  return {
+    text: completed + after,
+    caret: tokenStart + 1 + username.length + spacer.length,
+  };
+}
+
+/** Text-only form of `completeMention`, kept for callers that do not need the caret. */
 export function completeMentionQuery(
   text: string,
   username: string,
   caret: number = text.length
 ): string {
-  const before = text.slice(0, caret);
-  const after = text.slice(caret);
-  if (currentMentionQuery(before) === null) {
-    return text;
+  return completeMention(text, username, caret).text;
+}
+
+interface MentionTextarea {
+  getInputElement?: () => Promise<HTMLTextAreaElement>;
+  setFocus?: () => Promise<void>;
+}
+
+/**
+ * Puts the caret back where the picked mention ended. Ionic's `ion-textarea`
+ * exposes the native textarea through `getInputElement()`, which is the only
+ * element that owns selection and focus.
+ */
+export function restoreMentionFocus(
+  textarea: MentionTextarea | null | undefined,
+  caret: number,
+  text?: string
+): void {
+  if (!textarea) {
+    return;
   }
-  const spacer = /^\s/u.test(after) ? '' : ' ';
-  return (
-    before.replace(MENTION_QUERY, (_, boundary: string) =>
-      `${boundary}@${username}${spacer}`
-    ) + after
-  );
+  // Wait for Angular's binding to write the completed value to the textarea.
+  setTimeout(() => {
+    if (typeof textarea.getInputElement !== 'function') {
+      void textarea.setFocus?.();
+      return;
+    }
+    void textarea.getInputElement().then((native) => {
+      native.focus();
+      if (text !== undefined && native.value !== text) {
+        native.value = text;
+      }
+      const at = Math.min(caret, native.value.length);
+      native.setSelectionRange(at, at);
+    });
+  }, 0);
 }
 
 /** One piece of a draft: plain text or a mention token being composed. */
