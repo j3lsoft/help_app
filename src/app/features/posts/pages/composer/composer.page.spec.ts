@@ -465,6 +465,13 @@ describe('ComposerPage', () => {
 
     expect(profileApiSpy.suggestUsernames).toHaveBeenCalledWith('an');
     expect(component.mentionSuggestions()).toEqual([ana]);
+
+    fixture.detectChanges();
+    const panel = (fixture.nativeElement as HTMLElement).querySelector(
+      '.composer-caption__suggestions'
+    ) as HTMLElement;
+    expect(panel).not.toBeNull();
+    expect(getComputedStyle(panel).position).toBe('absolute');
     tick(300);
   }));
 

@@ -49,6 +49,26 @@
 
       <div class="composer-caption">
         <div class="composer-caption__input">
+          @if (hashtagSuggestions().length > 0 || mentionSuggestions().length > 0) {
+            <div class="composer-caption__suggestions">
+              @if (hashtagSuggestions().length > 0) {
+                <div class="composer-hashtags" role="list" aria-label="Hashtag suggestions">
+                  @for (tag of hashtagSuggestions(); track tag) {
+                    <button
+                      type="button"
+                      class="composer-hashtags__row"
+                      role="listitem"
+                      (click)="applyHashtagSuggestion(tag)"
+                    >#{{ tag }}</button>
+                  }
+                </div>
+              }
+              <app-mention-picker
+                [suggestions]="mentionSuggestions()"
+                (userSelected)="applyMentionSuggestion($event)"
+              />
+            </div>
+          }
           <div class="composer-caption__editor">
             <app-mention-highlight
               class="composer-caption__mirror"
@@ -67,24 +87,6 @@
           </div>
         </div>
       </div>
-
-      @if (hashtagSuggestions().length > 0) {
-        <div class="composer-hashtags" role="list" aria-label="Hashtag suggestions">
-          @for (tag of hashtagSuggestions(); track tag) {
-            <button
-              type="button"
-              class="composer-hashtags__row"
-              role="listitem"
-              (click)="applyHashtagSuggestion(tag)"
-            >#{{ tag }}</button>
-          }
-        </div>
-      }
-
-      <app-mention-picker
-        [suggestions]="mentionSuggestions()"
-        (userSelected)="applyMentionSuggestion($event)"
-      />
 
       @if (hashtagCount() >= hashtagLimit) {
         <ion-text

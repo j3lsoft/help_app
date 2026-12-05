@@ -363,6 +363,19 @@
     border-top: 1px solid rgba(4, 19, 49, 0.16);
   }
 
+  &__suggestions {
+    position: absolute;
+    bottom: calc(100% + 6px);
+    left: 0;
+    right: 0;
+    z-index: 20;
+    max-height: min(50vh, 360px);
+    overflow-y: auto;
+    background: var(--ion-item-background, var(--whiteColor));
+    border-radius: 12px;
+    box-shadow: 0 8px 24px rgba(4, 19, 49, 0.18);
+  }
+
   &__composer-body {
     flex: 1;
     min-width: 0;

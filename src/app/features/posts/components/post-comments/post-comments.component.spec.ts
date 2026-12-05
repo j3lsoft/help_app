@@ -236,6 +236,19 @@ describe('PostCommentsComponent', () => {
     expect(router.navigateByUrl).toHaveBeenCalledWith('/hashtag/travel');
   });
 
+  it('shows the username suggestions above the input without taking layout space', () => {
+    component.mentionSuggestions.set([
+      { id: 'u2', username: 'ana', displayName: 'Ana', avatarUrl: null },
+    ]);
+    fixture.detectChanges();
+
+    const panel = (fixture.nativeElement as HTMLElement).querySelector(
+      '.comments__suggestions'
+    ) as HTMLElement;
+    expect(panel).not.toBeNull();
+    expect(getComputedStyle(panel).position).toBe('absolute');
+  });
+
   it('highlights @username tokens in the comment draft but not email addresses', () => {
     component.onDraftInput({
       target: { value: 'hola @ana y hola@juan.com' },

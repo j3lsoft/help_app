@@ -52,6 +52,14 @@
        read-only (its conversation survives, its head cannot be answered). -->
   @if (!threadRoot()?.isRemoved) {
     <div class="comments__composer">
+    @if (mentionSuggestions().length > 0) {
+      <div class="comments__suggestions">
+        <app-mention-picker
+          [suggestions]="mentionSuggestions()"
+          (userSelected)="applyMentionSuggestion($event)"
+        />
+      </div>
+    }
     @if (replyTo(); as parent) {
       <!-- Reply target strip: its own row above the input row. -->
       <div class="comments__replying">
@@ -93,10 +101,6 @@
           aria-label="Add a comment"
         ></ion-textarea>
       </div>
-      <app-mention-picker
-        [suggestions]="mentionSuggestions()"
-        (userSelected)="applyMentionSuggestion($event)"
-      />
     </div>
     <button
       type="button"
