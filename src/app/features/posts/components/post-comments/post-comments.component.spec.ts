@@ -1238,7 +1238,6 @@ describe('PostCommentsComponent', () => {
     const send = host.querySelector('.comments__send') as HTMLButtonElement;
 
     expect(send.disabled).toBeTrue();
-    expect(send.textContent?.trim()).toBe('Post');
 
     store.setDraft('post-1', 'Nice');
     fixture.detectChanges();

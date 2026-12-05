@@ -108,7 +108,7 @@
       @if (submitting()) {
         <ion-spinner name="crescent" aria-label="Posting comment"></ion-spinner>
       } @else {
-        <span aria-hidden="true">{{ replyTo() ? 'Reply' : 'Post' }}</span>
+        <ion-icon name="send" aria-hidden="true"></ion-icon>
       }
     </button>
     </div>
