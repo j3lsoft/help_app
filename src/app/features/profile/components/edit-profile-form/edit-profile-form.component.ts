@@ -13,6 +13,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { clearServerFieldErrors } from '@core/utils/server-validation-errors.utils';
 import { handleInlineFormError } from '@core/utils/form-error-handler.utils';
 import { ErrorMessageFacade } from '@core/errors/facades/error.facade';
+import { USERNAME_PATTERN } from '@shared/validators/username.validators';
 import { PROFILE_ERROR_MAP } from '../../errors/profile-error.config';
 import {
   IonButton,
@@ -65,7 +66,7 @@ export class EditProfileFormComponent {
         Validators.required,
         Validators.minLength(3),
         Validators.maxLength(30),
-        Validators.pattern('^[a-zA-Z0-9_]+$'),
+        Validators.pattern(USERNAME_PATTERN),
       ],
     ],
     bio: ['', [Validators.maxLength(500)]],

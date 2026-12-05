@@ -1,8 +1,10 @@
 import { AbstractControl, ValidationErrors } from '@angular/forms';
+import { isValidUsername } from './username.validators';
 
 /**
  * Validator that accepts either a valid email or a valid username.
- * Username: 3-20 chars, alphanumeric + underscore
+ * Uses the canonical username rule, so handles accepted at registration
+ * (including dots and 21–30 character names) also work at login.
  * Email: standard email format
  */
 export function emailOrUsernameValidator(
@@ -12,9 +14,8 @@ export function emailOrUsernameValidator(
   if (!value) return null;
 
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-  const usernameRegex = /^[a-zA-Z0-9_]{3,20}$/;
 
-  if (emailRegex.test(value) || usernameRegex.test(value)) {
+  if (emailRegex.test(value) || isValidUsername(value)) {
     return null;
   }
 
