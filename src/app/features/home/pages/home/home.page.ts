@@ -29,6 +29,7 @@ import { addIcons } from 'ionicons';
 import { search } from 'ionicons/icons';
 import { catchError, EMPTY, finalize } from 'rxjs';
 import { PostCardComponent } from '../../components/post-card/post-card.component';
+import { PostCardSkeletonComponent } from '../../components/post-card-skeleton/post-card-skeleton.component';
 import {
   StoryListComponent,
   UserStory,
@@ -67,6 +68,7 @@ function catchFeedError(errorFacade: ErrorFacade) {
     TopBarComponent,
     StoryListComponent,
     PostCardComponent,
+    PostCardSkeletonComponent,
     SuggestionListComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -82,6 +84,7 @@ export class HomePage implements ViewWillEnter {
   readonly postsList = this.feed.posts;
   readonly hasMorePosts = this.feed.hasMore;
   readonly firstPageEndId = this.feed.firstPageEndId;
+  readonly feedRefreshing = this.feed.refreshing;
 
   readonly suggestionsList = this.followService.suggestions;
 

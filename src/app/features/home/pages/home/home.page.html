@@ -28,6 +28,20 @@
     (storyClick)="goTo('open-story')"
   ></app-story-list>
 
+  @if (postsList().length === 0 && feedRefreshing()) {
+  <div
+    class="home__feed-skeleton"
+    role="status"
+    aria-busy="true"
+    aria-label="Loading posts"
+  >
+    @for (i of [1, 2, 3]; track i) {
+    <div class="home__post-wrapper">
+      <app-post-card-skeleton></app-post-card-skeleton>
+    </div>
+    }
+  </div>
+  } @else {
   @for (item of postsList(); track item.id) {
   <div class="home__post-wrapper">
     <app-post-card
@@ -52,6 +66,7 @@
     (seeAllClick)="goTo('suggestions')"
     (userClick)="goToUserProfile($event)"
   ></app-suggestion-list>
+  }
   }
 
   @if (hasMorePosts()) {
