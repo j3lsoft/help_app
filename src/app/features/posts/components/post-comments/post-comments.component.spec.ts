@@ -215,6 +215,16 @@ describe('PostCommentsComponent', () => {
     expect(tokens[0].textContent).toBe('@ana');
   });
 
+  it('keeps the comment text visible over the mention mirror background', () => {
+    const input = (fixture.nativeElement as HTMLElement).querySelector(
+      '.comments__input'
+    ) as HTMLElement;
+
+    expect(getComputedStyle(input).getPropertyValue('--background').trim()).toBe(
+      'transparent'
+    );
+  });
+
   it('shows the retry row when the roots load fails', () => {
     api.getRoots.and.returnValue(
       throwError(() => ({ status: 503, handled: false }))

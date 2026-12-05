@@ -370,6 +370,9 @@
 
   &__editor {
     position: relative;
+    background: #f6f8fa;
+    border-radius: 16px;
+    overflow: hidden;
   }
 
   &__mirror {
@@ -399,7 +402,7 @@
 
   &__input {
     width: 100%;
-    --background: #f6f8fa;
+    --background: transparent;
     --border-radius: 16px;
     --padding-start: 16px;
     --padding-end: 16px;
