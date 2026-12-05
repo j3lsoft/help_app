@@ -117,6 +117,35 @@ describe('FeedService', () => {
     expect(service.hasMore()).toBeFalse();
   });
 
+  it('should anchor firstPageEndId to the last post of the first page only', () => {
+    api.getFeed.and.returnValues(
+      of(makePage([makeFeedItem('p1'), makeFeedItem('p2')], 'cursor-2')),
+      of(makePage([makeFeedItem('p3'), makeFeedItem('p4')]))
+    );
+
+    service.refresh().subscribe();
+    expect(service.firstPageEndId()).toBe('p2');
+
+    service.loadMore().subscribe();
+    expect(service.firstPageEndId()).toBe('p2');
+    expect(service.posts().map((p) => p.id)).toEqual(['p1', 'p2', 'p3', 'p4']);
+  });
+
+  it('should update firstPageEndId on refresh and clear it on reset', () => {
+    api.getFeed.and.returnValue(of(makePage([makeFeedItem('p1')])));
+    service.refresh().subscribe();
+    expect(service.firstPageEndId()).toBe('p1');
+
+    api.getFeed.and.returnValue(of(makePage([])));
+    service.refresh().subscribe();
+    expect(service.firstPageEndId()).toBeNull();
+
+    api.getFeed.and.returnValue(of(makePage([makeFeedItem('p9')])));
+    service.refresh().subscribe();
+    service.reset();
+    expect(service.firstPageEndId()).toBeNull();
+  });
+
   it('should project Mention offsets from code points into UTF-16 spans', () => {
     api.getFeed.and.returnValue(
       of(

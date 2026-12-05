@@ -81,6 +81,7 @@ export class HomePage implements ViewWillEnter {
   readonly usersStories = signal<UserStory[]>(MOCK_USERS_STORIES);
   readonly postsList = this.feed.posts;
   readonly hasMorePosts = this.feed.hasMore;
+  readonly firstPageEndId = this.feed.firstPageEndId;
 
   readonly suggestionsList = this.followService.suggestions;
 

@@ -51,6 +51,9 @@ export class FeedService {
   private readonly _nextCursor = signal<string | null>(null);
   private readonly _loadingMore = signal(false);
   private readonly _refreshing = signal(false);
+  /** Id of the last post of the first page: the home feed anchors its
+   *  suggestion strip right after it, so later pages never push it away. */
+  private readonly _firstPageEndId = signal<string | null>(null);
   /** A stale cursor gets exactly one transparent retry per feed generation. */
   private invalidCursorRetried = false;
 
@@ -71,6 +74,10 @@ export class FeedService {
   readonly refreshing = this._refreshing.asReadonly();
   /** Whether the cursor points to a further page. */
   readonly hasMore = computed(() => this._nextCursor() !== null);
+
+  /** Id of the last post delivered by the first page of the current feed
+   *  generation (`null` before the first page lands or when it is empty). */
+  readonly firstPageEndId = this._firstPageEndId.asReadonly();
 
   /** Posts created this session, newest first, tagged with their author. */
   readonly createdPosts = this._createdPosts.asReadonly();
@@ -124,6 +131,8 @@ export class FeedService {
           page.items.map((item) => toPostView(item, { author: null, fallbackName: '' }))
         );
         this._nextCursor.set(page.nextCursor);
+        const lastItem = page.items[page.items.length - 1];
+        this._firstPageEndId.set(lastItem ? lastItem.id : null);
         this.invalidCursorRetried = false;
       }),
       map(() => void 0),
@@ -232,6 +241,7 @@ export class FeedService {
   reset(): void {
     this._serverPosts.set([]);
     this._nextCursor.set(null);
+    this._firstPageEndId.set(null);
     this.invalidCursorRetried = false;
     this._removed.set(new Map());
     this._contentPatches.set(new Map());

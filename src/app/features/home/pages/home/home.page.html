@@ -35,14 +35,24 @@
       (userClick)="goToUserProfile($event)"
     ></app-post-card>
   </div>
-  }
-
+  @if (item.id === firstPageEndId()) {
   <app-suggestion-list
     [suggestions]="suggestionsList()"
     (toggleFollow)="handleFollowToggle($event.id)"
     (seeAllClick)="goTo('suggestions')"
     (userClick)="goToUserProfile($event)"
   ></app-suggestion-list>
+  }
+  }
+
+  @if (postsList().length === 0) {
+  <app-suggestion-list
+    [suggestions]="suggestionsList()"
+    (toggleFollow)="handleFollowToggle($event.id)"
+    (seeAllClick)="goTo('suggestions')"
+    (userClick)="goToUserProfile($event)"
+  ></app-suggestion-list>
+  }
 
   @if (hasMorePosts()) {
     <ion-infinite-scroll threshold="30%" (ionInfinite)="loadMorePosts($event)">
