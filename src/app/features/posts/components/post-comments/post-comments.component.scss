@@ -357,10 +357,12 @@
     flex-wrap: wrap;
     align-items: flex-start;
     gap: 10px;
-    padding: 14px 0 calc(14px + env(safe-area-inset-bottom));
-    margin-top: 4px;
-    background: var(--whiteColor);
-    border-top: 1px solid rgba(4, 19, 49, 0.16);
+    padding: 12px 12px calc(12px + env(safe-area-inset-bottom));
+    margin: 12px 0 0;
+    background: var(--ion-item-background, var(--whiteColor));
+    border: 1px solid rgba(4, 19, 49, 0.12);
+    border-radius: 18px;
+    box-shadow: 0 6px 18px rgba(4, 19, 49, 0.08);
   }
 
   &__composer-body {
@@ -370,8 +372,8 @@
 
   &__editor {
     position: relative;
-    background: #f6f8fa;
-    border-radius: 16px;
+    background: var(--ion-color-step-50, var(--extraLightGrayColor));
+    border-radius: 14px;
     overflow: hidden;
   }
 
@@ -423,20 +425,18 @@
     align-self: flex-end;
     align-items: center;
     justify-content: center;
-    width: 44px;
-    height: 44px;
-    padding: 0;
+    min-width: 92px;
+    height: 40px;
+    padding: 0 18px;
     background: var(--primaryColor);
     border: none;
-    border-radius: 50%;
+    border-radius: 999px;
     color: var(--whiteColor);
-    box-shadow: 0 6px 16px rgba(18, 195, 236, 0.32);
+    font-size: 14px;
+    font-weight: 600;
+    box-shadow: 0 6px 16px rgba(18, 195, 236, 0.28);
     cursor: pointer;
-    transition: background-color 180ms ease, color 180ms ease, box-shadow 180ms ease, transform 140ms ease;
-
-    ion-icon {
-      font-size: 19px;
-    }
+    transition: opacity 180ms ease, transform 140ms ease;
 
     ion-spinner {
       width: 20px;
@@ -445,14 +445,13 @@
     }
 
     &:disabled {
-      background: rgba(4, 19, 49, 0.08);
-      color: var(--lightGrayColor);
+      opacity: 0.5;
       box-shadow: none;
       cursor: default;
     }
 
     &:not(:disabled):active {
-      transform: scale(0.92);
+      transform: scale(0.96);
     }
   }
 
