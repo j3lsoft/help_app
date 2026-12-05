@@ -34,6 +34,7 @@ import { ProfileApiService } from '@features/profile/services/profile-api.servic
 import { TimeAgoPipe } from '@shared/pipes/time-ago.pipe';
 import { ExpandableTextComponent } from '@shared/components/expandable-text/expandable-text.component';
 import { MentionPickerComponent } from '@shared/components/mention-picker/mention-picker.component';
+import { MentionHighlightComponent } from '@shared/components/mention-highlight/mention-highlight.component';
 import { MentionSuggestion } from '@shared/models/mention.model';
 import {
   completeMentionQuery,
@@ -75,6 +76,7 @@ const REPLY_INDENT_LEVELS = 1;
     NgTemplateOutlet,
     ExpandableTextComponent,
     MentionPickerComponent,
+    MentionHighlightComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

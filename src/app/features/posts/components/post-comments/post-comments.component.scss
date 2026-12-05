@@ -368,6 +368,19 @@
     min-width: 0;
   }
 
+  &__editor {
+    position: relative;
+  }
+
+  &__mirror {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    padding: 12px 16px;
+    font-size: 14px;
+    line-height: normal;
+  }
+
   &__composer:focus-within &__avatar-wrap {
     box-shadow: 0 0 0 2px rgba(18, 195, 236, 0.32);
   }
@@ -392,6 +405,9 @@
     --padding-end: 16px;
     --padding-top: 12px;
     --padding-bottom: 12px;
+    --color: transparent;
+    position: relative;
+    z-index: 1;
     border: none;
     border-radius: 16px;
     overflow: hidden;

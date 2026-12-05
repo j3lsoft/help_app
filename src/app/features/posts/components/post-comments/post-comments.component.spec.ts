@@ -202,6 +202,19 @@ describe('PostCommentsComponent', () => {
     expect(freshComponent.count()).toBe(1);
   });
 
+  it('highlights @username tokens in the comment draft but not email addresses', () => {
+    component.onDraftInput({
+      target: { value: 'hola @ana y hola@juan.com' },
+    } as unknown as Event);
+    fixture.detectChanges();
+
+    const tokens = (fixture.nativeElement as HTMLElement).querySelectorAll(
+      '.comments__mirror .mention-highlight__token'
+    );
+    expect(tokens.length).toBe(1);
+    expect(tokens[0].textContent).toBe('@ana');
+  });
+
   it('shows the retry row when the roots load fails', () => {
     api.getRoots.and.returnValue(
       throwError(() => ({ status: 503, handled: false }))

@@ -507,6 +507,17 @@ describe('ComposerPage', () => {
     tick(300);
   }));
 
+  it('should highlight @username tokens in the draft but not email addresses', () => {
+    component.form.setValue({ caption: 'hola @ana y hola@juan.com' });
+    fixture.detectChanges();
+
+    const tokens = (fixture.nativeElement as HTMLElement).querySelectorAll(
+      '.composer-caption__mirror .mention-highlight__token'
+    );
+    expect(tokens.length).toBe(1);
+    expect(tokens[0].textContent).toBe('@ana');
+  });
+
   it('should count Content length in code points, not UTF-16 units', () => {
     component.form.setValue({ caption: '😀'.repeat(2200) });
     expect(component.form.controls.caption.hasError('maxlength')).toBeFalse();

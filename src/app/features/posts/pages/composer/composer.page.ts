@@ -49,6 +49,7 @@ import { ProfileApiService } from '@features/profile/services/profile-api.servic
 import { FeedService } from '@features/home/services/feed.service';
 import { BackHeaderComponent } from '@shared/components/back-header/back-header.component';
 import { MentionPickerComponent } from '@shared/components/mention-picker/mention-picker.component';
+import { MentionHighlightComponent } from '@shared/components/mention-highlight/mention-highlight.component';
 import { MentionSuggestion } from '@shared/models/mention.model';
 import {
   HASHTAG_LIMIT,
@@ -108,6 +109,7 @@ export function contentLengthValidator(
     MediaGridComponent,
     PhotoEditorComponent,
     MentionPickerComponent,
+    MentionHighlightComponent,
     ReactiveFormsModule,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -158,6 +160,8 @@ export class ComposerPage implements ViewWillLeave {
   });
 
   private readonly contentSignal = signal(this.form.getRawValue());
+  /** Draft text for the inline mention highlighter. */
+  readonly draftText = computed(() => this.contentSignal().caption);
 
   /** Tag completions for the `#partial` being typed at the end of the caption. */
   readonly hashtagSuggestions = signal<string[]>([]);

@@ -75,18 +75,24 @@
       }
     </span>
     <div class="comments__composer-body">
-      <ion-textarea
-        #commentInput
-        class="comments__input"
-        [value]="draft()"
-        (ionInput)="onDraftInput($event)"
-        (keydown)="onKeydown($event)"
-        [placeholder]="replyTo() ? 'Reply...' : 'Add a comment...'"
-        mode="ios"
-        rows="1"
-        [autoGrow]="true"
-        aria-label="Add a comment"
-      ></ion-textarea>
+      <div class="comments__editor">
+        <app-mention-highlight
+          class="comments__mirror"
+          [text]="draft()"
+        />
+        <ion-textarea
+          #commentInput
+          class="comments__input"
+          [value]="draft()"
+          (ionInput)="onDraftInput($event)"
+          (keydown)="onKeydown($event)"
+          [placeholder]="replyTo() ? 'Reply...' : 'Add a comment...'"
+          mode="ios"
+          rows="1"
+          [autoGrow]="true"
+          aria-label="Add a comment"
+        ></ion-textarea>
+      </div>
       <app-mention-picker
         [suggestions]="mentionSuggestions()"
         (userSelected)="applyMentionSuggestion($event)"

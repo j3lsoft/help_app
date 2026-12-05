@@ -64,9 +64,29 @@
     flex-direction: column;
   }
 
+  &__editor {
+    position: relative;
+  }
+
+  &__mirror {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    padding: 10px 0 8px;
+    font-size: 18px;
+    line-height: normal;
+  }
+
   &__textarea {
     --placeholder-color: var(--grayColor);
     --placeholder-opacity: 1;
+    --color: transparent;
+    --padding-top: 10px;
+    --padding-bottom: 8px;
+    --padding-start: 0;
+    --padding-end: 0;
+    position: relative;
+    z-index: 1;
     font-size: 18px;
     min-height: 80px;
   }

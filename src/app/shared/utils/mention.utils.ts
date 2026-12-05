@@ -133,6 +133,51 @@ export function completeMentionQuery(
   );
 }
 
+/** One piece of a draft: plain text or a mention token being composed. */
+export interface DraftMentionSegment {
+  text: string;
+  mention?: string;
+}
+
+/**
+ * Locates syntactically valid `@username` tokens in a draft for visual
+ * feedback only. It never rewrites Content and never decides whether the
+ * account exists: resolution still belongs to the backend.
+ */
+export function draftMentionSegments(text: string): DraftMentionSegment[] {
+  const segments: DraftMentionSegment[] = [];
+  const pattern = /(^|[^\p{L}\p{N}._@])@([\p{L}\p{N}._]{2,30})/gu;
+  let cursor = 0;
+  let match: RegExpExecArray | null;
+
+  while ((match = pattern.exec(text)) !== null) {
+    const raw = match[2] ?? '';
+    const username = raw.replace(/\.+$/u, '');
+    if (
+      username.length < 2 ||
+      username.startsWith('.') ||
+      username.includes('..')
+    ) {
+      continue;
+    }
+    const start = (match.index ?? 0) + (match[1] ?? '').length;
+    const end = start + 1 + username.length;
+    if (start < cursor) {
+      continue;
+    }
+    if (start > cursor) {
+      segments.push({ text: text.slice(cursor, start) });
+    }
+    segments.push({ text: text.slice(start, end), mention: username });
+    cursor = end;
+  }
+
+  if (cursor < text.length) {
+    segments.push({ text: text.slice(cursor) });
+  }
+  return segments;
+}
+
 interface TokenSpan {
   start: number;
   end: number;

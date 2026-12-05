@@ -1,0 +1,21 @@
+:host {
+  display: block;
+}
+
+.mention-highlight {
+  display: block;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  word-break: break-word;
+  font: inherit;
+  line-height: inherit;
+  color: inherit;
+  pointer-events: none;
+
+  &__token {
+    background: rgba(18, 195, 236, 0.18);
+    box-shadow: 0 0 0 1px rgba(18, 195, 236, 0.35);
+    border-radius: 3px;
+    color: var(--primaryColor);
+  }
+}
