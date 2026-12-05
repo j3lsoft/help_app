@@ -50,7 +50,7 @@ Details (routing, bootstrap, social state, canonical user model): [`docs/archite
 | [`docs/system-ui-policy.md`](docs/system-ui-policy.md) | working on status bar, edge-to-edge, insets, or any Android UI behavior |
 | [`docs/adr/`](docs/adr/) + [`GLOSSARY.md`](GLOSSARY.md) | probing *why* a decision was made; naming any domain concept |
 
-Product framing lives in [`PRODUCT.md`](PRODUCT.md); design tokens and visual language in [`DESIGN.md`](DESIGN.md).
+Domain vocabulary lives in [`GLOSSARY.md`](GLOSSARY.md); product decisions in [`docs/adr/`](docs/adr/); design tokens in `src/theme/variables.scss` and `src/global.scss`.
 
 ## Contributing
 
