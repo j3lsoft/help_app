@@ -202,6 +202,40 @@ describe('PostCommentsComponent', () => {
     expect(freshComponent.count()).toBe(1);
   });
 
+  it('opens the hashtag page when a token in a comment is tapped', () => {
+    api.getRoots.and.returnValue(
+      of({
+        items: [
+          {
+            id: 'c1',
+            parentId: null,
+            content: 'Nice #travel',
+            mentions: [],
+            author: {
+              id: 'user-18',
+              username: 'ishankhatri',
+              displayName: 'Ishan',
+              avatarUrl: null,
+            },
+            createdAt: '2026-11-15T10:00:00Z',
+            removedAt: null,
+            replyCount: 0,
+          },
+        ],
+        nextCursor: null,
+      })
+    );
+    store.loadRoots('post-1');
+    fixture.detectChanges();
+
+    const token = (fixture.nativeElement as HTMLElement).querySelector(
+      '.expandable-text__hashtag'
+    ) as HTMLElement;
+    token.click();
+
+    expect(router.navigateByUrl).toHaveBeenCalledWith('/hashtag/travel');
+  });
+
   it('highlights @username tokens in the comment draft but not email addresses', () => {
     component.onDraftInput({
       target: { value: 'hola @ana y hola@juan.com' },

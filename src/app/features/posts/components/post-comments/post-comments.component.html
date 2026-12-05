@@ -165,6 +165,7 @@
               [text]="comment.text"
               [mentions]="comment.mentions ?? []"
               [truncate]="false"
+              (hashtagTap)="goToHashtag($event)"
               (mentionTap)="goToMention($event)"
             />
           </ion-text>

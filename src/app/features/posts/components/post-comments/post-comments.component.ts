@@ -220,6 +220,13 @@ export class PostCommentsComponent {
     restoreMentionFocus(textarea, completion.caret, completion.text);
   }
 
+  /** A tapped Hashtag opens the same tag page as posts and the post detail. */
+  goToHashtag(tag: string): void {
+    if (tag) {
+      void this.router.navigateByUrl(`/hashtag/${tag}`);
+    }
+  }
+
   /** A tapped Mention lands on the person by their current Username. */
   goToMention(username: string): void {
     if (username) {
