@@ -134,6 +134,15 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'suggestions',
+    canMatch: [authGuard],
+    data: { mode: 'suggestions' },
+    loadComponent: () =>
+      import('./features/profile/pages/follow-list/follow-list.page').then(
+        (m) => m.FollowListPage
+      ),
+  },
+  {
     path: 'user-posts',
     canMatch: [authGuard],
     loadComponent: () =>

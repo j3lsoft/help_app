@@ -29,7 +29,7 @@ import { addIcons } from 'ionicons';
 import { peopleOutline } from 'ionicons/icons';
 import { finalize, map } from 'rxjs';
 
-type FollowListMode = 'followers' | 'followings';
+type FollowListMode = 'followers' | 'followings' | 'suggestions';
 
 @Component({
   selector: 'app-follow-list',
@@ -66,42 +66,80 @@ export class FollowListPage implements ViewWillEnter {
     { initialValue: 'followers' as FollowListMode }
   );
 
-  readonly pageTitle = computed(() =>
-    this.mode() === 'followers' ? 'Followers' : 'Following'
-  );
+  readonly pageTitle = computed(() => {
+    switch (this.mode()) {
+      case 'followers':
+        return 'Followers';
+      case 'followings':
+        return 'Following';
+      case 'suggestions':
+        return 'Suggestions for you';
+    }
+  });
 
-  readonly emptyMessage = computed(() =>
-    this.mode() === 'followers' ? 'No followers yet' : 'No followings yet'
-  );
+  readonly emptyMessage = computed(() => {
+    switch (this.mode()) {
+      case 'followers':
+        return 'No followers yet';
+      case 'followings':
+        return 'No followings yet';
+      case 'suggestions':
+        return 'No suggestions right now';
+    }
+  });
 
-  readonly items = computed(() =>
-    this.mode() === 'followers'
-      ? this.followService.followers()
-      : this.followService.followings()
-  );
+  readonly items = computed(() => {
+    switch (this.mode()) {
+      case 'followers':
+        return this.followService.followers();
+      case 'followings':
+        return this.followService.followings();
+      case 'suggestions':
+        return this.followService.suggestions();
+    }
+  });
 
-  readonly loading = computed(() =>
-    this.mode() === 'followers'
-      ? this.followService.followersLoading()
-      : this.followService.followingsLoading()
-  );
+  readonly loading = computed(() => {
+    switch (this.mode()) {
+      case 'followers':
+        return this.followService.followersLoading();
+      case 'followings':
+        return this.followService.followingsLoading();
+      case 'suggestions':
+        return this.followService.suggestionsLoading();
+    }
+  });
 
-  readonly hasMore = computed(() =>
-    this.mode() === 'followers'
-      ? this.followService.hasMoreFollowers()
-      : this.followService.hasMoreFollowings()
-  );
+  readonly hasMore = computed(() => {
+    switch (this.mode()) {
+      case 'followers':
+        return this.followService.hasMoreFollowers();
+      case 'followings':
+        return this.followService.hasMoreFollowings();
+      case 'suggestions':
+        return this.followService.hasMoreSuggestions();
+    }
+  });
 
-  readonly errorContext = computed(
-    (): SocialErrorContext =>
-      this.mode() === 'followers' ? 'followers' : 'followings'
-  );
+  readonly errorContext = computed((): SocialErrorContext => {
+    switch (this.mode()) {
+      case 'followers':
+        return 'followers';
+      case 'followings':
+        return 'followings';
+      case 'suggestions':
+        return 'suggestions';
+    }
+  });
 
   readonly errorMessage = computed(() => {
+    const mode = this.mode();
     const error =
-      this.mode() === 'followers'
+      mode === 'followers'
         ? this.followService.followersError()
-        : this.followService.followingsError();
+        : mode === 'followings'
+          ? this.followService.followingsError()
+          : this.followService.suggestionsError();
     return error
       ? this.errorFacade.getMessage(error, SOCIAL_ERROR_MAP[this.errorContext()])
       : null;
@@ -112,10 +150,7 @@ export class FollowListPage implements ViewWillEnter {
   }
 
   ionViewWillEnter() {
-    const id = this.userId();
-    if (id) {
-      this.loadList(id, true);
-    }
+    this.loadList(this.userId() ?? null, true);
   }
 
   goBack() {
@@ -140,23 +175,31 @@ export class FollowListPage implements ViewWillEnter {
   }
 
   onLoadMore(event: CustomEvent) {
-    const id = this.userId();
-    if (!id) return;
-
-    this.loadList(id, false, () => {
+    this.loadList(this.userId() ?? null, false, () => {
       (event.target as HTMLIonInfiniteScrollElement).complete();
     });
   }
 
   private loadList(
-    userId: string,
+    userId: string | null,
     reset: boolean,
     onComplete?: () => void
   ): void {
-    const load$ =
-      this.mode() === 'followers'
-        ? this.followService.loadFollowers(userId, reset)
-        : this.followService.loadFollowings(userId, reset);
+    let load$: ReturnType<FollowService['loadFollowers']>;
+
+    switch (this.mode()) {
+      case 'followers':
+        if (!userId) return;
+        load$ = this.followService.loadFollowers(userId, reset);
+        break;
+      case 'followings':
+        if (!userId) return;
+        load$ = this.followService.loadFollowings(userId, reset);
+        break;
+      case 'suggestions':
+        load$ = this.followService.loadSuggestions(reset);
+        break;
+    }
 
     load$
       .pipe(
