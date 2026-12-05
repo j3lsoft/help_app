@@ -42,8 +42,10 @@ describe('ImageLightboxComponent', () => {
     const swiper = host.querySelector('swiper-container') as
       | (HTMLElement & { zoom?: unknown })
       | null;
+    // Swiper keeps the bound `true` before it upgrades, then normalises it
+    // into a zoom config object; both states mean gesture zoom is enabled.
     const zoomEnabled =
-      swiper?.zoom === true || swiper?.getAttribute('zoom') === 'true';
+      Boolean(swiper?.zoom) || swiper?.getAttribute('zoom') === 'true';
     expect(zoomEnabled).toBeTrue();
   });
 
