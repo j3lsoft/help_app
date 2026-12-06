@@ -13,6 +13,7 @@ import { IonApp, IonRouterOutlet, IonText } from '@ionic/angular/standalone';
 import { register } from 'swiper/element/bundle';
 import { APP_EXIT_ROUTES } from './core/constants/routes.constants';
 import { EdgeToEdgeService } from './core/services/edge-to-edge.service';
+import { KeyboardInsetsService } from './core/services/keyboard-insets.service';
 
 register();
 
@@ -30,6 +31,7 @@ export class AppComponent {
   private readonly navCtrl = inject(NavController);
   private readonly destroyRef = inject(DestroyRef);
   private readonly edgeToEdgeService = inject(EdgeToEdgeService);
+  private readonly keyboardInsets = inject(KeyboardInsetsService);
 
   constructor() {
     void this.initializeApp();
@@ -67,6 +69,7 @@ export class AppComponent {
   private async initializeApp(): Promise<void> {
     await this.edgeToEdgeService.initialize();
     await this.edgeToEdgeService.updateStyleFromTheme();
+    await this.keyboardInsets.initialize();
     await this.platform.ready();
 
     // Give the browser a moment to paint the first frame

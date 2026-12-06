@@ -41,8 +41,8 @@ bootstrapApplication(AppComponent, {
     AUTH_PROVIDERS,
     provideIonicAngular({
       navAnimation: iosTransitionAnimation,
-      // Capacitor's keyboard resize keeps inputs visible on native, and web
-      // browsers have no native keyboard: the scroll-assist helpers only add
+      // KeyboardInsetsService lifts bottom-anchored composers on Android (and
+      // web has no virtual keyboard): the scroll-assist helpers only add
       // delayed scroll jumps (and hide the caret while they settle).
       scrollAssist: false,
       hideCaretOnScroll: false,

@@ -1,4 +1,8 @@
-<section class="comments" aria-label="Comments">
+<section
+  class="comments"
+  aria-label="Comments"
+  [style.--comments-composer-height]="composerHeight() + 'px'"
+>
   <div class="comments__thread">
     @if (commentsError(); as message) {
       <div class="comments__load-error">
@@ -51,13 +55,31 @@
   <!-- The composer needs a live parent: a thread rooted at a tombstone is
        read-only (its conversation survives, its head cannot be answered). -->
   @if (!threadRoot()?.isRemoved) {
-    <div class="comments__composer">
-    @if (mentionSuggestions().length > 0) {
+    <div class="comments__composer" #composerRoot>
+    @if (hashtagSuggestions().length > 0 || mentionSuggestions().length > 0) {
       <div class="comments__suggestions">
-        <app-mention-picker
-          [suggestions]="mentionSuggestions()"
-          (userSelected)="applyMentionSuggestion($event)"
-        />
+        @if (hashtagSuggestions().length > 0) {
+          <div
+            class="comments__hashtags"
+            role="list"
+            aria-label="Hashtag suggestions"
+          >
+            @for (hashtag of hashtagSuggestions(); track hashtag) {
+              <button
+                type="button"
+                class="comments__hashtags-row"
+                role="listitem"
+                (click)="applyHashtagSuggestion(hashtag)"
+              >#{{ hashtag }}</button>
+            }
+          </div>
+        }
+        @if (mentionSuggestions().length > 0) {
+          <app-mention-picker
+            [suggestions]="mentionSuggestions()"
+            (userSelected)="applyMentionSuggestion($event)"
+          />
+        }
       </div>
     }
     @if (replyTo(); as parent) {

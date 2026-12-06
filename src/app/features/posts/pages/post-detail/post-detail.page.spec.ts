@@ -90,7 +90,9 @@ describe('PostDetailPage', () => {
       'getPostById',
       'editPost',
       'deletePost',
+      'getHashtagSuggestions',
     ]);
+    postsApiSpy.getHashtagSuggestions.and.returnValue(of({ items: [] }));
     pendingLike$ = new Subject();
     likesApiSpy = jasmine.createSpyObj('LikesApiService', [
       'like',
@@ -120,7 +122,15 @@ describe('PostDetailPage', () => {
       'handle',
       'getMessage',
     ]);
-    postsApiSpy.getPostById.and.returnValue(of(POST_DTO));
+    postsApiSpy.getPostById.and.callFake((id: string) => {
+      if (id === 'post-no-image') {
+        return of({ ...POST_DTO, id, media: [] });
+      }
+      if (id === 'post-with-image') {
+        return of({ ...POST_DTO, id });
+      }
+      return of(POST_DTO);
+    });
     errorFacadeSpy.getMessage.and.returnValue('Failed to load post.');
 
     const authSpy = jasmine.createSpyObj<AuthService>('AuthService', [], [
@@ -198,6 +208,154 @@ describe('PostDetailPage', () => {
     feedService = TestBed.inject(FeedService);
     fixture.detectChanges();
     await settle();
+  });
+
+  afterEach(() => {
+    document.documentElement.style.removeProperty('--keyboard-inset-bottom');
+  });
+
+  /** How far the sticky composer actually moves when the keyboard inset is published. */
+  async function liftFromKeyboardInset(postId: string): Promise<number> {
+    routeParamMap$.next(convertToParamMap({ id: postId }));
+    await settle();
+    const host = fixture.nativeElement as HTMLElement;
+    host.style.cssText = 'display: block; width: 750px; height: 700px;';
+    const content = host.querySelector('ion-content') as HTMLIonContentElement | null;
+    if (content) {
+      content.style.height = '600px';
+      await settle();
+      const scroller = content.shadowRoot?.querySelector(
+        '.inner-scroll'
+      ) as HTMLElement | null;
+      if (scroller) {
+        scroller.scrollTop = scroller.scrollHeight;
+        await settle();
+      }
+    }
+    const composer = (fixture.nativeElement as HTMLElement).querySelector(
+      'app-post-comments .comments__composer'
+    ) as HTMLElement;
+    const before = composer.getBoundingClientRect().bottom;
+
+    let after = 0;
+    try {
+      document.documentElement.style.setProperty('--keyboard-inset-bottom', '320px');
+      await settle();
+      after = composer.getBoundingClientRect().bottom;
+    } finally {
+      document.documentElement.style.removeProperty('--keyboard-inset-bottom');
+    }
+    return before - after;
+  }
+
+  describe('comments composer with the keyboard', () => {
+    it('lifts the composer by the keyboard inset with and without images', async () => {
+      expect(await liftFromKeyboardInset('post-no-image')).toBeGreaterThan(250);
+      expect(await liftFromKeyboardInset('post-with-image')).toBeGreaterThan(250);
+    });
+
+    it('keeps the composer above the carousel dots when the keyboard lifts it', async () => {
+      routeParamMap$.next(convertToParamMap({ id: 'post-with-image' }));
+      await settle();
+      const host = fixture.nativeElement as HTMLElement;
+      host.style.cssText = 'display: block; width: 750px; height: 700px;';
+      const content = host.querySelector('ion-content') as HTMLIonContentElement;
+      content.style.height = '600px';
+      document.documentElement.style.setProperty('--keyboard-inset-bottom', '320px');
+      await settle();
+
+      const dots = host.querySelector('.carousel__dots') as HTMLElement;
+      const composer = host.querySelector(
+        'app-post-comments .comments__composer'
+      ) as HTMLElement;
+      expect(dots).not.toBeNull();
+      // The lifted composer must paint above the carousel's floating controls.
+      expect(Number(getComputedStyle(composer).zIndex)).toBeGreaterThan(
+        Number(getComputedStyle(dots).zIndex)
+      );
+    });
+
+    /** Mounts a fresh detail view with a long comment thread and a real scrollport. */
+    async function mountLongThread(): Promise<{
+      content: HTMLIonContentElement;
+      scroller: HTMLElement;
+      composer: HTMLElement;
+    }> {
+      routeParamMap$.next(convertToParamMap({ id: 'post-long' }));
+      const commentsApi = TestBed.inject(CommentsApiService) as jasmine.SpyObj<CommentsApiService>;
+      commentsApi.getRoots.and.returnValue(
+        of({
+          items: Array.from({ length: 14 }, (_, i) => ({
+            id: 'c-many-' + i,
+            parentId: null,
+            content: 'Comment number ' + i,
+            mentions: [],
+            author: { id: 'author-1', username: 'author', displayName: 'Author', avatarUrl: null },
+            createdAt: '2026-11-15T10:00:00Z',
+            removedAt: null,
+            replyCount: 0,
+          })),
+          nextCursor: null,
+        })
+      );
+      const next = TestBed.createComponent(PostDetailPage);
+      const host = next.nativeElement as HTMLElement;
+      host.style.cssText = 'display: block; width: 750px; height: 700px;';
+      next.detectChanges();
+      await next.whenStable();
+      await new Promise((resolve) => setTimeout(resolve));
+      next.detectChanges();
+      const content = host.querySelector('ion-content') as HTMLIonContentElement;
+      content.style.height = '600px';
+      await next.whenStable();
+      const scroller = (content as any).scrollEl as HTMLElement;
+      scroller.scrollTop = scroller.scrollHeight;
+      await new Promise((resolve) => setTimeout(resolve));
+      next.detectChanges();
+      const composer = host.querySelector(
+        'app-post-comments .comments__composer'
+      ) as HTMLElement;
+      return { content, scroller, composer };
+    }
+
+    it('adds scroll room for the comments while the keyboard is open', async () => {
+      const { scroller } = await mountLongThread();
+      const resting = scroller.scrollHeight - scroller.clientHeight;
+      document.documentElement.style.setProperty('--keyboard-inset-bottom', '320px');
+      await new Promise((resolve) => setTimeout(resolve));
+      const keyboard = scroller.scrollHeight - scroller.clientHeight;
+      expect(keyboard - resting).toBeGreaterThan(250);
+    });
+
+    it('keeps the composer pinned above the keyboard at the top of the post', async () => {
+      const { content, scroller, composer } = await mountLongThread();
+      document.documentElement.style.setProperty('--keyboard-inset-bottom', '320px');
+      await new Promise((resolve) => setTimeout(resolve));
+      scroller.scrollTop = 0;
+      await new Promise((resolve) => setTimeout(resolve));
+      const gap = window.innerHeight - composer.getBoundingClientRect().bottom;
+      expect(gap).toBeGreaterThan(250);
+      expect(gap).toBeLessThan(400);
+    });
+
+    it('lifts the composer only once when scrolled to the end with the keyboard open', async () => {
+      const { content, scroller, composer } = await mountLongThread();
+      document.documentElement.style.setProperty('--keyboard-inset-bottom', '320px');
+      await new Promise((resolve) => setTimeout(resolve));
+      scroller.scrollTop = scroller.scrollHeight;
+      await new Promise((resolve) => setTimeout(resolve));
+      const gap = window.innerHeight - composer.getBoundingClientRect().bottom;
+      // One keyboard height: the composer rests just above the keyboard, not
+      // doubled to two heights after the extra scroll room is consumed.
+      expect(gap).toBeGreaterThan(250);
+      expect(gap).toBeLessThan(400);
+    });
+
+    it('sits flush with the bottom edge when the keyboard is closed', async () => {
+      const { composer } = await mountLongThread();
+      expect(parseFloat(getComputedStyle(composer).bottom)).toBe(0);
+    });
+
   });
 
   it('should create and fetch the post by id', () => {
@@ -622,7 +780,9 @@ describe('PostDetailPage navigation', () => {
     );
     const postsApiSpy = jasmine.createSpyObj('PostsApiService', [
       'getPostById',
+      'getHashtagSuggestions',
     ]);
+    postsApiSpy.getHashtagSuggestions.and.returnValue(of({ items: [] }));
     postsApiSpy.getPostById.and.callFake((id: string) =>
       id === 'post-1'
         ? throwError(() => ({ status: 500, handled: false } as AppError))
@@ -749,7 +909,9 @@ describe('PostDetailPage as visitor', () => {
       'getPostById',
       'editPost',
       'deletePost',
+      'getHashtagSuggestions',
     ]);
+    postsApiSpy.getHashtagSuggestions.and.returnValue(of({ items: [] }));
     postsApiSpy.getPostById.and.returnValue(of(POST_DTO));
 
     const authSpy = jasmine.createSpyObj<AuthService>('AuthService', [], [

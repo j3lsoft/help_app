@@ -3,6 +3,16 @@
  * (write-time tokens starting with `#`, Unicode letters/digits/underscore).
  */
 
+import {
+  Observable,
+  catchError,
+  debounceTime,
+  distinctUntilChanged,
+  map,
+  of,
+  switchMap,
+} from 'rxjs';
+
 /** Hard cap the backend enforces per Post; extras are dropped silently. */
 export const HASHTAG_LIMIT = 10;
 
@@ -51,15 +61,72 @@ export function splitHashtagSegments(text: string): HashtagSegment[] {
 }
 
 /**
- * The trailing `#partial` being typed at the end of the caption, without the
- * `#`; `null` when the caret is not inside a hashtag token.
+ * The `#partial` being typed at the caret, without the `#`; `null` when the
+ * caret is not inside a hashtag token.
  */
-export function currentHashtagQuery(text: string): string | null {
-  const match = /#([\p{L}\p{N}_]*)$/u.exec(text);
+export function currentHashtagQuery({ text, caret }: ContentCaret): string | null {
+  const match = /#([\p{L}\p{N}_]*)$/u.exec(text.slice(0, caret));
   return match ? (match[1] ?? '') : null;
 }
 
-/** Replaces the trailing `#partial` with a completed `#tag` plus a space. */
-export function completeHashtagQuery(text: string, tag: string): string {
-  return text.replace(/#[\p{L}\p{N}_]*$/u, `#${tag} `);
+/** Content and the caret where the Author is typing inside it. */
+export interface ContentCaret {
+  text: string;
+  caret: number;
+}
+
+/** A completed hashtag plus the caret position just after it. */
+export interface HashtagCompletion {
+  text: string;
+  caret: number;
+}
+
+/**
+ * Replaces the `#partial` ending at the caret with `#hashtag` and a space
+ * (or none when the text after the caret already opens with whitespace).
+ */
+export function completeHashtag(
+  { text, caret }: ContentCaret,
+  hashtag: string
+): HashtagCompletion {
+  const before = text.slice(0, caret);
+  const after = text.slice(caret);
+  const match = /#[\p{L}\p{N}_]*$/u.exec(before);
+  if (!match) {
+    return { text, caret };
+  }
+  const tokenStart = before.length - match[0].length;
+  const spacer = /^\s/u.test(after) ? '' : ' ';
+  return {
+    text:
+      before.replace(/#[\p{L}\p{N}_]*$/u, `#${hashtag}${spacer}`) + after,
+    caret: tokenStart + 1 + hashtag.length + spacer.length,
+  };
+}
+
+interface HashtagSuggestApi {
+  getHashtagSuggestions(
+    prefix: string
+  ): Observable<{ items: readonly string[] }>;
+}
+
+/** One shared autocomplete pipeline for the Post, Comment and Reply composers. */
+export function hashtagSuggestions(
+  query$: Observable<string | null>,
+  api: HashtagSuggestApi,
+  limit: number = HASHTAG_LIMIT
+): Observable<readonly string[]> {
+  return query$.pipe(
+    debounceTime(300),
+    distinctUntilChanged(),
+    switchMap((query) => {
+      if (!query || [...query].length < 2) {
+        return of<readonly string[]>([]);
+      }
+      return api.getHashtagSuggestions(query).pipe(
+        map((response) => response.items.slice(0, limit)),
+        catchError(() => of<readonly string[]>([]))
+      );
+    })
+  );
 }

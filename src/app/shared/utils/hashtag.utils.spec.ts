@@ -1,6 +1,6 @@
 import {
   HASHTAG_LIMIT,
-  completeHashtagQuery,
+  completeHashtag,
   countHashtags,
   currentHashtagQuery,
   extractHashtags,
@@ -36,15 +36,35 @@ describe('hashtag.utils', () => {
     expect(splitHashtagSegments('plain text')).toEqual([{ text: 'plain text' }]);
   });
 
-  it('should read the trailing partial tag being typed', () => {
-    expect(currentHashtagQuery('hello #trav')).toBe('trav');
-    expect(currentHashtagQuery('hello #')).toBe('');
-    expect(currentHashtagQuery('hello #tag done')).toBeNull();
+  const at = (text: string, caret: number = text.length) => ({ text, caret });
+
+  it('should read the trailing partial hashtag being typed', () => {
+    expect(currentHashtagQuery(at('hello #trav'))).toBe('trav');
+    expect(currentHashtagQuery(at('hello #'))).toBe('');
+    expect(currentHashtagQuery(at('hello #tag done'))).toBeNull();
   });
 
-  it('should complete the trailing partial tag with a space', () => {
-    expect(completeHashtagQuery('hello #trav', 'travel')).toBe(
-      'hello #travel '
-    );
+  it('should complete the trailing partial hashtag with a space', () => {
+    expect(completeHashtag(at('hello #trav'), 'travel')).toEqual({
+      text: 'hello #travel ',
+      caret: 14,
+    });
+  });
+
+  it('should read the partial hashtag at the caret, not only at the end', () => {
+    expect(currentHashtagQuery(at('hola #tra mundo', 9))).toBe('tra');
+    expect(currentHashtagQuery(at('hola #tra mundo'))).toBeNull();
+    expect(currentHashtagQuery(at('hola #done #par', 15))).toBe('par');
+  });
+
+  it('should complete a partial hashtag at the caret keeping the trailing text', () => {
+    expect(completeHashtag(at('hola #tra mundo', 9), 'travel')).toEqual({
+      text: 'hola #travel mundo',
+      caret: 12,
+    });
+    expect(completeHashtag(at('hola #trav'), 'travel')).toEqual({
+      text: 'hola #travel ',
+      caret: 13,
+    });
   });
 });

@@ -19,6 +19,12 @@
     display: flex;
     flex-direction: column;
     flex: 1 0 auto;
+    // Reserves the measured height of the fixed composer (which grows in
+    // Reply mode and with auto-grow) plus the keyboard lift, so the last
+    // comment is never hidden behind it at any draft size.
+    padding-bottom: calc(
+      var(--keyboard-inset-bottom, 0px) + var(--comments-composer-height, 64px) + 8px
+    );
   }
 
   &__empty {
@@ -346,34 +352,90 @@
     }
   }
 
-  // Sticky at the bottom of the viewport while the section is on screen:
-  // the instrument of the task follows the reader instead of waiting at the
-  // top of the thread.
+  // Fixed to the viewport: the composing instrument stays still and visible
+  // at every scroll position, including the top of a Post with images. A
+  // sticky composer is clamped by its containing block and drifts; here the
+  // keyboard lifts it with `bottom` (never a second transform), so the
+  // keyboard height is counted exactly once.
   &__composer {
-    position: sticky;
-    bottom: 0;
-    z-index: 1;
+    position: fixed;
+    // Flush with the viewport edge: no margin above the keyboard when open,
+    // and no dead strip below the row when closed.
+    bottom: var(--keyboard-inset-bottom, 0px);
+    left: 50%;
+    width: min(calc(100vw - 32px), 680px);
+    transform: translateX(-50%);
+    // The carousel's floating dots sit at z-index 2; this band paints above
+    // them when the keyboard lifts it over an image.
+    z-index: 3;
     display: flex;
     flex-wrap: wrap;
-    align-items: flex-start;
+    align-items: center;
     gap: 10px;
-    padding: 14px 0 calc(14px + env(safe-area-inset-bottom));
+    // Breathing room above and below the row, also while the keyboard is open.
+    padding: 10px 0;
     margin-top: 4px;
     background: var(--whiteColor);
-    border-top: 1px solid rgba(4, 19, 49, 0.16);
+
+    // Full-bleed separator: it belongs to the viewport, not to the centred
+    // band, so it must not change the position of the controls inside.
+    &::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 50%;
+      width: 100vw;
+      height: 1px;
+      background: rgba(4, 19, 49, 0.16);
+      transform: translateX(-50%);
+      pointer-events: none;
+    }
   }
 
   &__suggestions {
     position: absolute;
-    bottom: calc(100% + 6px);
-    left: 0;
-    right: 0;
+    // Sits flush above the composer row, aligned with the text being typed.
+    bottom: 100%;
+    // True full-bleed: centers a viewport-wide panel on the composer,
+    // which both host pages center horizontally (post-detail caps the
+    // article at 680px, comment-thread spans the content width).
+    left: 50%;
+    right: auto;
+    width: 100vw;
+    transform: translateX(-50%);
     z-index: 20;
-    max-height: min(50vh, 360px);
+    // With the keyboard up the panel must fit the space above the lifted
+    // composer; the service publishes that height, otherwise use the resting
+    // cap. It scrolls internally instead of hiding behind the keyboard.
+    max-height: min(50vh, 360px, var(--keyboard-available-height, 50vh));
     overflow-y: auto;
     background: var(--ion-item-background, var(--whiteColor));
     border-radius: 12px;
     box-shadow: 0 8px 24px rgba(4, 19, 49, 0.18);
+  }
+
+  // Hashtag completions share the suggestions panel with the mention
+  // picker: plain rows, same rhythm as `.mention-picker__row`.
+  &__hashtags {
+    display: flex;
+    flex-direction: column;
+  }
+
+  &__hashtags-row {
+    width: 100%;
+    padding: 8px 16px;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    font-size: 14px;
+    text-align: left;
+    color: var(--ion-text-color, var(--blackColor));
+    -webkit-tap-highlight-color: transparent;
+
+    &:focus-visible {
+      outline: 2px solid var(--primaryColor);
+      outline-offset: -2px;
+    }
   }
 
   &__composer-body {
@@ -404,8 +466,8 @@
   // The composer avatar matches the send button's 44px so the input row
   // reads as one balanced band; it stays centred as the textarea grows.
   &__composer .comments__avatar-wrap {
-    width: 44px;
-    height: 44px;
+    width: 48px;
+    height: 48px;
     align-self: center;
   }
 
@@ -415,13 +477,19 @@
 
   &__input {
     width: 100%;
+    min-height: 48px;
     --background: transparent;
     --border-radius: 16px;
     --padding-start: 16px;
     --padding-end: 16px;
-    --padding-top: 12px;
-    --padding-bottom: 12px;
+    --padding-top: 14px;
+    --padding-bottom: 14px;
     --color: transparent;
+    // The visible text is drawn by the mirror behind this textarea, but the
+    // placeholder and the caret must stay opaque: they inherit the transparent
+    // text color otherwise and vanish while typing.
+    --placeholder-color: var(--darkGrayColor);
+    caret-color: var(--blackColor);
     position: relative;
     z-index: 1;
     border: none;
@@ -433,11 +501,11 @@
   &__send {
     display: inline-flex;
     flex: 0 0 auto;
-    align-self: flex-end;
+    align-self: center;
     align-items: center;
     justify-content: center;
-    width: 44px;
-    height: 44px;
+    width: 48px;
+    height: 48px;
     padding: 0;
     background: var(--primaryColor);
     border: none;

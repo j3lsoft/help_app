@@ -438,7 +438,7 @@ describe('ComposerPage', () => {
     tick(300);
   }));
 
-  it('should not query suggestions for a partial tag shorter than 2 chars', fakeAsync(() => {
+  it('should not query suggestions for a partial hashtag shorter than 2 chars', fakeAsync(() => {
     component.form.setValue({ caption: 'hello #t' });
     tick(300);
 
@@ -467,11 +467,19 @@ describe('ComposerPage', () => {
     expect(component.mentionSuggestions()).toEqual([ana]);
 
     fixture.detectChanges();
-    const panel = (fixture.nativeElement as HTMLElement).querySelector(
+    const input = (fixture.nativeElement as HTMLElement).querySelector(
+      '.composer-caption__input'
+    ) as HTMLElement;
+    const panel = input.querySelector(
       '.composer-caption__suggestions'
     ) as HTMLElement;
     expect(panel).not.toBeNull();
+    // Dropdown anchored below the editor, not the comments-style overlay
+    // floating above the input.
     expect(getComputedStyle(panel).position).toBe('absolute');
+    expect(
+      input.querySelector('.composer-caption__editor')?.nextElementSibling
+    ).toBe(panel);
     tick(300);
   }));
 

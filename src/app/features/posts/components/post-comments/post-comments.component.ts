@@ -9,6 +9,7 @@ import {
   input,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NgTemplateOutlet } from '@angular/common';
@@ -37,6 +38,11 @@ import { MentionPickerComponent } from '@shared/components/mention-picker/mentio
 import { MentionHighlightComponent } from '@shared/components/mention-highlight/mention-highlight.component';
 import { MentionSuggestion } from '@shared/models/mention.model';
 import {
+  completeHashtag,
+  currentHashtagQuery,
+  hashtagSuggestions as hashtagSuggestionsPipeline,
+} from '@shared/utils/hashtag.utils';
+import {
   completeMention,
   mentionSuggestions,
   readMentionQuery,
@@ -47,6 +53,7 @@ import { ErrorFacade } from '@core/errors/facades/error.facade';
 import { COMMENTS_ERROR_MAP } from '../../errors/comments-error.config';
 import { CommentView } from '../../models/comment-view.model';
 import { CommentsStore } from '../../services/comments.store';
+import { PostsApiService } from '../../services/posts-api.service';
 
 /**
  * Inline comments of a Post, backed by the comments API. Roots load eagerly
@@ -58,6 +65,9 @@ import { CommentsStore } from '../../services/comments.store';
  * it stays readable. Deletes answer the Viewer's own hold on a comment.
  */
 const REPLY_INDENT_LEVELS = 1;
+
+/** The suggest endpoints return up to 10 matches; comments show the first few. */
+const SUGGESTION_LIMIT = 3;
 
 /**
  * The inline comments section of a Post: one recursive node template, a
@@ -88,8 +98,12 @@ export class PostCommentsComponent {
   private readonly alertController = inject(AlertController);
   private readonly router = inject(Router);
   private readonly profileApi = inject(ProfileApiService);
+  private readonly postsApi = inject(PostsApiService);
   private readonly elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly composerRef = viewChild<ElementRef<HTMLElement>>('composerRoot');
+  /** Measured height of the fixed band; the thread reserves exactly this much. */
+  readonly composerHeight = signal(64);
 
   readonly postId = input.required<string>();
 
@@ -111,8 +125,11 @@ export class PostCommentsComponent {
   readonly composerError = signal<string | null>(null);
   /** Usernames matching the `@prefix` being typed in the draft. */
   readonly mentionSuggestions = signal<readonly MentionSuggestion[]>([]);
+  /** Tags matching the `#partial` being typed in the draft. */
+  readonly hashtagSuggestions = signal<readonly string[]>([]);
   private readonly mentionQueryChange = new Subject<string | null>();
-  private mentionCaret: number | null = null;
+  private readonly hashtagQueryChange = new Subject<string | null>();
+  private caret: number | null = null;
   /** Announced through the live region: posting outcome for assistive tech. */
   readonly status = signal('');
 
@@ -183,7 +200,31 @@ export class PostCommentsComponent {
     // A failed lookup clears the picker; short prefixes never hit the API.
     mentionSuggestions(this.mentionQueryChange, this.profileApi)
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((items) => this.mentionSuggestions.set(items));
+      .subscribe((items) =>
+        this.mentionSuggestions.set(items.slice(0, SUGGESTION_LIMIT))
+      );
+    // Ambient hashtag completions share the Post/Reply pipeline: a failed
+    // lookup clears the row instead of interrupting the author.
+    hashtagSuggestionsPipeline(
+      this.hashtagQueryChange,
+      this.postsApi,
+      SUGGESTION_LIMIT
+    )
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((items) => this.hashtagSuggestions.set(items));
+    // The band grows with the Reply strip and auto-grow, so its reserved
+    // space is measured instead of assumed.
+    effect(() => {
+      const el = this.composerRef()?.nativeElement;
+      if (!el || typeof ResizeObserver === 'undefined') {
+        return;
+      }
+      const observer = new ResizeObserver(() =>
+        this.composerHeight.set(Math.ceil(el.getBoundingClientRect().height))
+      );
+      observer.observe(el);
+      this.destroyRef.onDestroy(() => observer.disconnect());
+    });
     // A pending hold must not fire its dialog after the view is gone.
     this.destroyRef.onDestroy(() => this.cancelPress());
   }
@@ -197,9 +238,32 @@ export class PostCommentsComponent {
       this.store.setDraft(this.postId(), value);
     }
     readMentionQuery(target, value, (query, caret) => {
-      this.mentionCaret = caret;
+      this.caret = caret;
       this.mentionQueryChange.next(query);
+      this.hashtagQueryChange.next(currentHashtagQuery({ text: value, caret }));
     });
+  }
+
+  /** Completes the `#partial` ending at the caret with the picked hashtag. */
+  applyHashtagSuggestion(hashtag: string): void {
+    const draft = this.draft();
+    const completion = completeHashtag(
+      { text: draft, caret: this.caret ?? draft.length },
+      hashtag
+    );
+    if (completion.text === draft) {
+      this.hashtagSuggestions.set([]);
+      this.hashtagQueryChange.next(null);
+      return;
+    }
+    this.store.setDraft(this.postId(), completion.text);
+    const textarea = this.commentTextarea();
+    if (textarea) {
+      textarea.value = completion.text;
+    }
+    this.hashtagSuggestions.set([]);
+    this.hashtagQueryChange.next(null);
+    restoreMentionFocus(textarea, completion.caret, completion.text);
   }
 
   /** Completes the `@partial` ending at the caret with the chosen Username. */
@@ -207,7 +271,7 @@ export class PostCommentsComponent {
     const completion = completeMention(
       this.draft(),
       user.username,
-      this.mentionCaret ?? undefined
+      this.caret ?? undefined
     );
     this.store.setDraft(this.postId(), completion.text);
     const textarea = this.commentTextarea();
@@ -215,15 +279,17 @@ export class PostCommentsComponent {
       textarea.value = completion.text;
     }
     this.mentionSuggestions.set([]);
-    this.mentionCaret = completion.caret;
+    this.hashtagSuggestions.set([]);
+    this.hashtagQueryChange.next(null);
+    this.caret = completion.caret;
     this.mentionQueryChange.next(null);
     restoreMentionFocus(textarea, completion.caret, completion.text);
   }
 
-  /** A tapped Hashtag opens the same tag page as posts and the post detail. */
-  goToHashtag(tag: string): void {
-    if (tag) {
-      void this.router.navigateByUrl(`/hashtag/${tag}`);
+  /** A tapped Hashtag opens its hashtag page, as in posts and the post detail. */
+  goToHashtag(hashtag: string): void {
+    if (hashtag) {
+      void this.router.navigateByUrl(`/hashtag/${hashtag}`);
     }
   }
 
@@ -258,7 +324,9 @@ export class PostCommentsComponent {
       );
       this.store.setDraft(this.postId(), '');
       this.mentionSuggestions.set([]);
+      this.hashtagSuggestions.set([]);
       this.mentionQueryChange.next(null);
+      this.hashtagQueryChange.next(null);
       // The composer rests on the thread root when one heads the view:
       // resetting to `null` would demote the next post to a root comment
       // the thread view never renders.

@@ -31,13 +31,7 @@ import {
   imageOutline,
 } from 'ionicons/icons';
 import {
-  catchError,
-  debounceTime,
-  distinctUntilChanged,
-  EMPTY,
-  map,
   Subject,
-  switchMap,
 } from 'rxjs';
 import { CameraService } from '@core/services/camera/camera.service';
 import { LoggerService } from '@core/services/logger.service';
@@ -54,9 +48,10 @@ import { MentionHighlightComponent } from '@shared/components/mention-highlight/
 import { MentionSuggestion } from '@shared/models/mention.model';
 import {
   HASHTAG_LIMIT,
-  completeHashtagQuery,
+  completeHashtag,
   countHashtags,
   currentHashtagQuery,
+  hashtagSuggestions as hashtagSuggestionsPipeline,
 } from '@shared/utils/hashtag.utils';
 import {
   completeMention,
@@ -166,8 +161,8 @@ export class ComposerPage implements ViewWillLeave {
   /** Draft text for the inline mention highlighter. */
   readonly draftText = computed(() => this.contentSignal().caption);
 
-  /** Tag completions for the `#partial` being typed at the end of the caption. */
-  readonly hashtagSuggestions = signal<string[]>([]);
+  /** Hashtag completions for the `#partial` being typed at the end of the caption. */
+  readonly hashtagSuggestions = signal<readonly string[]>([]);
   readonly hashtagLimit = HASHTAG_LIMIT;
   readonly hashtagCount = computed(() =>
     countHashtags(this.contentSignal().caption)
@@ -205,31 +200,17 @@ export class ComposerPage implements ViewWillLeave {
       .subscribe(() => {
         const { caption } = this.form.getRawValue();
         this.contentSignal.set(this.form.getRawValue());
-        this.hashtagQueryChange.next(currentHashtagQuery(caption));
+        this.hashtagQueryChange.next(
+          currentHashtagQuery({ text: caption, caret: caption.length })
+        );
         this.mentionCaret = caption.length;
         this.mentionQueryChange.next(currentMentionQuery(caption));
       });
 
-    // Ambient completions: a failed lookup clears the row instead of toasting.
-    this.hashtagQueryChange
-      .pipe(
-        debounceTime(300),
-        distinctUntilChanged(),
-        switchMap((query) => {
-          if (!query || query.length < 2) {
-            this.hashtagSuggestions.set([]);
-            return EMPTY;
-          }
-          return this.postsApi.getHashtagSuggestions(query).pipe(
-            map((response) => response.items),
-            catchError(() => {
-              this.hashtagSuggestions.set([]);
-              return EMPTY;
-            })
-          );
-        }),
-        takeUntilDestroyed(this.destroyRef)
-      )
+    // Ambient completions share the Comment/Reply pipeline: a failed lookup
+    // clears the row instead of interrupting the author.
+    hashtagSuggestionsPipeline(this.hashtagQueryChange, this.postsApi, HASHTAG_LIMIT)
+      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((items) => this.hashtagSuggestions.set(items));
 
     // A failed username lookup clears the picker instead of interrupting the
@@ -239,10 +220,15 @@ export class ComposerPage implements ViewWillLeave {
       .subscribe((items) => this.mentionSuggestions.set(items));
   }
 
-  /** Completes the trailing `#partial` with the picked tag. */
-  applyHashtagSuggestion(tag: string): void {
+  /** Completes the trailing `#partial` with the picked hashtag. */
+  applyHashtagSuggestion(hashtag: string): void {
     const { caption } = this.form.getRawValue();
-    this.form.setValue({ caption: completeHashtagQuery(caption, tag) });
+    this.form.setValue({
+      caption: completeHashtag(
+        { text: caption, caret: caption.length },
+        hashtag
+      ).text,
+    });
     this.hashtagSuggestions.set([]);
   }
 

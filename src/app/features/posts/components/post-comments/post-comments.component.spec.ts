@@ -16,6 +16,7 @@ import { CommentResponseDto, PaginatedCommentsResponseDto } from '../../models/c
 import { CommentView } from '../../models/comment-view.model';
 import { CommentsApiService } from '../../services/comments-api.service';
 import { CommentsStore } from '../../services/comments.store';
+import { PostsApiService } from '../../services/posts-api.service';
 import { PostCommentsComponent } from './post-comments.component';
 
 const VIEWER = {
@@ -76,6 +77,8 @@ describe('PostCommentsComponent', () => {
   let component: PostCommentsComponent;
   let fixture: ComponentFixture<PostCommentsComponent>;
   let api: jasmine.SpyObj<CommentsApiService>;
+  let postsApi: jasmine.SpyObj<PostsApiService>;
+  let profileApi: jasmine.SpyObj<ProfileApiService>;
   let errorFacade: jasmine.SpyObj<ErrorFacade>;
   let alertController: jasmine.SpyObj<AlertController>;
   let router: jasmine.SpyObj<Router>;
@@ -91,6 +94,14 @@ describe('PostCommentsComponent', () => {
     ]);
     api.getRoots.and.returnValue(of({ items: [dto('c1')], nextCursor: null }));
     api.getReplies.and.returnValue(of({ items: [], nextCursor: null }));
+    postsApi = jasmine.createSpyObj<PostsApiService>('PostsApiService', [
+      'getHashtagSuggestions',
+    ]);
+    postsApi.getHashtagSuggestions.and.returnValue(of({ items: [] }));
+    profileApi = jasmine.createSpyObj<ProfileApiService>('ProfileApiService', [
+      'suggestUsernames',
+    ]);
+    profileApi.suggestUsernames.and.returnValue(of({ items: [] }));
     errorFacade = jasmine.createSpyObj('ErrorFacade', ['handle', 'getMessage']);
     errorFacade.getMessage.and.returnValue('Check your comment and try again.');
     alertController = jasmine.createSpyObj('AlertController', ['create']);
@@ -109,14 +120,13 @@ describe('PostCommentsComponent', () => {
       providers: [
         { provide: AuthService, useValue: authSpy },
         { provide: CommentsApiService, useValue: api },
+        { provide: PostsApiService, useValue: postsApi },
         { provide: ErrorFacade, useValue: errorFacade },
         { provide: AlertController, useValue: alertController },
         { provide: Router, useValue: router },
         {
           provide: ProfileApiService,
-          useValue: jasmine.createSpyObj('ProfileApiService', {
-            suggestUsernames: of({ items: [] }),
-          }),
+          useValue: profileApi,
         },
         {
           provide: LoggerService,
@@ -136,6 +146,11 @@ describe('PostCommentsComponent', () => {
     fixture.componentRef.setInput('postId', 'post-1');
     fixture.detectChanges();
   }));
+
+  afterEach(() => {
+    document.documentElement.style.removeProperty('--keyboard-inset-bottom');
+    document.documentElement.style.removeProperty('--keyboard-available-height');
+  });
 
   function reEnter(postId: string): {
     fixture: ComponentFixture<PostCommentsComponent>;
@@ -247,6 +262,76 @@ describe('PostCommentsComponent', () => {
     ) as HTMLElement;
     expect(panel).not.toBeNull();
     expect(getComputedStyle(panel).position).toBe('absolute');
+  });
+
+  describe('hashtag and mention autocomplete', () => {
+    it('shows hashtag suggestions above the input while typing a #partial', fakeAsync(() => {
+      postsApi.getHashtagSuggestions.and.returnValue(
+        of({ items: ['travel', 'travels', 'travelbug', 'traveler', 'travels'] })
+      );
+      component.onDraftInput({
+        target: { value: 'nice #tra', selectionStart: 9 },
+      } as unknown as Event);
+      tick(300);
+      fixture.detectChanges();
+
+      expect(postsApi.getHashtagSuggestions).toHaveBeenCalledWith('tra');
+      const rows = (
+        fixture.nativeElement as HTMLElement
+      ).querySelectorAll('.comments__hashtags-row');
+      // The endpoint returns up to 10; the comment composer caps at 3 rows.
+      expect(rows.length).toBe(3);
+      expect(rows[0].textContent).toContain('#travel');
+    }));
+
+    it('caps mention suggestions at three rows like the hashtag ones', fakeAsync(() => {
+      profileApi.suggestUsernames.and.returnValue(
+        of({
+          items: [1, 2, 3, 4, 5].map((n) => ({
+            id: `u${n}`,
+            username: `user${n}`,
+            displayName: `User ${n}`,
+            avatarUrl: null,
+          })),
+        })
+      );
+      component.onDraftInput({
+        target: { value: 'hi @us', selectionStart: 6 },
+      } as unknown as Event);
+      tick(300);
+
+      expect(profileApi.suggestUsernames).toHaveBeenCalledWith('us');
+      expect(component.mentionSuggestions().length).toBe(3);
+    }));
+
+    it('does not query hashtag suggestions for prefixes under two characters', fakeAsync(() => {
+      component.onDraftInput({
+        target: { value: 'nice #t', selectionStart: 7 },
+      } as unknown as Event);
+      tick(300);
+
+      expect(postsApi.getHashtagSuggestions).not.toHaveBeenCalled();
+      expect(component.hashtagSuggestions()).toEqual([]);
+    }));
+
+    it('completes the hashtag at the caret and keeps the trailing text', fakeAsync(() => {
+      component.onDraftInput({
+        target: { value: 'hola #tra mundo', selectionStart: 9 },
+      } as unknown as Event);
+      tick(300);
+
+      component.applyHashtagSuggestion('travel');
+      tick(300);
+
+      expect(component.draft()).toBe('hola #travel mundo');
+      expect(component.hashtagSuggestions()).toEqual([]);
+
+      const host = fixture.nativeElement.querySelector('ion-textarea') as HTMLElement;
+      const native = (host.shadowRoot?.querySelector('textarea') ??
+        host.querySelector('textarea')) as HTMLTextAreaElement;
+      expect(native.selectionStart).toBe(12);
+    }));
+
   });
 
   it('highlights @username tokens in the comment draft but not email addresses', () => {
@@ -1093,7 +1178,7 @@ describe('PostCommentsComponent', () => {
     expect(meta.querySelector('.comments__author')).toBeNull();
 
     // Feed rows use the smaller avatar; the composer matches the send
-    // button's 44px so the row reads balanced.
+    // button's 48px so the row reads balanced.
     const rowAvatar = host.querySelector(
       '.comments__node .comments__avatar-wrap'
     ) as HTMLElement;
@@ -1102,7 +1187,7 @@ describe('PostCommentsComponent', () => {
       '.comments__composer .comments__avatar-wrap'
     ) as HTMLElement;
     expect(Math.round(parseFloat(getComputedStyle(composerAvatar).width))).toBe(
-      44
+      48
     );
   });
 
@@ -1268,7 +1353,104 @@ describe('PostCommentsComponent', () => {
     expect(
       list.compareDocumentPosition(composer) & Node.DOCUMENT_POSITION_FOLLOWING
     ).toBeTruthy();
-    expect(getComputedStyle(composer).position).toBe('sticky');
+    expect(getComputedStyle(composer).position).toBe('fixed');
+  });
+
+  it('keeps the placeholder and the caret visible over the transparent text mirror', () => {
+    const input = (fixture.nativeElement as HTMLElement).querySelector(
+      'ion-textarea'
+    ) as HTMLElement;
+    const style = getComputedStyle(input);
+
+    expect(style.getPropertyValue('--placeholder-color').trim()).not.toBe('');
+    expect(style.getPropertyValue('--placeholder-color').trim()).not.toBe(
+      'transparent'
+    );
+    expect(style.caretColor).not.toBe('transparent');
+    expect(style.caretColor).not.toBe('rgba(0, 0, 0, 0)');
+  });
+
+  it('lifts the sticky composer by the keyboard inset published on the root', () => {
+    const composer = (fixture.nativeElement as HTMLElement).querySelector(
+      '.comments__composer'
+    ) as HTMLElement;
+
+    document.documentElement.style.setProperty('--keyboard-inset-bottom', '320px');
+    fixture.detectChanges();
+
+    expect(parseFloat(getComputedStyle(composer).bottom)).toBeGreaterThanOrEqual(320);
+  });
+
+  it('caps the suggestion panel to the space above the lifted composer', () => {
+    component.mentionSuggestions.set([
+      { id: 'u1', username: 'ishan', displayName: 'Ishan', avatarUrl: null },
+    ]);
+    document.documentElement.style.setProperty(
+      '--keyboard-available-height',
+      '120px'
+    );
+    fixture.detectChanges();
+
+    const panel = (fixture.nativeElement as HTMLElement).querySelector(
+      '.comments__suggestions'
+    ) as HTMLElement;
+
+    expect(panel).not.toBeNull();
+    expect(getComputedStyle(panel).maxHeight).toBe('120px');
+  });
+
+  it('centers the composer controls vertically with a compact bottom padding', () => {
+    const host = fixture.nativeElement as HTMLElement;
+    const composer = host.querySelector('.comments__composer') as HTMLElement;
+    const send = composer.querySelector('.comments__send') as HTMLElement;
+    const avatar = composer.querySelector('.comments__avatar-wrap') as HTMLElement;
+
+    const box = composer.getBoundingClientRect();
+    const mid = (e: HTMLElement): number => {
+      const r = e.getBoundingClientRect();
+      return r.top + r.height / 2;
+    };
+    expect(getComputedStyle(composer).alignItems).toBe('center');
+    expect(getComputedStyle(send).alignSelf).toBe('center');
+    expect(getComputedStyle(avatar).alignSelf).toBe('center');
+    expect(getComputedStyle(composer).paddingTop).toBe(getComputedStyle(composer).paddingBottom);
+    expect(Math.abs(mid(send) - (box.top + box.height / 2))).toBeLessThan(1.5);
+    expect(Math.abs(mid(avatar) - (box.top + box.height / 2))).toBeLessThan(1.5);
+  });
+
+
+
+  it('reserves the measured band height, including the Reply strip', async () => {
+    const host = fixture.nativeElement as HTMLElement;
+    const thread = host.querySelector('.comments__thread') as HTMLElement;
+    const composer = host.querySelector('.comments__composer') as HTMLElement;
+    const restingHeight = composer.getBoundingClientRect().height;
+    const restingPadding = parseFloat(getComputedStyle(thread).paddingBottom);
+
+    expect(restingHeight).toBeGreaterThan(0);
+    expect(restingPadding).toBeGreaterThanOrEqual(restingHeight);
+
+    component.startReply(root('c1', { authorName: 'Bob Demo' }));
+    fixture.detectChanges();
+    await new Promise((resolve) => setTimeout(resolve));
+    fixture.detectChanges();
+
+    expect(composer.getBoundingClientRect().height).toBeGreaterThan(restingHeight);
+    expect(parseFloat(getComputedStyle(thread).paddingBottom)).toBeGreaterThan(
+      restingPadding
+    );
+  });
+
+  it('draws a full-width separator without moving the composer controls', () => {
+    const host = fixture.nativeElement as HTMLElement;
+    const composer = host.querySelector('.comments__composer') as HTMLElement;
+    const before = getComputedStyle(composer, '::before');
+    const input = composer.querySelector('ion-textarea') as HTMLElement;
+
+    expect(getComputedStyle(composer).borderTopWidth).toBe('0px');
+    expect(parseFloat(before.width)).toBeGreaterThanOrEqual(window.innerWidth - 1);
+    expect(parseFloat(getComputedStyle(input).getPropertyValue('--padding-top'))).toBeGreaterThan(0);
+    expect(parseFloat(getComputedStyle(input).getPropertyValue('--padding-bottom'))).toBeGreaterThan(0);
   });
 
   it('should not render a comments heading or count above the composer', () => {

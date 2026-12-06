@@ -11,6 +11,7 @@ import { ProfileApiService } from '@features/profile/services/profile-api.servic
 import { ErrorFacade } from '@core/errors/facades/error.facade';
 import { LoggerService } from '@core/services/logger.service';
 import { CommentsApiService } from '../../services/comments-api.service';
+import { PostsApiService } from '../../services/posts-api.service';
 import { CommentView } from '../../models/comment-view.model';
 import { PostCommentsComponent } from '../../components/post-comments/post-comments.component';
 import { CommentThreadPage } from './comment-thread.page';
@@ -83,6 +84,12 @@ describe('CommentThreadPage', () => {
             'getReplies',
             'remove',
           ]),
+        },
+        {
+          provide: PostsApiService,
+          useValue: jasmine.createSpyObj('PostsApiService', {
+            getHashtagSuggestions: of({ items: [] }),
+          }),
         },
         {
           provide: ProfileApiService,
