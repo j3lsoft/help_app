@@ -248,6 +248,51 @@ describe('PostDetailPage', () => {
     return before - after;
   }
 
+  describe('post author profile', () => {
+    async function mount(dto: PostResponseDto): Promise<HTMLElement> {
+      postsApiSpy.getPostById.and.returnValue(of(dto));
+      const next = TestBed.createComponent(PostDetailPage);
+      next.detectChanges();
+      await next.whenStable();
+      await new Promise((resolve) => setTimeout(resolve));
+      next.detectChanges();
+      return next.nativeElement as HTMLElement;
+    }
+
+    it('opens the author PublicProfile by Username', async () => {
+      const host = await mount({ ...POST_DTO, authorId: 'user-2' });
+      const link = host.querySelector('.detail__author--link') as HTMLElement;
+      expect(link).not.toBeNull();
+      expect(link.getAttribute('aria-label')).toBe('View profile of Author');
+      link.click();
+      expect(routerSpy.navigate).toHaveBeenCalledWith([
+        '/user-profile',
+        'author',
+      ]);
+    });
+
+    it('opens the Viewer own profile for the Viewer post', async () => {
+      const host = await mount(POST_DTO);
+      const link = host.querySelector('.detail__author--link') as HTMLElement;
+      expect(link).not.toBeNull();
+      expect(link.getAttribute('aria-label')).toBe('Your profile');
+      link.click();
+      expect(routerSpy.navigate).toHaveBeenCalledWith(['/tabs/profile']);
+    });
+
+    it('keeps an empty author block non-interactive', async () => {
+      const host = await mount({
+        ...POST_DTO,
+        authorId: 'user-2',
+        author: { id: '', username: '', displayName: '', avatarUrl: null },
+      });
+      expect(host.querySelector('.detail__author--link')).toBeNull();
+      expect(host.querySelector('.detail__author')?.textContent).toContain(
+        'Unknown author'
+      );
+    });
+  });
+
   describe('comments composer with the keyboard', () => {
     it('lifts the composer by the keyboard inset with and without images', async () => {
       expect(await liftFromKeyboardInset('post-no-image')).toBeGreaterThan(250);

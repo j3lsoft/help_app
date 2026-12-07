@@ -300,6 +300,26 @@ export class PostCommentsComponent {
     }
   }
 
+  /**
+   * A tapped author avatar or name opens their PublicProfile by Username;
+   * the Viewer's own author block opens their profile instead. Tombstones
+   * and blocks without a Username stay non-interactive placeholders.
+   */
+  goToAuthor(comment: CommentView): void {
+    if (!comment.authorUsername) {
+      return;
+    }
+    void this.router.navigate(
+      this.isOwn(comment) ? ['/tabs/profile'] : ['/user-profile', comment.authorUsername]
+    );
+  }
+
+  authorProfileLabel(comment: CommentView): string {
+    return this.isOwn(comment)
+      ? 'Your profile'
+      : `View profile of ${comment.authorName}`;
+  }
+
   /** Enter posts the comment; Shift+Enter keeps inserting a newline. */
   onKeydown(event: KeyboardEvent): void {
     if (event.key !== 'Enter' || event.shiftKey || event.isComposing) {

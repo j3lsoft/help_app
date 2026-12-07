@@ -43,6 +43,7 @@ function root(id: string, overrides: Partial<CommentView> = {}): CommentView {
     isRemoved: false,
     authorId: 'user-18',
     authorName: 'Ishan',
+    authorUsername: 'ishankhatri',
     authorAvatar: '',
     createdAt: '2026-11-15T10:00:00Z',
     replyCount: 0,
@@ -106,7 +107,7 @@ describe('PostCommentsComponent', () => {
     errorFacade.getMessage.and.returnValue('Check your comment and try again.');
     alertController = jasmine.createSpyObj('AlertController', ['create']);
     alertController.create.and.resolveTo({ present: () => Promise.resolve() } as never);
-    router = jasmine.createSpyObj<Router>('Router', ['navigateByUrl']);
+    router = jasmine.createSpyObj<Router>('Router', ['navigateByUrl', 'navigate']);
 
     const authSpy = jasmine.createSpyObj<AuthService>('AuthService', [], [
       'currentUser',
@@ -195,6 +196,90 @@ describe('PostCommentsComponent', () => {
     const host = fixture.nativeElement as HTMLElement;
     expect(host.querySelectorAll('.comments__item').length).toBe(1);
     expect(host.textContent).toContain('Nice one...');
+  });
+
+  it('opens the commenter profile when the author name or avatar is tapped', () => {
+    store.loadRoots('post-1');
+    fixture.detectChanges();
+
+    const host = fixture.nativeElement as HTMLElement;
+    const link = host.querySelector('.comments__author-link') as HTMLElement;
+    expect(link).not.toBeNull();
+    expect(link.getAttribute('aria-label')).toBe('View profile of Ishan');
+
+    (link.querySelector('.comments__avatar-wrap') as HTMLElement).click();
+    expect(router.navigate).toHaveBeenCalledWith([
+      '/user-profile',
+      'ishankhatri',
+    ]);
+
+    (link.querySelector('.comments__author') as HTMLElement).click();
+    expect(router.navigate).toHaveBeenCalledTimes(2);
+  });
+
+  it('opens the Viewer profile when the commenter is the Viewer', () => {
+    api.getRoots.and.returnValue(
+      of({ items: [dto('c1', { author: VIEWER_AUTHOR })], nextCursor: null })
+    );
+    store.loadRoots('post-1');
+    fixture.detectChanges();
+
+    const link = (fixture.nativeElement as HTMLElement).querySelector(
+      '.comments__author-link'
+    ) as HTMLElement;
+    expect(link.getAttribute('aria-label')).toBe('Your profile');
+    link.click();
+    expect(router.navigate).toHaveBeenCalledWith(['/tabs/profile']);
+  });
+
+  it('keeps an author without a Username as a non-interactive placeholder', () => {
+    api.getRoots.and.returnValue(
+      of({
+        items: [
+          dto('c1', {
+            author: {
+              id: 'user-18',
+              username: '',
+              displayName: 'Nameless',
+              avatarUrl: null,
+            },
+          }),
+        ],
+        nextCursor: null,
+      })
+    );
+    store.loadRoots('post-1');
+    fixture.detectChanges();
+
+    const host = fixture.nativeElement as HTMLElement;
+    expect(host.querySelector('.comments__author')?.textContent).toContain(
+      'Nameless'
+    );
+    expect(host.querySelector('.comments__author-link')).toBeNull();
+  });
+
+  it('renders a tombstone without a profile link', () => {
+    api.getRoots.and.returnValue(
+      of({
+        items: [
+          dto('gone', {
+            content: null,
+            mentions: [],
+            author: null,
+            removedAt: '2026-11-15T12:00:00Z',
+          }),
+        ],
+        nextCursor: null,
+      })
+    );
+    store.loadRoots('post-1');
+    fixture.detectChanges();
+
+    expect(
+      (fixture.nativeElement as HTMLElement).querySelector(
+        '.comments__author-link'
+      )
+    ).toBeNull();
   });
 
   it('shows a faithful skeleton while the first page is pending', () => {

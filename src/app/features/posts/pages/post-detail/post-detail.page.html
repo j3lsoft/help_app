@@ -86,7 +86,7 @@
       (keydown.escape)="closeMenu()"
     >
       <header class="detail__masthead">
-        <div class="detail__author">
+        <ng-template #authorIdentity>
           <span class="detail__avatar-wrap" aria-hidden="true">
             <span class="detail__avatar-fallback">{{ authorInitial() }}</span>
             @if (authorAvatar()) {
@@ -107,7 +107,21 @@
               </ion-text>
             }
           </div>
-        </div>
+        </ng-template>
+        @if (authorHandle()) {
+          <button
+            type="button"
+            class="detail__author detail__author--link"
+            (click)="goToAuthor()"
+            [attr.aria-label]="authorProfileLabel()"
+          >
+            <ng-container [ngTemplateOutlet]="authorIdentity"></ng-container>
+          </button>
+        } @else {
+          <div class="detail__author">
+            <ng-container [ngTemplateOutlet]="authorIdentity"></ng-container>
+          </div>
+        }
       </header>
 
       @if (menuOpen()) {

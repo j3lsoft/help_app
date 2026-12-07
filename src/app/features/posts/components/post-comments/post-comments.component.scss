@@ -196,6 +196,33 @@
     margin-right: 4px;
   }
 
+  // One control for the avatar and the name: the row keeps its social-feed
+  // look, while the thumb gets a 32px-tall target. The hold-to-delete gesture
+  // already ignores presses raised inside a button.
+  &__author-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 32px;
+    margin-right: 4px;
+    padding: 0;
+    background: none;
+    border: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+    vertical-align: middle;
+
+    & .comments__author {
+      margin-right: 0;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--primaryColor);
+      outline-offset: 2px;
+    }
+  }
+
   &__time {
     color: var(--darkGrayColor);
     font-size: 12px;

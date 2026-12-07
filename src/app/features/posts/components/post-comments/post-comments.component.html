@@ -168,25 +168,39 @@
           </ion-text>
         </div>
       } @else {
-        <span class="comments__avatar-wrap" aria-hidden="true">
-          <span class="comments__avatar-fallback">
-            {{ comment.authorName.charAt(0) }}
+        <ng-template #authorIdentity>
+          <span class="comments__avatar-wrap" aria-hidden="true">
+            <span class="comments__avatar-fallback">
+              {{ comment.authorName.charAt(0) }}
+            </span>
+            @if (comment.authorAvatar) {
+              <ion-img
+                [src]="comment.authorAvatar"
+                class="comments__avatar"
+                alt=""
+              ></ion-img>
+            }
           </span>
-          @if (comment.authorAvatar) {
-            <ion-img
-              [src]="comment.authorAvatar"
-              class="comments__avatar"
-              alt=""
-            ></ion-img>
-          }
-        </span>
+          <span class="blackColor14SemiBold comments__author">
+            {{ comment.authorName }}
+          </span>
+        </ng-template>
         <div class="comments__content">
           <!-- Feed-row layout: the author leads the text, the meta row
                carries the time and the reply action. -->
           <ion-text class="blackColor14Regular comments__text">
-            <span class="blackColor14SemiBold comments__author">
-              {{ comment.authorName }}
-            </span>
+            @if (comment.authorUsername) {
+              <button
+                type="button"
+                class="comments__author-link"
+                (click)="goToAuthor(comment)"
+                [attr.aria-label]="authorProfileLabel(comment)"
+              >
+                <ng-container [ngTemplateOutlet]="authorIdentity"></ng-container>
+              </button>
+            } @else {
+              <ng-container [ngTemplateOutlet]="authorIdentity"></ng-container>
+            }
             <app-expandable-text
               [text]="comment.text"
               [mentions]="comment.mentions ?? []"

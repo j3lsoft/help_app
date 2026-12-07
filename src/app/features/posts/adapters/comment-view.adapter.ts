@@ -19,6 +19,7 @@ export function toCommentView(dto: CommentResponseDto): CommentView {
     isRemoved,
     authorId: dto.author?.id ?? '',
     authorName: dto.author?.displayName || dto.author?.username || '',
+    authorUsername: dto.author?.username ?? '',
     authorAvatar: dto.author?.avatarUrl || '',
     createdAt: dto.createdAt,
     replyCount: dto.replyCount,

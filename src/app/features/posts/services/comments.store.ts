@@ -466,6 +466,7 @@ function tombstone(comment: CommentView): CommentView {
     text: '',
     authorId: '',
     authorName: '',
+    authorUsername: '',
     authorAvatar: '',
   };
 }

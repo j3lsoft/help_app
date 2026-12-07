@@ -34,6 +34,24 @@
     padding: 4px 0 8px;
   }
 
+  // Same masthead, now a single control when the author has a Username.
+  &__author--link {
+    width: 100%;
+    min-height: 44px;
+    margin: 0;
+    background: none;
+    border: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: 2px solid var(--primaryColor);
+      outline-offset: 2px;
+    }
+  }
+
   &__avatar-wrap {
     position: relative;
     flex: 0 0 auto;

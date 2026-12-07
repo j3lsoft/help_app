@@ -23,8 +23,8 @@ _Avoid_: photo, file, attachment
 Ordered references to the MediaFiles attached to a Post. The order defines position within the post.
 
 **Author**:
-The user who owns the Post, embedded as an author block (`id`, `username`, `displayName`, `avatarUrl`) in every post response and in the feed item — resolved at read time, never part of the Post itself. An empty block renders an honest placeholder instead of a name.
-_Avoid_: writer, poster
+The user who created a Post, Comment or Reply, embedded as an author block (`id`, `username`, `displayName`, `avatarUrl`) in the post, feed item or comment response — resolved at read time, never part of the content itself. An empty block renders an honest placeholder instead of a name.
+_Avoid_: writer, poster, CommentAuthor
 
 **Hashtag**:
 A token starting with `#` inside the Content, extracted by the backend at write time (lowercased, at most 10 per Post) and read back as the Post's `hashtags`. Rendered inline as a tappable token that opens the hashtag page; the composer autocompletes tags while typing. It is not its own entity beyond that listing.
@@ -186,7 +186,7 @@ Full view of the authenticated user (`MeResponseDto`) obtained via `GET /me`. So
 _Avoid_: loose my profile, ambiguous currentProfile
 
 **PublicProfile**:
-Public view of another user by `username` (`GET /users/:username`). Exposes `bio/website/avatar` + `relationship`.
+Public view of another user by `username` (`GET /api/v1/users/{username}/profile`). Exposes `bio/website/avatar` + `relationship`.
 _Avoid_: generic user profile, other user
 
 **Viewer**:

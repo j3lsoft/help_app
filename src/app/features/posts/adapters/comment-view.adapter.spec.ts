@@ -27,6 +27,7 @@ describe('comment-view.adapter', () => {
       isRemoved: false,
       authorId: 'user-18',
       authorName: 'Ishan Khatri',
+      authorUsername: 'ishankhatri',
       authorAvatar: 'https://cdn.example.com/ishan.png',
       createdAt: '2026-11-15T10:00:00Z',
       replyCount: 2,
@@ -44,6 +45,7 @@ describe('comment-view.adapter', () => {
       },
     });
     expect(view.authorName).toBe('ishankhatri');
+    expect(view.authorUsername).toBe('ishankhatri');
     expect(view.authorAvatar).toBe('');
   });
 
@@ -60,6 +62,7 @@ describe('comment-view.adapter', () => {
     expect(view.text).toBe('');
     expect(view.authorId).toBe('');
     expect(view.authorName).toBe('');
+    expect(view.authorUsername).toBe('');
     expect(view.authorAvatar).toBe('');
     expect(view.replyCount).toBe(2);
   });

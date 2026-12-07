@@ -33,6 +33,7 @@ function root(id: string, overrides: Partial<CommentView> = {}): CommentView {
     isRemoved: false,
     authorId: 'user-18',
     authorName: 'Ishan',
+    authorUsername: 'ishankhatri',
     authorAvatar: '',
     createdAt: '2026-11-15T10:00:00Z',
     replyCount: 0,

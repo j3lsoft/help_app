@@ -22,6 +22,8 @@ export interface CommentView {
   /** Empty when the comment is a tombstone. */
   authorId: string;
   authorName: string;
+  /** Raw handle for the author's PublicProfile route; empty on tombstones. */
+  authorUsername: string;
   authorAvatar: string;
   /** ISO publish date, rendered as relative time. */
   createdAt: string;

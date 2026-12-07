@@ -1,4 +1,4 @@
-import { DatePipe } from '@angular/common';
+import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -72,6 +72,7 @@ import { PostsApiService } from '../../services/posts-api.service';
   styleUrls: ['./post-detail.page.scss'],
   imports: [
     DatePipe,
+    NgTemplateOutlet,
     ReactiveFormsModule,
     IonButton,
     IonContent,
@@ -313,10 +314,30 @@ export class PostDetailPage {
     return username && username !== view?.userName ? `@${username}` : '';
   });
 
+  /** Raw handle for the author's PublicProfile route, with no display prefix. */
+  readonly authorHandle = computed(() => this.view()?.username ?? '');
+
   readonly authorInitial = computed(() => {
     const name = (this.authorName() ?? '').trim();
     return (name.charAt(0) || '•').toUpperCase();
   });
+
+  /** A tapped author avatar or name opens their profile; the Viewer gets theirs. */
+  goToAuthor(): void {
+    const handle = this.authorHandle();
+    if (!handle) {
+      return;
+    }
+    void this.router.navigate(
+      this.isOwner() ? ['/tabs/profile'] : ['/user-profile', handle]
+    );
+  }
+
+  authorProfileLabel(): string {
+    return this.isOwner()
+      ? 'Your profile'
+      : `View profile of ${this.authorName()}`;
+  }
 
   readonly hasContent = computed(() => !!this.post()?.content?.trim());
 
