@@ -35,7 +35,7 @@
 - The service listens to `@capacitor/keyboard` on Android only and measures whether the WebView already resized for the IME. A native resize is never counted twice.
 - Bottom-anchored UI consumes `--keyboard-inset-bottom` (lift) and `--keyboard-available-height` (free space above the composer). Both are unset while the keyboard is hidden. The comments composer and its suggestion panel follow this contract; Comment and Thread view share one component.
 - The comments composer is `position: fixed` and uses `bottom: var(--keyboard-inset-bottom, 0px)`. A sticky composer drifts with scroll and is clamped by its containing block; fixed keeps it still at every scroll position, including the top of a Post with images. Do not add a second vertical transform.
-- The comments thread reserves the composer's band plus `--keyboard-inset-bottom` in its bottom padding, so the last comment stays above the fixed composer and the extra room lets the reader scroll past the keyboard. Do not put that padding on `::part(scroll)`.
+- The comments thread reserves the measured composer height (`--comments-composer-height`, published by the component) plus `--keyboard-inset-bottom` in its bottom padding, so Reply mode and auto-grow cannot hide the last comment. Do not put that padding on `::part(scroll)`.
 - The composer keeps 10px vertical padding at all times, including while the keyboard is open. Its separator is a full-viewport `::before` so the controls inside do not move. Its fixed `bottom` is exactly `--keyboard-inset-bottom`, with no extra margin: no gap above the keyboard when open and no dead strip below the row when closed.
 - Do not add a second keyboard-height listener to a page: consume the variables instead.
 
