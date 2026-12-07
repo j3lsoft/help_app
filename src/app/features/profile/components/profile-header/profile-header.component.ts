@@ -24,6 +24,7 @@ import {
 })
 export class ProfileHeaderComponent {
   name = input.required<string>();
+  username = input<string>('');
   description = input<string>('');
   website = input<string>('');
   fullWebsiteUrl = input<string>('');
@@ -32,6 +33,7 @@ export class ProfileHeaderComponent {
   followersCount = input.required<string | number>();
   followingCount = input.required<string | number>();
 
+  /** Whether the viewer is followed by this profile; shown by the handle. */
   followsYou = input<boolean>(false);
   bioExpanded = signal(false);
   private readonly bioRef = viewChild<ElementRef<HTMLElement>>('bio');

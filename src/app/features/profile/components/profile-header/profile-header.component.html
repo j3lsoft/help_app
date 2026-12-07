@@ -16,8 +16,13 @@
 <div class="profile-header__bio-section">
   <div class="profile-header__bio-content">
     <h2 class="profile-header__name">{{ name() }}</h2>
-    @if (followsYou()) {
-    <span class="profile-header__follows-badge" aria-label="Follows you">Follows you</span>
+    @if (username()) {
+    <div class="profile-header__handle">
+      <span class="profile-header__username">{{ '@' + username() }}</span>
+      @if (followsYou()) {
+      <span class="profile-header__follows-badge">Follows you</span>
+      }
+    </div>
     }
     @if (description() || website()) {
     <div class="profile-header__bio-block">

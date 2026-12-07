@@ -134,6 +134,34 @@ describe('UserProfilePage', () => {
     fixture.detectChanges();
   });
 
+  it('shows the follows-you badge next to the username in the profile header', async () => {
+    profileServiceSpy.getPublicProfile.and.returnValue(
+      of({
+        ...mockProfile,
+        relationship: { isFollowing: false, followsYou: true },
+      })
+    );
+    fixture = TestBed.createComponent(UserProfilePage);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    await new Promise((resolve) => setTimeout(resolve));
+    fixture.detectChanges();
+
+    const host = fixture.nativeElement as HTMLElement;
+    const badge = host.querySelector('.profile-header__follows-badge');
+    expect(badge).not.toBeNull();
+    expect(badge?.textContent).toContain('Follows you');
+    expect(host.querySelector('app-profile-header')?.contains(badge ?? null)).toBeTrue();
+  });
+
+  it('omits the badge when the profile does not follow the viewer', () => {
+    expect(
+      (fixture.nativeElement as HTMLElement).querySelector(
+        '.profile-header__follows-badge'
+      )
+    ).toBeNull();
+  });
+
   it('should load profile by username', () => {
     expect(profileServiceSpy.getPublicProfile).toHaveBeenCalledWith('jane');
     expect(component.profile()).toEqual(mockProfile);

@@ -13,6 +13,8 @@
   } @else if (profile(); as profile) {
   <app-profile-header
     [name]="profile.displayName"
+    [username]="profile.username"
+    [followsYou]="followsYou()"
     [description]="profile.bio ?? ''"
     [website]="stripWebsite(profile.website)"
     [fullWebsiteUrl]="fullWebsiteUrl()"
@@ -20,7 +22,6 @@
     [postsCount]="postsCount()"
     [followersCount]="followerCount()"
     [followingCount]="followingCount()"
-    [followsYou]="followsYou()"
     (followersClick)="goToFollowers()"
     (followingClick)="goToFollowings()"
   ></app-profile-header>
