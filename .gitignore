@@ -54,6 +54,7 @@ yarn-error.log
 
 
 # Miscellaneous
+.playwright-cli/
 /.angular
 /.angular/cache
 .sass-cache/
