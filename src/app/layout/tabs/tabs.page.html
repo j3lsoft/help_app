@@ -1,23 +1,22 @@
 <ion-tabs id="main-content">
   @if (showTabs()) {
   <ion-tab-bar slot="bottom" mode="ios">
-    <ion-tab-button tab="home">
+    <ion-tab-button tab="home" aria-label="Home">
       <ion-icon name="home-outline" class="tabs__icon--small"></ion-icon>
     </ion-tab-button>
-    <ion-tab-button tab="notifications">
+    <ion-tab-button tab="notifications" aria-label="Notifications">
       <ion-icon
         name="notifications-outline"
         class="tabs__icon--large"
       ></ion-icon>
     </ion-tab-button>
-    <ion-tab-button> </ion-tab-button>
-    <ion-tab-button tab="message">
+    <ion-tab-button tab="message" aria-label="Messages">
       <ion-icon
         name="chatbubble-ellipses-outline"
         class="tabs__icon--large"
       ></ion-icon>
     </ion-tab-button>
-    <ion-tab-button tab="profile">
+    <ion-tab-button tab="profile" aria-label="Profile">
       <ion-icon name="person-outline" class="tabs__icon--small"></ion-icon>
     </ion-tab-button>
   </ion-tab-bar>
@@ -25,148 +24,209 @@
 </ion-tabs>
 
 @if (showDrawer()) {
-<ion-menu side="end" content-id="main-content" class="tabs__menu">
-  <ion-header mode="ios" [translucent]="false">
+<ion-menu
+  side="end"
+  content-id="main-content"
+  class="tabs__menu"
+  (ionWillOpen)="onDrawerWillOpen()"
+  (ionDidOpen)="onDrawerDidOpen()"
+  (ionDidClose)="onDrawerDidClose()"
+  (keydown)="onDrawerKeydown($event)"
+>
+  <ion-header mode="md" [translucent]="false">
     <ion-toolbar class="ion-no-padding tabs__menu-toolbar" color="whiteColor">
       <div class="tabs__menu-header-wrapper">
-        <ion-text class="blackColor20SemiBold"> Settings </ion-text>
+        <app-social-user-avatar
+          class="tabs__menu-avatar"
+          [avatarUrl]="identityAvatar()"
+          [displayName]="identityName()"
+          aria-hidden="true"
+        ></app-social-user-avatar>
+        <div class="tabs__menu-identity">
+          <ion-text class="blackColor18SemiBold tabs__menu-name">
+            {{ identityName() }}
+          </ion-text>
+          @if (identityHandle(); as handle) {
+          <ion-text class="grayColor14Regular tabs__menu-handle">
+            &#64;{{ handle }}
+          </ion-text>
+          }
+        </div>
+        <button
+          type="button"
+          class="center tabs__menu-close"
+          aria-label="Close menu"
+          (click)="closeDrawer()"
+        >
+          <ion-icon
+            name="close-outline"
+            class="tabs__menu-close-icon"
+            aria-hidden="true"
+          ></ion-icon>
+        </button>
       </div>
     </ion-toolbar>
   </ion-header>
-  <ion-content>
-    <div class="row margin20 tabs__menu-row">
-      <div
-        (click)="closeDrawer(); goTo('user-activity')"
-        class="rowAlignCenter"
-      >
-        <span class="material-icons tabs__menu-item-icon">av_timer</span>
-        <ion-text class="blackColor16SemiBold tabs__menu-item-label">
-          Your Activity
-        </ion-text>
-      </div>
-    </div>
+  <ion-content class="tabs__menu-content">
+    <div class="tabs__menu-layout">
+      <nav class="tabs__menu-list" aria-label="Account menu">
+        <div class="row tabs__menu-row">
+          <button
+            type="button"
+            class="rowAlignCenter tabs__menu-item"
+            [attr.aria-current]="isCurrent('user-activity') ? 'page' : null"
+            (click)="closeDrawer(); goTo('user-activity')"
+          >
+            <ion-icon
+              name="stats-chart-outline"
+              class="tabs__menu-item-icon"
+              aria-hidden="true"
+            ></ion-icon>
+            <ion-text class="blackColor16SemiBold tabs__menu-item-label">
+              My activity
+            </ion-text>
+            <ion-icon
+              name="chevron-forward-outline"
+              class="tabs__menu-item-chevron"
+              aria-hidden="true"
+            ></ion-icon>
+          </button>
+        </div>
 
-    <div class="row margin20 tabs__menu-row">
-      <div
-        (click)="closeDrawer(); goTo('/tabs/notifications')"
-        class="rowAlignCenter"
-      >
-        <ion-icon
-          name="notifications-outline"
-          color="blackColor"
-          class="tabs__menu-item-icon"
-        ></ion-icon>
-        <ion-text class="blackColor16SemiBold tabs__menu-item-label">
-          Notifications
-        </ion-text>
-      </div>
-    </div>
+        <div class="row tabs__menu-row">
+          <button
+            type="button"
+            class="rowAlignCenter tabs__menu-item"
+            [attr.aria-current]="isCurrent('/settings') ? 'page' : null"
+            (click)="closeDrawer(); goTo('/settings')"
+          >
+            <ion-icon
+              name="settings-outline"
+              class="tabs__menu-item-icon"
+              aria-hidden="true"
+            ></ion-icon>
+            <ion-text class="blackColor16SemiBold tabs__menu-item-label">
+              Settings
+            </ion-text>
+            <ion-icon
+              name="chevron-forward-outline"
+              class="tabs__menu-item-chevron"
+              aria-hidden="true"
+            ></ion-icon>
+          </button>
+        </div>
 
-    <div class="row margin20 tabs__menu-row">
-      <div
-        (click)="closeDrawer(); goTo('account-privacy')"
-        class="rowAlignCenter"
-      >
-        <span class="material-icons tabs__menu-item-icon"> lock_outline </span>
-        <ion-text class="blackColor16SemiBold tabs__menu-item-label">
-          Account Privacy
-        </ion-text>
-      </div>
-    </div>
+        <div class="tabs__menu-divider" role="separator"></div>
 
-    <div class="row margin20 tabs__menu-row">
-      <div (click)="closeDrawer(); goTo('/settings/security')" class="rowAlignCenter">
-        <span class="material-icons tabs__menu-item-icon"> security </span>
-        <ion-text class="blackColor16SemiBold tabs__menu-item-label">
-          Security
-        </ion-text>
-      </div>
-    </div>
+        <div class="row tabs__menu-row">
+          <button
+            type="button"
+            class="rowAlignCenter tabs__menu-item"
+            [attr.aria-current]="isCurrent('about') ? 'page' : null"
+            (click)="closeDrawer(); goTo('about')"
+          >
+            <ion-icon
+              name="information-circle-outline"
+              class="tabs__menu-item-icon"
+              aria-hidden="true"
+            ></ion-icon>
+            <ion-text class="blackColor16SemiBold tabs__menu-item-label">
+              About
+            </ion-text>
+            <ion-icon
+              name="chevron-forward-outline"
+              class="tabs__menu-item-chevron"
+              aria-hidden="true"
+            ></ion-icon>
+          </button>
+        </div>
 
-    <div class="row margin20 tabs__menu-row">
-      <div
-        (click)="closeDrawer(); goTo('block-accounts')"
-        class="rowAlignCenter"
-      >
-        <ion-icon
-          name="close-circle-outline"
-          color="blackColor"
-          class="tabs__menu-item-icon"
-        ></ion-icon>
-        <ion-text class="blackColor16SemiBold tabs__menu-item-label">
-          Block Accounts
-        </ion-text>
-      </div>
-    </div>
+        <div class="row tabs__menu-row">
+          <button
+            type="button"
+            class="rowAlignCenter tabs__menu-item"
+            [attr.aria-current]="isCurrent('help') ? 'page' : null"
+            (click)="closeDrawer(); goTo('help')"
+          >
+            <ion-icon
+              name="help-circle-outline"
+              class="tabs__menu-item-icon"
+              aria-hidden="true"
+            ></ion-icon>
+            <ion-text class="blackColor16SemiBold tabs__menu-item-label">
+              Help
+            </ion-text>
+            <ion-icon
+              name="chevron-forward-outline"
+              class="tabs__menu-item-chevron"
+              aria-hidden="true"
+            ></ion-icon>
+          </button>
+        </div>
+      </nav>
 
-    <div class="row margin20 tabs__menu-row">
-      <div
-        (click)="closeDrawer(); goTo('link-accounts')"
-        class="rowAlignCenter"
-      >
-        <span class="material-icons tabs__menu-item-icon"> attach_file </span>
-        <ion-text class="blackColor16SemiBold tabs__menu-item-label">
-          Link Accounts
-        </ion-text>
-      </div>
-    </div>
-
-    <div class="row margin20 tabs__menu-row">
-      <div (click)="closeDrawer(); goTo('about')" class="rowAlignCenter">
-        <span class="material-icons tabs__menu-item-icon"> info_outline </span>
-        <ion-text class="blackColor16SemiBold tabs__menu-item-label">
-          About
-        </ion-text>
-      </div>
-    </div>
-
-    <div class="row margin20 tabs__menu-row">
-      <div (click)="closeDrawer(); goTo('help')" class="rowAlignCenter">
-        <span class="material-icons tabs__menu-item-icon"> help_outline </span>
-        <ion-text class="blackColor16SemiBold tabs__menu-item-label">
-          Help
-        </ion-text>
-      </div>
-    </div>
-
-    <div class="row margin20 tabs__menu-logout-section tabs__menu-row">
-      <div (click)="showDialog.set(true)" class="rowAlignCenter">
-        <span class="material-icons tabs__menu-item-icon--primary">
-          logout
-        </span>
-        <ion-text class="primaryColor16SemiBold tabs__menu-item-label">
-          Logout
-        </ion-text>
+      <div class="tabs__menu-footer">
+        <button
+          #logoutTrigger
+          type="button"
+          aria-haspopup="dialog"
+          class="rowAlignCenter tabs__menu-item"
+          (click)="openLogoutDialog()"
+        >
+          <ion-icon
+            name="log-out-outline"
+            class="tabs__menu-item-icon tabs__menu-item-icon--danger"
+            aria-hidden="true"
+          ></ion-icon>
+          <ion-text class="blackColor16SemiBold tabs__menu-item-label">
+            Logout
+          </ion-text>
+        </button>
       </div>
     </div>
 
     <ion-popover
       mode="md"
       [isOpen]="showDialog()"
+      [backdropDismiss]="false"
       class="tabs__popover"
-      (didDismiss)="showDialog.set(false)"
+      (didPresent)="onDialogPresented()"
+      (didDismiss)="onDialogDismissed()"
+      (keydown)="onDialogKeydown($event)"
     >
       <ng-template>
-        <div class="tabs__popover-content">
-          <ion-text class="blackColor20SemiBold tabs__dialog-header">
+        <div
+          class="tabs__popover-content"
+          role="alertdialog"
+          aria-modal="true"
+          aria-labelledby="logout-dialog-title"
+        >
+          <h2
+            id="logout-dialog-title"
+            class="blackColor20SemiBold tabs__dialog-header"
+          >
             Sure you want to logout?
-          </ion-text>
+          </h2>
           <div class="rowAlignCenter tabs__popover-footer">
             <div class="tabs__popover-footer-item">
-              <ion-text
-                (click)="showDialog.set(false)"
-                class="primaryColor18Bold center tabs__cancel-button"
+              <button
+                type="button"
+                data-dialog-action="cancel"
+                class="center tabs__cancel-button"
+                (click)="closeLogoutDialog()"
               >
                 Cancel
-              </ion-text>
+              </button>
             </div>
             <div class="tabs__popover-footer-item">
-              <ion-text
-                (click)="logout()"
+              <button
+                type="button"
+                data-dialog-action="logout"
                 class="whiteColor18Bold center tabs__logout-button"
+                (click)="logout()"
               >
                 Logout
-              </ion-text>
+              </button>
             </div>
           </div>
         </div>
@@ -175,11 +235,14 @@
   </ion-content>
 </ion-menu>
 } @if (showTabs()) {
-<div
-  (click)="goTo('tabs/create-post')"
+<button
+  type="button"
+  aria-label="Create post"
   class="tabs__add-button center"
-  [class]="platform.is('ios') ? 'tabs__add-button--ios' : 'tabs__add-button--md'"
+  [class.tabs__add-button--ios]="platform.is('ios')"
+  [class.tabs__add-button--md]="!platform.is('ios')"
+  (click)="goTo('tabs/create-post')"
 >
-  <ion-icon icon="add" class="tabs__add-button-icon"></ion-icon>
-</div>
+  <ion-icon icon="add" class="tabs__add-button-icon" aria-hidden="true"></ion-icon>
+</button>
 }

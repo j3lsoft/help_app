@@ -16,8 +16,9 @@
   &__add-button {
     width: 65px;
     height: 65px;
+    padding: 0;
     border-radius: 32.5px;
-    border: 5px solid var(--whiteColor);
+    border: 5px solid var(--surfaceBorderColor);
     box-shadow: 0 3px 6px rgba(0, 0, 0, 0.3);
     display: flex;
     align-items: center;
@@ -26,6 +27,34 @@
     align-self: center;
     position: absolute;
     background-color: var(--primaryColor);
+    color: var(--whiteColor);
+    appearance: none;
+    cursor: pointer;
+    transition: transform 160ms cubic-bezier(0.16, 1, 0.3, 1);
+
+    &:focus-visible {
+      outline: 2px solid var(--primaryColor);
+      outline-offset: 2px;
+    }
+
+    &:active {
+      transform: scale(0.92);
+    }
+
+    @media (hover: hover) {
+      &:hover {
+        transform: translateY(-1px) scale(1.03);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+
+      &:hover,
+      &:active {
+        transform: none;
+      }
+    }
 
     &-icon {
       color: var(--whiteColor);
@@ -43,36 +72,182 @@
   }
 
   &__menu {
-    --width: 70%;
+    // 70% keeps the drawer thumb-sized on phones; the cap stops it from
+    // stretching across a tablet or desktop viewport.
+    --width: min(70%, 360px);
 
     &-row {
       align-items: flex-start;
+      // Rows read as one compact group: 6px vertical rhythm keeps the 48px
+      // targets while removing the 20px gaps that split the list apart.
+      margin: 6px 20px;
+    }
+
+    &-content {
+      --background: var(--surfaceColor);
+    }
+
+    &-layout {
+      display: flex;
+      flex-direction: column;
+      min-height: 100%;
+    }
+
+    &-list {
+      flex: 1;
+      padding: 0;
     }
 
     &-header-wrapper {
+      display: flex;
+      align-items: center;
+      gap: 12px;
       padding: 15px 20px;
-      background-color: #fafafa;
+      background-color: var(--surfaceColor);
+    }
+
+    &-avatar {
+      flex: 0 0 auto;
+    }
+
+    &-identity {
+      display: flex;
+      flex: 1 1 auto;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    &-close {
+      flex: 0 0 auto;
+      width: 44px;
+      height: 44px;
+      margin-left: auto;
+      padding: 0;
+      border: 0;
+      border-radius: 50%;
+      background-color: transparent;
+      color: var(--surfaceTextColor);
+      cursor: pointer;
+      transition: background-color 120ms ease;
+
+      &:hover,
+      &:active {
+        background-color: var(--surfaceBorderColor);
+      }
+
+      &:focus-visible {
+        outline: 2px solid var(--primaryColor);
+        outline-offset: 2px;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        transition: none;
+      }
+    }
+
+    &-close-icon {
+      font-size: 24px;
+    }
+
+    &-name,
+    &-handle {
+      display: block;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    &-divider {
+      height: 1px;
+      margin: 8px 20px;
+      background-color: var(--surfaceBorderColor);
+    }
+
+    &-item {
+      width: 100%;
+      min-height: 48px;
+      padding: 8px 12px;
+      border: 0;
+      border-radius: 10px;
+      background-color: transparent;
+      color: inherit;
+      font: inherit;
+      text-align: left;
+      cursor: pointer;
+      transition: background-color 120ms ease;
+
+      &:hover {
+        background-color: var(--surfaceBorderColor);
+      }
+
+      &:active {
+        background-color: var(--surfaceBorderColor);
+        opacity: 0.9;
+      }
+
+      &:focus-visible {
+        outline: 2px solid var(--primaryColor);
+        outline-offset: 2px;
+      }
+
+      &[aria-current='page'] {
+        background-color: var(--surfaceBorderColor);
+
+        .tabs__menu-item-label,
+        .tabs__menu-item-icon,
+        .tabs__menu-item-chevron {
+          color: var(--primaryColor);
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        transition: none;
+      }
     }
 
     &-toolbar {
+      // Ionic's dark palette paints the toolbar #1f1f1f; follow the drawer
+      // surface instead (white in light, navy in dark) with token contrast.
+      --background: var(--surfaceColor);
+      --color: var(--surfaceTextColor);
       box-shadow: 0 2px 3px rgba(0, 0, 0, 0.15);
     }
 
     &-item-icon {
-      color: var(--blackColor);
+      color: var(--surfaceTextColor);
       font-size: 22px;
 
-      &--primary {
-        color: var(--primaryColor);
+      // Destructive action signalled by the icon, not the label text.
+      &--danger {
+        color: var(--dangerColor);
       }
     }
 
     &-item-label {
+      flex: 1 1 auto;
+      min-width: 0;
       margin-left: 10px;
+      line-height: 1.3;
+      overflow-wrap: anywhere;
+      // Two lines at most: translated labels grow the row instead of
+      // overflowing it, and anything longer truncates with an ellipsis.
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      overflow: hidden;
     }
 
-    &-logout-section {
-      margin-top: 35px;
+    &-item-chevron {
+      flex: 0 0 auto;
+      padding-left: 8px;
+      color: var(--surfaceMutedColor);
+      font-size: 20px;
+    }
+
+    &-footer {
+      padding: 8px 20px calc(8px + env(safe-area-inset-bottom));
+      border-top: 1px solid var(--surfaceBorderColor);
+      background-color: var(--surfaceColor);
     }
   }
 
@@ -81,7 +256,7 @@
     --min-width: 85%;
 
     &-content {
-      background-color: var(--whiteColor);
+      background-color: var(--surfaceColor);
     }
 
     &-footer {
@@ -94,21 +269,37 @@
   }
 
   &__cancel-button {
+    border: 0;
     border-radius: 5px;
     padding: 13px;
-    background-color: var(--whiteColor);
+    background-color: var(--surfaceColor);
+    color: var(--surfaceTextColor);
     margin: 10px;
     box-shadow: 0 2px 9px rgba(0, 0, 0, 0.15);
     flex: 1;
+    min-height: 48px;
+    font-family: inherit;
+    font-size: 18px;
+    font-weight: 700;
+    cursor: pointer;
   }
 
   &__logout-button {
-    border: 1px solid var(--primaryColor);
+    border: 1px solid var(--dangerColor);
     border-radius: 5px;
     padding: 13px;
-    background-color: var(--primaryColor);
+    background-color: var(--dangerColor);
     margin: 10px;
     flex: 1;
+    min-height: 48px;
+    font-family: inherit;
+    cursor: pointer;
+  }
+
+  &__cancel-button:focus-visible,
+  &__logout-button:focus-visible {
+    outline: 2px solid var(--primaryColor);
+    outline-offset: 2px;
   }
 
   &__dialog-header {
@@ -121,13 +312,85 @@
 }
 
 ion-tab-bar {
-  --background: var(--whiteColor);
+  --background: var(--surfaceColor);
   height: 60px;
+
+  // The floating create button (65px) occupies a centered slot. With four
+  // destination tabs, one centered margin keeps that slot free without an
+  // empty, focusable tab button.
+  ion-tab-button:nth-child(2) {
+    margin-inline-end: 65px;
+  }
 }
 
 ion-tab-button {
-  --color: var(--lightGrayColor);
+  --color: var(--surfaceMutedColor);
   --color-selected: var(--primaryColor);
+
+  // Motion thesis: the active tab settles (icon lifts, underline draws in)
+  // so a tab switch reads as a state change, not a color swap.
+  .tabs__icon--small,
+  .tabs__icon--large {
+    transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  &.tab-selected .tabs__icon--small,
+  &.tab-selected .tabs__icon--large {
+    transform: translateY(-1px) scale(1.08);
+    animation: tab-icon-settle 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  // Press feedback is faster and shallower than the selected state.
+  &:active .tabs__icon--small,
+  &:active .tabs__icon--large {
+    transform: scale(0.88);
+    transition-duration: 100ms;
+  }
+
+  // Non-chromatic cue for the active tab: a 2px underline in addition to the
+  // cyan color. Ionic owns the selected state (.tab-selected + aria-selected).
+  &.tab-selected::part(native) {
+    box-shadow: inset 0 -2px 0 0 var(--primaryColor);
+    animation: tab-underline-in 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .tabs__icon--small,
+    .tabs__icon--large,
+    &.tab-selected .tabs__icon--small,
+    &.tab-selected .tabs__icon--large {
+      transition: none;
+      animation: none;
+    }
+
+    &.tab-selected::part(native) {
+      animation: none;
+    }
+  }
+}
+
+@keyframes tab-icon-settle {
+  0% {
+    transform: translateY(0) scale(1);
+  }
+
+  55% {
+    transform: translateY(-2px) scale(1.12);
+  }
+
+  100% {
+    transform: translateY(-1px) scale(1.08);
+  }
+}
+
+@keyframes tab-underline-in {
+  from {
+    box-shadow: inset 0 0 0 0 var(--primaryColor);
+  }
+
+  to {
+    box-shadow: inset 0 -2px 0 0 var(--primaryColor);
+  }
 }
 
 ion-popover::part(content) {
