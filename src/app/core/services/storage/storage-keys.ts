@@ -5,4 +5,5 @@ export const STORAGE_KEYS = {
   pendingPasswordResetEmail: 'PENDING_PASSWORD_RESET_EMAIL',
   pendingChangePasswordToken: 'PENDING_CHANGE_PASSWORD_TOKEN',
   userData: 'USER_DATA',
+  themePreference: 'THEME_PREFERENCE',
 } as const;

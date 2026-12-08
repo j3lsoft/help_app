@@ -1,0 +1,332 @@
+/**
+ * Dark-theme overrides for the `ion-palette-dark` class.
+ *
+ * Ionic's `dark.class.css` swaps its own `--ion-*` tokens when <html> carries
+ * the class; ThemeService owns that class (System/Light/Dark preference). This
+ * app also pins surfaces and text to `--whiteColor` / `--blackColor` in
+ * component styles, and those tokens must stay unchanged (auth screens are
+ * navy in both themes), so we bridge the pinned surfaces to the semantic
+ * `--surface*` tokens declared in `theme/variables.scss`.
+ *
+ * `!important` is used only where an Angular component-scoped selector
+ * (`.class[_ngcontent-*]`, specificity 0,2,0) or a later component rule would
+ * otherwise beat these global declarations.
+ */
+:root.ion-palette-dark {
+  // Auth/onboarding content keeps Ionic's navy via color="secondaryColor".
+  // :not(...) also outranks the global light `ion-content` rule in global.scss.
+  ion-content:not([color="secondaryColor"]) {
+    --background: var(--surfaceColor);
+    --color: var(--surfaceTextColor);
+  }
+
+  ion-content[color="secondaryColor"],
+  ion-toolbar[color="secondaryColor"] {
+    --background: var(--secondaryColor);
+  }
+
+  // Toolbars paint color="whiteColor" via --ion-color-base, not --background.
+  ion-toolbar.ion-color-whiteColor {
+    --ion-color-base: var(--surfaceColor) !important;
+    --ion-color-contrast: var(--surfaceTextColor) !important;
+  }
+
+  // Legacy screens pin white surfaces with inline styles or Ionic color
+  // tokens; !important is needed to beat a non-important inline declaration.
+  [style*="background-color: var(--whiteColor)"],
+  [style*="background: var(--whiteColor)"] {
+    background-color: var(--surfaceColor) !important;
+  }
+
+  ion-item.ion-color-whiteColor {
+    --background: var(--surfaceColor) !important;
+    --color: var(--surfaceTextColor) !important;
+    // Ionic's shadow .item-native paints --ion-color-base, not --background.
+    --ion-color-base: var(--surfaceColor) !important;
+    --ion-color-contrast: var(--surfaceTextColor) !important;
+  }
+
+  ion-footer {
+    background-color: var(--surfaceColor) !important;
+  }
+
+  // Verification dialogs live inside the navy auth screens.
+  .auth-verify__dialog {
+    background-color: var(--surfaceColor) !important;
+    color: var(--surfaceTextColor) !important;
+  }
+
+  // The light-theme asset has black strokes; invert it for the navy header.
+  // The src is left untouched, and width/height (60x24) stay as in home.page.scss.
+  .home__logo-image {
+    filter: invert(1);
+  }
+
+  // Component-scoped backgrounds (0,2,0) need !important.
+  .top-bar__content,
+  .back-header__content,
+  .profile-tabs,
+  .suggestion-card,
+  .tabs__popover-content,
+  .tabs__menu-header-wrapper,
+  .tabs__cancel-button {
+    background-color: var(--surfaceColor) !important;
+    color: var(--surfaceTextColor) !important;
+  }
+
+  // Component stylesheet sets --background on ion-tab-bar after global CSS.
+  ion-tab-bar {
+    --background: var(--surfaceColor) !important;
+    --color: var(--surfaceMutedColor) !important;
+  }
+
+  .post-card__media {
+    background: var(--surfaceColor) !important;
+    border-color: var(--surfaceBorderColor) !important;
+  }
+
+  // Ionic renders modal/popover surfaces in shadow parts.
+  ion-modal::part(content),
+  ion-popover::part(content) {
+    background: var(--surfaceColor);
+    color: var(--surfaceTextColor);
+  }
+
+  // Global utility classes, but often combined with a component-scoped class
+  // on the same element (0,2,0): !important keeps text legible on dark.
+  [class*="blackColor"] {
+    color: var(--surfaceTextColor) !important;
+  }
+
+  [class*="grayColor"] {
+    color: var(--surfaceMutedColor) !important;
+  }
+
+  // Class attribute values are case-sensitive: lightGrayColor / darkGrayColor
+  // do not match the lowercase selector above.
+  [class*="lightGrayColor"],
+  [class*="darkGrayColor"] {
+    color: var(--surfaceMutedColor) !important;
+  }
+
+  // Ionic's ion-icon CSS forces color: var(--ion-color-base), so overriding
+  // color alone has no effect: override the color token instead.
+  ion-icon.ion-color-blackColor,
+  ion-icon.ion-color-darkGrayColor {
+    --ion-color-base: var(--surfaceTextColor) !important;
+  }
+
+  ion-icon.ion-color-grayColor {
+    --ion-color-base: var(--surfaceMutedColor) !important;
+  }
+
+  // ion-menu-button renders its icon inside shadow DOM from --ion-color-base;
+  // the class remap above cannot reach the slotted ion-icon.
+  ion-menu-button.ion-color-blackColor {
+    --ion-color-base: var(--surfaceTextColor) !important;
+  }
+
+  // F15: these components pin --blackColor/--grayColor/--whiteColor on their
+  // own scoped selectors (.class[_ngcontent-*], 0,2,0). The global rules above
+  // cannot outrank them, so !important is needed for these overrides only.
+  // Brand cyan/primary colors and the navy auth screens stay untouched.
+
+  // Profile header
+  .profile-header__name,
+  .profile-header__description,
+  .profile-header__stat-value {
+    color: var(--surfaceTextColor) !important;
+  }
+
+  .profile-header__username,
+  .profile-header__stat-label,
+  .profile-header__bio-toggle {
+    color: var(--surfaceMutedColor) !important;
+  }
+
+  .profile-header__follows-badge {
+    background: var(--surfaceColor) !important;
+    color: var(--surfaceMutedColor) !important;
+    border: 1px solid var(--surfaceBorderColor) !important;
+  }
+
+  // Edit profile form
+  .edit-profile-form__label {
+    color: var(--surfaceMutedColor) !important;
+  }
+
+  .edit-profile-form__input,
+  .edit-profile-form__textarea {
+    color: var(--surfaceTextColor) !important;
+    border-color: var(--surfaceBorderColor) !important;
+  }
+
+  .edit-profile-form__input--readonly {
+    --background: var(--surfaceColor) !important;
+    background-color: var(--surfaceColor) !important;
+  }
+
+  // Post detail
+  .detail__content {
+    --background: var(--surfaceColor) !important;
+  }
+
+  .detail__media,
+  .detail__menu {
+    background: var(--surfaceColor) !important;
+    border-color: var(--surfaceBorderColor) !important;
+  }
+
+  .detail__menu-item,
+  .detail__body {
+    color: var(--surfaceTextColor) !important;
+  }
+
+  .detail__editor-label,
+  .detail__action-count,
+  .detail__date {
+    color: var(--surfaceMutedColor) !important;
+  }
+
+  // State colors must outrank the broad remap above, otherwise Delete,
+  // Liked and Saved lose their meaning in dark mode.
+  .detail__menu-item--danger {
+    color: var(--dangerColor) !important;
+  }
+
+  .detail__action-count--liked {
+    color: var(--redColor) !important;
+  }
+
+  .detail__action-count--saved {
+    color: var(--primaryColor) !important;
+  }
+
+  .detail__options-btn:active,
+  .detail__menu-item:active:not(:disabled) {
+    background-color: rgba(255, 255, 255, 0.08) !important;
+  }
+
+  .detail__menu-item:hover:not(:disabled) {
+    background-color: rgba(255, 255, 255, 0.05) !important;
+  }
+
+  .detail__actions {
+    border-top-color: var(--surfaceBorderColor) !important;
+    border-bottom-color: var(--surfaceBorderColor) !important;
+  }
+
+  .detail__editor-input {
+    --placeholder-color: var(--surfaceMutedColor) !important;
+  }
+
+  .detail__avatar-wrap {
+    box-shadow: 0 0 0 2px var(--surfaceColor),
+      0 0 0 3px var(--surfaceBorderColor) !important;
+  }
+
+  .detail__skeleton-avatar,
+  .detail__skeleton-line,
+  .detail__skeleton-media,
+  .detail__skeleton-pill {
+    background: var(--surfaceBorderColor) !important;
+  }
+
+  // Post composer
+  .composer-panel,
+  .composer-caption__suggestions,
+  .composer-publish {
+    background: var(--surfaceColor) !important;
+  }
+
+  .composer-caption__suggestions,
+  .composer-actions {
+    border-color: var(--surfaceBorderColor) !important;
+  }
+
+  .composer-caption__mirror,
+  .composer-publish__stage {
+    color: var(--surfaceTextColor) !important;
+  }
+
+  .composer-caption__textarea {
+    --placeholder-color: var(--surfaceMutedColor) !important;
+  }
+
+  .composer-hashtags__limit {
+    color: var(--surfaceMutedColor) !important;
+  }
+
+  // Photo editor (host + scoped surfaces and labels)
+  app-photo-editor {
+    background: var(--surfaceColor) !important;
+    color: var(--surfaceTextColor) !important;
+  }
+
+  .photo-editor__container,
+  .photo-editor__panel,
+  .photo-editor__preview,
+  .photo-editor__toolbar {
+    background: var(--surfaceColor) !important;
+  }
+
+  .photo-editor__panel,
+  .photo-editor__toolbar {
+    border-color: var(--surfaceBorderColor) !important;
+  }
+
+  .photo-editor__filter-name,
+  .photo-editor__adjust-label,
+  .photo-editor__rotate-status {
+    color: var(--surfaceTextColor) !important;
+  }
+
+  .photo-editor__adjust-icon,
+  .photo-editor__tool-btn {
+    color: var(--surfaceMutedColor) !important;
+  }
+
+  .photo-editor__rotate-btn--outline {
+    --color: var(--surfaceTextColor) !important;
+    --border-color: var(--surfaceBorderColor) !important;
+  }
+
+  .photo-editor__adjust-slider {
+    --bar-background: var(--surfaceBorderColor) !important;
+  }
+
+  // Skeletons and media placeholders otherwise keep a light shimmer.
+  .post-card-skeleton__block,
+  .profile-skeleton__block,
+  .comments__skeleton-block,
+  .carousel,
+  .media-grid {
+    background: var(--surfaceBorderColor) !important;
+  }
+
+  .post-card-skeleton__block::after,
+  .profile-skeleton__block::after,
+  .comments__skeleton-block::after {
+    background: linear-gradient(
+      90deg,
+      transparent,
+      rgba(255, 255, 255, 0.06),
+      transparent
+    ) !important;
+  }
+
+  // Chat screens
+  .callIcon {
+    color: var(--surfaceTextColor) !important;
+  }
+
+  .messageField {
+    --background: var(--surfaceColor) !important;
+    --placeholder-color: var(--surfaceMutedColor) !important;
+    border-color: var(--surfaceBorderColor) !important;
+  }
+
+  .searchField {
+    background-color: var(--surfaceColor) !important;
+  }
+}

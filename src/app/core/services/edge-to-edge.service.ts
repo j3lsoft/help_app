@@ -3,6 +3,7 @@ import { Capacitor } from '@capacitor/core';
 import { Device } from '@capacitor/device';
 import { StatusBar, Style } from '@capacitor/status-bar';
 import { EdgeToEdge } from '@capawesome/capacitor-android-edge-to-edge-support';
+import { DARK_THEME_CLASS } from '../models/theme.model';
 
 @Injectable({
   providedIn: 'root',
@@ -57,13 +58,12 @@ export class EdgeToEdgeService {
   }
 
   private getStatusBarStyle(): Style {
-    // const supportsMatchMedia =
-    //   typeof window !== 'undefined' && typeof window.matchMedia === 'function';
-    // const prefersDarkTheme = supportsMatchMedia
-    //   ? window.matchMedia('(prefers-color-scheme: dark)').matches
-    //   : false;
-    // return prefersDarkTheme ? Style.Light : Style.Dark;
-    return Style.Dark;
+    // The resolved theme lives in the class on <html>; ThemeService keeps it
+    // current (including system changes while the preference is "system").
+    const isDarkTheme =
+      typeof document !== 'undefined' &&
+      document.documentElement.classList.contains(DARK_THEME_CLASS);
+    return isDarkTheme ? Style.Light : Style.Dark;
   }
 
   private async applyNavigationBarColor(): Promise<void> {

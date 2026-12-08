@@ -1,6 +1,7 @@
 @use "theme/fonts.scss";
 @use "material-icons/iconfont/material-icons.scss";
 @use "theme/styles.scss";
+@use "theme/dark.scss";
 
 /* Core CSS required for Ionic components to work properly */
 @import "@ionic/angular/css/core.css";
@@ -26,8 +27,7 @@
  */
 
 /* @import "@ionic/angular/css/palettes/dark.always.css"; */
-/* @import "@ionic/angular/css/palettes/dark.class.css"; */
-// @import '@ionic/angular/css/palettes/dark.system.css';
+@import "@ionic/angular/css/palettes/dark.class.css";
 
 * {
   font-family: "OpenSans";

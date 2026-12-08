@@ -1,0 +1,118 @@
+.settings-page {
+  &__content {
+    --background: var(--surfaceColor);
+    --color: var(--surfaceTextColor);
+    --padding-bottom: calc(20px + env(safe-area-inset-bottom));
+    font-family: 'OpenSans', sans-serif;
+  }
+
+  // The shared header shows the visible title; keep the document outline
+  // complete without repeating it on screen.
+  &__sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    border: 0;
+    clip: rect(0 0 0 0);
+    clip-path: inset(50%);
+    overflow: hidden;
+    white-space: nowrap;
+  }
+
+  &__section-title {
+    width: calc(100% - 40px);
+    max-width: 600px;
+    margin: 24px auto 8px;
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1.25;
+    color: var(--surfaceTextColor);
+  }
+
+  &__list {
+    display: flex;
+    flex-direction: column;
+    width: calc(100% - 40px);
+    max-width: 600px;
+    margin: 0 auto 16px;
+    border: 1px solid var(--surfaceBorderColor);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  &__row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-height: 56px;
+    padding: 10px 16px;
+    border: 0;
+    border-top: 1px solid var(--surfaceBorderColor);
+    background: transparent;
+    color: var(--surfaceTextColor);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 120ms ease;
+
+    &:first-child {
+      border-top: 0;
+    }
+
+    &:hover {
+      background: var(--surfaceHoverColor);
+    }
+
+    &:active {
+      background: var(--surfacePressedColor);
+    }
+
+    // Inset ring: the list clips overflow, so an outward outline would be cut.
+    &:focus-visible {
+      outline: none;
+      box-shadow: inset 0 0 0 2px var(--secondaryColor);
+    }
+
+    ion-icon:first-child {
+      font-size: 22px;
+      color: var(--surfaceMutedColor);
+    }
+
+    ion-icon:last-child {
+      font-size: 18px;
+      color: var(--surfaceMutedColor);
+    }
+  }
+
+  &__row-text {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  &__row-title {
+    font-size: 16px;
+    font-weight: 600;
+  }
+
+  &__row-sub {
+    font-size: 12px;
+    color: var(--surfaceMutedColor);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &__row {
+      transition: none;
+    }
+  }
+}
+
+:host-context(.ion-palette-dark) {
+  .settings-page__row:focus-visible {
+    box-shadow: inset 0 0 0 2px var(--primaryColor);
+  }
+}

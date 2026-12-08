@@ -1,0 +1,57 @@
+<app-back-header title="Settings" (backClick)="goBack()"></app-back-header>
+
+<ion-content class="settings-page__content">
+  <h1 class="settings-page__sr-only">Settings</h1>
+
+  <h2 id="preferences-title" class="settings-page__section-title">
+    Preferences
+  </h2>
+  <nav class="settings-page__list" aria-labelledby="preferences-title">
+    <button type="button" class="settings-page__row" (click)="goTo('/settings/appearance')">
+      <ion-icon name="contrast-outline" aria-hidden="true"></ion-icon>
+      <span class="settings-page__row-text">
+        <span class="settings-page__row-title">Appearance</span>
+        <span class="settings-page__row-sub">{{ preferenceLabels[theme.preference()] }}</span>
+      </span>
+      <ion-icon name="chevron-forward-outline" aria-hidden="true"></ion-icon>
+    </button>
+  </nav>
+
+  <h2 id="account-title" class="settings-page__section-title">
+    Account
+  </h2>
+  <nav class="settings-page__list" aria-labelledby="account-title">
+    <button type="button" class="settings-page__row" (click)="goTo('/settings/change-password')">
+      <ion-icon name="key-outline" aria-hidden="true"></ion-icon>
+      <span class="settings-page__row-text">
+        <span class="settings-page__row-title">Change password</span>
+        <span class="settings-page__row-sub">Update your account password</span>
+      </span>
+      <ion-icon name="chevron-forward-outline" aria-hidden="true"></ion-icon>
+    </button>
+    <button type="button" class="settings-page__row" (click)="goTo('/account-privacy')">
+      <ion-icon name="lock-closed-outline" aria-hidden="true"></ion-icon>
+      <span class="settings-page__row-text">
+        <span class="settings-page__row-title">Account privacy</span>
+        <span class="settings-page__row-sub">Review your privacy options</span>
+      </span>
+      <ion-icon name="chevron-forward-outline" aria-hidden="true"></ion-icon>
+    </button>
+    <button type="button" class="settings-page__row" (click)="goTo('/block-accounts')">
+      <ion-icon name="ban-outline" aria-hidden="true"></ion-icon>
+      <span class="settings-page__row-text">
+        <span class="settings-page__row-title">Blocked accounts</span>
+        <span class="settings-page__row-sub">Manage blocked accounts</span>
+      </span>
+      <ion-icon name="chevron-forward-outline" aria-hidden="true"></ion-icon>
+    </button>
+    <button type="button" class="settings-page__row" (click)="goTo('/link-accounts')">
+      <ion-icon name="link-outline" aria-hidden="true"></ion-icon>
+      <span class="settings-page__row-text">
+        <span class="settings-page__row-title">Linked accounts</span>
+        <span class="settings-page__row-sub">Connect other accounts</span>
+      </span>
+      <ion-icon name="chevron-forward-outline" aria-hidden="true"></ion-icon>
+    </button>
+  </nav>
+</ion-content>

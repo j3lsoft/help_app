@@ -13,3 +13,4 @@
 - **0011** — [Comments render as the backend's lazy tree: one level per request, tombstones visible, counts server-authored](0011-comments-lazy-tree-tombstones-server-counts.md)
 - **0012** — [Session-scoped stores reset through one seam (`SESSION_SCOPED_STORES`)](0012-session-scoped-stores-reset-through-one-seam.md)
 - **0013** — [Tokens of Content: hashtags from text, mentions from server offsets](0013-tokens-of-content-hashtags-from-text-mentions-from-server-offsets.md)
+- **0014** — [In-app theme selector with a local, class-based preference](0014-in-app-theme-selector.md)

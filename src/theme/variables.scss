@@ -3,8 +3,8 @@
   --primaryColor: #12c3ec;
   --whiteColor: #ffffff;
   --blackColor: #000000;
-  --grayColor: #949494;
-  --darkGrayColor: #6b6b6b;
+  --grayColor: #6b6b6b;
+  --darkGrayColor: #5a5a5a;
   --lightGrayColor: #b7b7b7;
   --secondaryColor: #041331;
   --redColor: #ff0000;
@@ -13,6 +13,34 @@
   --extraLightGrayColor: #e6e6e6;
   --greenColor: #35cb00;
   --orangeColor: #ffac33;
+
+  /* Semantic surfaces (light). Brand + --whiteColor/--blackColor stay untouched. */
+  --surfaceColor: var(--whiteColor);
+  --surfaceTextColor: var(--blackColor);
+  --surfaceMutedColor: var(--grayColor);
+  --surfaceBorderColor: var(--extraLightGrayColor);
+  /* Interaction states derive from the palette instead of raw colors. */
+  --surfaceHoverColor: color-mix(in srgb, var(--secondaryColor) 6%, transparent);
+  --surfacePressedColor: color-mix(
+    in srgb,
+    var(--secondaryColor) 12%,
+    transparent
+  );
+}
+
+/* Dark surfaces derive from --secondaryColor (navy) + existing neutrals.
+   The class is set on <html> by ThemeService (and the bootstrap script). */
+:root.ion-palette-dark {
+  --surfaceColor: var(--secondaryColor);
+  --surfaceTextColor: var(--whiteColor);
+  --surfaceMutedColor: var(--lightGrayColor);
+  --surfaceBorderColor: rgba(255, 255, 255, 0.14);
+  --surfaceHoverColor: color-mix(in srgb, var(--whiteColor) 8%, transparent);
+  --surfacePressedColor: color-mix(
+    in srgb,
+    var(--whiteColor) 14%,
+    transparent
+  );
 }
 
 .ion-color-whiteColor {

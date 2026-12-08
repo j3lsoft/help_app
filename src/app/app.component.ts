@@ -14,6 +14,7 @@ import { register } from 'swiper/element/bundle';
 import { APP_EXIT_ROUTES } from './core/constants/routes.constants';
 import { EdgeToEdgeService } from './core/services/edge-to-edge.service';
 import { KeyboardInsetsService } from './core/services/keyboard-insets.service';
+import { ThemeService } from './core/services/theme.service';
 
 register();
 
@@ -31,6 +32,7 @@ export class AppComponent {
   private readonly navCtrl = inject(NavController);
   private readonly destroyRef = inject(DestroyRef);
   private readonly edgeToEdgeService = inject(EdgeToEdgeService);
+  private readonly themeService = inject(ThemeService);
   private readonly keyboardInsets = inject(KeyboardInsetsService);
 
   constructor() {
@@ -67,8 +69,9 @@ export class AppComponent {
   }
 
   private async initializeApp(): Promise<void> {
+    // The theme class must exist before the status bar style is computed.
+    await this.themeService.initialize();
     await this.edgeToEdgeService.initialize();
-    await this.edgeToEdgeService.updateStyleFromTheme();
     await this.keyboardInsets.initialize();
     await this.platform.ready();
 

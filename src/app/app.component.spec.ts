@@ -5,6 +5,7 @@ import { SplashScreen } from '@capacitor/splash-screen';
 import { NavController, Platform } from '@ionic/angular';
 import { EdgeToEdgeService } from './core/services/edge-to-edge.service';
 import { KeyboardInsetsService } from './core/services/keyboard-insets.service';
+import { ThemeService } from './core/services/theme.service';
 import { AppComponent } from './app.component';
 
 describe('AppComponent', () => {
@@ -40,6 +41,7 @@ describe('AppComponent', () => {
           },
         },
         { provide: KeyboardInsetsService, useValue: keyboardInsets },
+        { provide: ThemeService, useValue: { initialize: () => Promise.resolve() } },
         { provide: SplashScreen, useValue: { hide: () => Promise.resolve() } },
       ],
     }).compileComponents();

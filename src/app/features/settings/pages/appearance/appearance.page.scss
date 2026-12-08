@@ -1,0 +1,226 @@
+.appearance-page {
+  &__content {
+    --background: var(--surfaceColor);
+    --color: var(--surfaceTextColor);
+    --padding-bottom: calc(20px + env(safe-area-inset-bottom));
+    font-family: 'OpenSans', sans-serif;
+  }
+
+  // The shared header shows the visible title; keep the document outline
+  // complete without repeating it on screen.
+  &__sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    border: 0;
+    clip: rect(0 0 0 0);
+    clip-path: inset(50%);
+    overflow: hidden;
+    white-space: nowrap;
+  }
+
+  // Cards stay on the documented 12-16px scale.
+  &__section {
+    width: calc(100% - 40px);
+    max-width: 600px;
+    margin: 16px auto;
+    padding: 16px;
+    border: 1px solid var(--surfaceBorderColor);
+    border-radius: 16px;
+  }
+
+  &__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  &__title {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1.25;
+    color: var(--surfaceTextColor);
+  }
+
+  &__system-chip {
+    flex: none;
+    padding: 2px 8px;
+    border: 1px solid var(--surfaceBorderColor);
+    border-radius: 999px;
+    color: var(--surfaceTextColor);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    line-height: 1.4;
+  }
+
+  &__subtitle {
+    margin: 4px 0 0;
+    font-size: 14px;
+    line-height: 1.4;
+    color: var(--surfaceMutedColor);
+  }
+
+  // Native radios keep the group semantics (arrow keys, Space, one value)
+  // while the labels reproduce the segment look.
+  &__segment {
+    display: flex;
+    margin-top: 12px;
+  }
+
+  &__segment-option {
+    display: flex;
+    flex: 1 1 0;
+    min-width: 0;
+    cursor: pointer;
+  }
+
+  &__segment-input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    border: 0;
+    clip: rect(0 0 0 0);
+    clip-path: inset(50%);
+    overflow: hidden;
+    white-space: nowrap;
+  }
+
+  &__segment-label {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 0 8px;
+    border-bottom: 2px solid transparent;
+    color: var(--surfaceMutedColor);
+    font-size: 14px;
+    font-weight: 600;
+    text-align: center;
+    transition:
+      background-color 120ms ease,
+      color 120ms ease;
+  }
+
+  &__segment-input:checked + &__segment-label {
+    background: color-mix(in srgb, var(--primaryColor) 14%, transparent);
+    // Cyan on white is only 2.09:1; navy clears 3:1 on the light surface.
+    border-bottom-color: var(--secondaryColor);
+    color: var(--surfaceTextColor);
+    font-weight: 700;
+  }
+
+  // Cyan clears 3:1 on the navy surface, where navy would disappear.
+  &__segment-input:focus-visible + &__segment-label {
+    outline: 2px solid var(--secondaryColor);
+    outline-offset: 2px;
+  }
+
+  &__preview {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 12px;
+  }
+
+  &__screen-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  &__screen {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    height: 42px;
+    padding: 6px 8px;
+    border-radius: 10px;
+    overflow: hidden;
+    opacity: 0.35;
+    transition: opacity 160ms ease;
+
+    &--light {
+      background: var(--whiteColor);
+      border: 1px solid var(--extraLightGrayColor);
+    }
+
+    &--dark {
+      background: var(--secondaryColor);
+    }
+
+    &--active {
+      opacity: 1;
+    }
+  }
+
+  &__screen-label {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    line-height: 1;
+    color: var(--surfaceTextColor);
+  }
+
+  &__screen-bar {
+    width: 20px;
+    height: 4px;
+    border-radius: 4px;
+  }
+
+  &__screen--light &__screen-bar {
+    background: var(--secondaryColor);
+  }
+
+  &__screen--dark &__screen-bar {
+    background: var(--whiteColor);
+  }
+
+  &__screen-line {
+    width: 100%;
+    height: 3px;
+    border-radius: 3px;
+    background: var(--extraLightGrayColor);
+  }
+
+  &__screen--dark &__screen-line {
+    background: rgba(255, 255, 255, 0.18);
+  }
+
+  &__screen-line--short {
+    width: 62%;
+  }
+
+  &__screen-dot {
+    width: 5px;
+    height: 5px;
+    margin-top: auto;
+    border-radius: 50%;
+    background: var(--primaryColor);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &__screen,
+    &__segment-label {
+      transition: none;
+    }
+  }
+}
+
+:host-context(.ion-palette-dark) {
+  .appearance-page__segment-input:checked + .appearance-page__segment-label {
+    border-bottom-color: var(--primaryColor);
+  }
+
+  .appearance-page__segment-input:focus-visible + .appearance-page__segment-label {
+    outline-color: var(--primaryColor);
+  }
+}

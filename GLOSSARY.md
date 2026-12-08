@@ -89,6 +89,10 @@ Post state: `published`, `draft` or `scheduled`. In v1 the app only creates `pub
 The single screen where an Author composes a Post: picks media, applies Filter and Edits, and writes Content, all in one place. Successor of the multi-step creation pages.
 _Avoid_: wizard, create-post flow, multi-step flow
 
+**Composer draft**:
+The unpublished Post being composed in the Composer: its Content and attached MediaItems, kept locally so an interruption does not lose the work. It belongs to the Viewer's session (cleared at logout, see `docs/adr/0012`) and is consumed by publishing or by discarding it.
+_Avoid_: unsaved post, temp post
+
 ### Post creation with image
 
 **Filter**:
@@ -238,3 +242,13 @@ _Avoid_: loader, loading indicator
 **Data loader**:
 The non-visual object that fetches and accumulates pages. The concept is embodied by the Posts List module. In this codebase "loader" alone always means this, never the Skeleton nor the Spinner.
 _Avoid_: using "loader" for the Skeleton or Spinner
+
+### Appearance
+
+**ThemePreference**:
+The user's chosen appearance: follow the device (`system`), or force `light` or `dark`. It is a local preference of the device, not of the account.
+_Avoid_: theme, dark mode toggle, color scheme
+
+**ResolvedTheme**:
+The effective appearance (`light` or `dark`) obtained after resolving a `system` ThemePreference against the device setting. It is what the interface actually renders.
+_Avoid_: current theme, active mode

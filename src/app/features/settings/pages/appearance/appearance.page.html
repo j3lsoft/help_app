@@ -1,0 +1,63 @@
+<app-back-header title="Appearance" (backClick)="goBack()"></app-back-header>
+
+<ion-content class="appearance-page__content">
+  <h1 class="appearance-page__sr-only">Appearance</h1>
+  <p class="appearance-page__sr-only" aria-live="polite">
+    {{ themeAnnouncement() }}
+  </p>
+
+  <section class="appearance-page__section" aria-labelledby="appearance-title">
+    <div class="appearance-page__head">
+      <h2 id="appearance-title" class="appearance-page__title">Appearance</h2>
+      @if (theme.preference() === 'system') {
+        <span class="appearance-page__system-chip">Following device</span>
+      }
+    </div>
+    <p class="appearance-page__subtitle">Choose how the app looks. System follows your device setting.</p>
+    <div
+      class="appearance-page__segment"
+      role="radiogroup"
+      aria-labelledby="appearance-title"
+    >
+      @for (option of themeOptions; track option.value) {
+        <label class="appearance-page__segment-option">
+          <input
+            type="radio"
+            class="appearance-page__segment-input"
+            name="theme-preference"
+            [value]="option.value"
+            [checked]="theme.preference() === option.value"
+            (change)="onPreferenceChange(option.value)"
+          />
+          <span class="appearance-page__segment-label">{{ option.label }}</span>
+        </label>
+      }
+    </div>
+    <div class="appearance-page__preview" aria-hidden="true">
+      <div class="appearance-page__screen-wrap">
+        <div
+          class="appearance-page__screen appearance-page__screen--light"
+          [class.appearance-page__screen--active]="theme.resolvedTheme() === 'light'"
+        >
+          <span class="appearance-page__screen-bar"></span>
+          <span class="appearance-page__screen-line"></span>
+          <span class="appearance-page__screen-line appearance-page__screen-line--short"></span>
+          <span class="appearance-page__screen-dot"></span>
+        </div>
+        <span class="appearance-page__screen-label">Light</span>
+      </div>
+      <div class="appearance-page__screen-wrap">
+        <div
+          class="appearance-page__screen appearance-page__screen--dark"
+          [class.appearance-page__screen--active]="theme.resolvedTheme() === 'dark'"
+        >
+          <span class="appearance-page__screen-bar"></span>
+          <span class="appearance-page__screen-line"></span>
+          <span class="appearance-page__screen-line appearance-page__screen-line--short"></span>
+          <span class="appearance-page__screen-dot"></span>
+        </div>
+        <span class="appearance-page__screen-label">Dark</span>
+      </div>
+    </div>
+  </section>
+</ion-content>

@@ -31,7 +31,33 @@
     <!-- add to homescreen for ios -->
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black" />
-  </head>
+
+    <!--
+      Apply the saved theme before the first paint. Capacitor Preferences on web
+      stores under the "CapacitorStorage." prefix (see @capacitor/preferences
+      web.js), the same key AppStorageService writes. Keep in sync with
+      STORAGE_KEYS.themePreference and ThemeService.
+    -->
+    <script>
+      (function () {
+        try {
+          var stored = localStorage.getItem(
+            'CapacitorStorage.THEME_PREFERENCE'
+          );
+          var prefersDark =
+            stored !== 'light' &&
+            (stored === 'dark' ||
+              (window.matchMedia &&
+                window.matchMedia('(prefers-color-scheme: dark)').matches));
+          if (prefersDark) {
+            document.documentElement.classList.add('ion-palette-dark');
+          }
+        } catch (error) {
+          // Storage may be unavailable (private mode); ThemeService still applies the theme.
+        }
+      })();
+    </script>
+</head>
 
   <body style="background-color: #041331">
     <app-root></app-root>
