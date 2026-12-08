@@ -1,9 +1,11 @@
 import { ComponentFixture, TestBed, waitForAsync, fakeAsync, flush, tick } from '@angular/core/testing';
 import { Router } from '@angular/router';
+import { AlertController, ToastController } from '@ionic/angular/standalone';
 import { CameraService } from '@core/services/camera/camera.service';
 import { LoggerService } from '@core/services/logger.service';
 import { NotificationService } from '@core/services/notification.service';
 import { MediaUpload } from '@core/services/media/upload/services/media-upload.service';
+import { AppStorageService } from '@core/services/storage/app-storage.service';
 import { AuthService } from '@features/auth/services/auth.service';
 import { ProfileApiService } from '@features/profile/services/profile-api.service';
 import { FeedApiService } from '@features/home/services/feed-api.service';
@@ -33,6 +35,17 @@ describe('ComposerPage', () => {
   let mediaUploadSpy: jasmine.SpyObj<MediaUpload>;
   let publishSpy: jasmine.SpyObj<PostPublishService>;
   let notificationSpy: jasmine.SpyObj<NotificationService>;
+  let alertControllerSpy: jasmine.SpyObj<AlertController>;
+  let alertSpy: jasmine.SpyObj<{
+    present(): Promise<void>;
+    onDidDismiss(): Promise<{ role?: string }>;
+  }>;
+  let toastControllerSpy: jasmine.SpyObj<ToastController>;
+  let toastSpy: jasmine.SpyObj<{
+    present(): Promise<void>;
+    onDidDismiss(): Promise<{ role?: string }>;
+  }>;
+  let storageSpy: jasmine.SpyObj<AppStorageService>;
   let postsApiSpy: jasmine.SpyObj<PostsApiService>;
   let profileApiSpy: jasmine.SpyObj<ProfileApiService>;
   let likesApiSpy: jasmine.SpyObj<LikesApiService>;
@@ -62,6 +75,14 @@ describe('ComposerPage', () => {
     hasLiked: false,
     hasSaved: false,
   };
+
+  /** Types into the caption the way ionInput does: value plus caret. */
+  function typeCaption(value: string, caret: number = value.length): void {
+    component.form.setValue({ caption: value });
+    component.onCaptionInput({
+      target: { value, selectionStart: caret },
+    } as unknown as Event);
+  }
 
   beforeEach(waitForAsync(() => {
     routerSpy = jasmine.createSpyObj('Router', ['navigate', 'navigateByUrl']);
@@ -100,6 +121,28 @@ describe('ComposerPage', () => {
     notificationSpy = jasmine.createSpyObj('NotificationService', [
       'showSuccess',
     ]);
+    alertSpy = jasmine.createSpyObj('Alert', ['present', 'onDidDismiss']);
+    alertSpy.present.and.resolveTo();
+    alertSpy.onDidDismiss.and.resolveTo({ role: 'destructive' });
+    alertControllerSpy = jasmine.createSpyObj('AlertController', ['create']);
+    alertControllerSpy.create.and.resolveTo(
+      alertSpy as unknown as HTMLIonAlertElement
+    );
+    toastSpy = jasmine.createSpyObj('Toast', ['present', 'onDidDismiss']);
+    toastSpy.present.and.resolveTo();
+    toastSpy.onDidDismiss.and.resolveTo({ role: 'cancel' });
+    toastControllerSpy = jasmine.createSpyObj('ToastController', ['create']);
+    toastControllerSpy.create.and.resolveTo(
+      toastSpy as unknown as HTMLIonToastElement
+    );
+    storageSpy = jasmine.createSpyObj('AppStorageService', [
+      'getString',
+      'setString',
+      'remove',
+    ]);
+    storageSpy.getString.and.resolveTo(null);
+    storageSpy.setString.and.resolveTo();
+    storageSpy.remove.and.resolveTo();
 
     const publishResult: PublishResult = {
       post: POST_DTO,
@@ -131,6 +174,9 @@ describe('ComposerPage', () => {
         { provide: MediaUpload, useValue: mediaUploadSpy },
         { provide: PostPublishService, useValue: publishSpy },
         { provide: NotificationService, useValue: notificationSpy },
+        { provide: AlertController, useValue: alertControllerSpy },
+        { provide: ToastController, useValue: toastControllerSpy },
+        { provide: AppStorageService, useValue: storageSpy },
         {
           provide: ErrorFacade,
           useValue: jasmine.createSpyObj('ErrorFacade', ['handle']),
@@ -239,7 +285,7 @@ describe('ComposerPage', () => {
     expect(postCreationService.hasMedia()).toBeFalse();
   });
 
-  it('should remove image keeping form content', () => {
+  it('should remove image keeping form content', async () => {
     const id = postCreationService.addImage({
       src: 'blob:x',
       format: 'jpeg',
@@ -247,10 +293,55 @@ describe('ComposerPage', () => {
     })!;
     component.form.controls.caption.setValue('keep me');
 
-    component.removeItem(id);
+    await component.removeItem(id);
 
     expect(postCreationService.hasMedia()).toBeFalse();
     expect(component.form.controls.caption.value).toBe('keep me');
+  });
+
+  it('should restore a removed image at its original index from the Undo toast', async () => {
+    toastSpy.onDidDismiss.and.resolveTo({ role: 'undo' });
+    postCreationService.addImage({
+      src: 'data:image/jpeg;base64,first',
+      format: 'jpeg',
+      origin: 'gallery',
+    });
+    const secondId = postCreationService.addImage({
+      src: 'data:image/jpeg;base64,second',
+      format: 'jpeg',
+      origin: 'gallery',
+    })!;
+
+    const firstId = postCreationService.mediaItems()[0].id;
+    await component.removeItem(firstId);
+
+    expect(toastControllerSpy.create).toHaveBeenCalledWith(
+      jasmine.objectContaining({
+        message: 'Photo removed',
+        buttons: [jasmine.objectContaining({ text: 'Undo', role: 'undo' })],
+      })
+    );
+    expect(
+      postCreationService.mediaItems().map((item) => item.image.src)
+    ).toEqual([
+      'data:image/jpeg;base64,first',
+      'data:image/jpeg;base64,second',
+    ]);
+    expect(postCreationService.mediaItems()[1].id).toBe(secondId);
+  });
+
+  it('should restore a web image after removal revoked its blob URL', async () => {
+    toastSpy.onDidDismiss.and.resolveTo({ role: 'undo' });
+    const src = URL.createObjectURL(
+      new Blob(['x'], { type: 'image/png' })
+    );
+    postCreationService.addImage({ src, format: 'png', origin: 'web' });
+    const id = postCreationService.mediaItems()[0].id;
+
+    await component.removeItem(id);
+
+    const restored = postCreationService.mediaItems()[0];
+    expect(restored.image.src.startsWith('data:image/png')).toBeTrue();
   });
 
   it('should open photo editor for specific item id', () => {
@@ -361,7 +452,7 @@ describe('ComposerPage', () => {
     expect(mediaUploadSpy.remove).not.toHaveBeenCalled();
   });
 
-  it('should clean up pending media when leaving without publishing', () => {
+  it('should clean up pending media when leaving without publishing', async () => {
     mediaUploadSpy.remove.and.resolveTo();
     postCreationService.addImage({
       src: 'blob:x',
@@ -370,13 +461,13 @@ describe('ComposerPage', () => {
     });
     postCreationService.setPendingMediaId('media-orphan');
 
-    component.ionViewWillLeave();
+    await component.ionViewWillLeave();
 
     expect(mediaUploadSpy.remove).toHaveBeenCalledWith('media-orphan');
     expect(postCreationService.pendingMediaId()).toBeNull();
   });
 
-  it('should clear local draft when leaving without server pending media', () => {
+  it('should keep the local draft when leaving without server pending media', async () => {
     postCreationService.addImage({
       src: 'blob:local',
       format: 'jpeg',
@@ -384,11 +475,34 @@ describe('ComposerPage', () => {
     });
     component.form.controls.caption.setValue('draft caption');
 
-    component.ionViewWillLeave();
+    await component.ionViewWillLeave();
 
-    expect(postCreationService.hasMedia()).toBeFalse();
-    expect(component.form.controls.caption.value).toBe('');
+    expect(postCreationService.hasMedia()).toBeTrue();
+    expect(component.form.controls.caption.value).toBe('draft caption');
     expect(mediaUploadSpy.remove).not.toHaveBeenCalled();
+  });
+
+  it('should keep editing when the discard alert is cancelled', async () => {
+    alertSpy.onDidDismiss.and.resolveTo({ role: 'cancel' });
+    component.form.controls.caption.setValue('keep me');
+
+    await component.goHome();
+
+    expect(alertControllerSpy.create).toHaveBeenCalled();
+    expect(routerSpy.navigateByUrl).not.toHaveBeenCalled();
+    expect(component.form.controls.caption.value).toBe('keep me');
+  });
+
+  it('should explain that publishing cannot be interrupted when going back', async () => {
+    component.isPublishing.set(true);
+
+    await component.goHome();
+
+    expect(alertControllerSpy.create).toHaveBeenCalledWith(
+      jasmine.objectContaining({ header: 'Publishing in progress' })
+    );
+    expect(routerSpy.navigateByUrl).not.toHaveBeenCalled();
+    component.isPublishing.set(false);
   });
 
   it('should not clean up media after a successful publish', async () => {
@@ -425,7 +539,7 @@ describe('ComposerPage', () => {
       of({ items: ['travel'] })
     );
 
-    component.form.setValue({ caption: 'hello #trav' });
+    typeCaption('hello #trav');
     tick(300);
 
     expect(postsApiSpy.getHashtagSuggestions).toHaveBeenCalledWith('trav');
@@ -436,10 +550,23 @@ describe('ComposerPage', () => {
     expect(component.form.getRawValue().caption).toBe('hello #travel ');
     expect(component.hashtagSuggestions()).toEqual([]);
     tick(300);
+    tick(0);
+  }));
+
+  it('should complete a hashtag at the caret in the middle of the caption', fakeAsync(() => {
+    postsApiSpy.getHashtagSuggestions.and.returnValue(of({ items: ['travel'] }));
+
+    typeCaption('hello #trav world', 11);
+    tick(300);
+    component.onCaptionKeydown(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
+    component.onCaptionKeydown(new KeyboardEvent('keydown', { key: 'Enter' }));
+
+    expect(component.form.getRawValue().caption).toBe('hello #travel world');
+    tick(0);
   }));
 
   it('should not query suggestions for a partial hashtag shorter than 2 chars', fakeAsync(() => {
-    component.form.setValue({ caption: 'hello #t' });
+    typeCaption('hello #t');
     tick(300);
 
     expect(postsApiSpy.getHashtagSuggestions).not.toHaveBeenCalled();
@@ -460,7 +587,7 @@ describe('ComposerPage', () => {
     const ana = { id: 'u2', username: 'ana', displayName: 'Ana', avatarUrl: null };
     profileApiSpy.suggestUsernames.and.returnValue(of({ items: [ana] }));
 
-    component.form.setValue({ caption: 'hola @an' });
+    typeCaption('hello @an');
     tick(300);
 
     expect(profileApiSpy.suggestUsernames).toHaveBeenCalledWith('an');
@@ -474,32 +601,37 @@ describe('ComposerPage', () => {
       '.composer-caption__suggestions'
     ) as HTMLElement;
     expect(panel).not.toBeNull();
-    // Dropdown anchored below the editor, not the comments-style overlay
-    // floating above the input.
-    expect(getComputedStyle(panel).position).toBe('absolute');
+    // In flow under the editor: it can never cover the attach controls.
+    expect(getComputedStyle(panel).position).toBe('static');
+    expect(getComputedStyle(panel).maxHeight).toBe('220px');
+    expect(getComputedStyle(panel).overflowY).toBe('auto');
     expect(
       input.querySelector('.composer-caption__editor')?.nextElementSibling
     ).toBe(panel);
+    expect(panel.getAttribute('role')).toBe('listbox');
+    expect(panel.querySelector('[role="option"]')).not.toBeNull();
+    expect(panel.querySelector('[role="listitem"]')).toBeNull();
     tick(300);
   }));
 
   it('should replace the typed @token with the chosen username', fakeAsync(() => {
     const ana = { id: 'u2', username: 'ana', displayName: 'Ana', avatarUrl: null };
     profileApiSpy.suggestUsernames.and.returnValue(of({ items: [ana] }));
-    component.form.setValue({ caption: 'hola @an' });
+    typeCaption('hello @an');
     tick(300);
 
     component.applyMentionSuggestion(ana);
 
-    expect(component.form.getRawValue().caption).toBe('hola @ana ');
+    expect(component.form.getRawValue().caption).toBe('hello @ana ');
     expect(component.mentionSuggestions()).toEqual([]);
     tick(300);
+    tick(0);
   }));
 
   it('should not query usernames for a one-letter @prefix or an email', fakeAsync(() => {
-    component.form.setValue({ caption: 'hola @a' });
+    typeCaption('hello @a');
     tick(300);
-    component.form.setValue({ caption: 'hola@juan.com' });
+    typeCaption('hello@juan.com');
     tick(300);
 
     expect(profileApiSpy.suggestUsernames).not.toHaveBeenCalled();
@@ -509,21 +641,19 @@ describe('ComposerPage', () => {
   it('should complete an @prefix in the middle of Content', fakeAsync(() => {
     const ana = { id: 'u2', username: 'ana', displayName: 'Ana', avatarUrl: null };
     profileApiSpy.suggestUsernames.and.returnValue(of({ items: [ana] }));
-    component.form.setValue({ caption: 'hola @an mundo' });
-    component.onCaptionInput({
-      target: { value: 'hola @an mundo', selectionStart: 8 },
-    } as unknown as Event);
+    typeCaption('hello @an world', 9);
     tick(300);
 
     expect(profileApiSpy.suggestUsernames).toHaveBeenCalledWith('an');
     component.applyMentionSuggestion(ana);
 
-    expect(component.form.getRawValue().caption).toBe('hola @ana mundo');
+    expect(component.form.getRawValue().caption).toBe('hello @ana world');
     tick(300);
+    tick(0);
   }));
 
   it('should highlight @username tokens in the draft but not email addresses', () => {
-    component.form.setValue({ caption: 'hola @ana y hola@juan.com' });
+    component.form.setValue({ caption: 'hello @ana and hi@juan.com' });
     fixture.detectChanges();
 
     const tokens = (fixture.nativeElement as HTMLElement).querySelectorAll(
@@ -551,10 +681,7 @@ describe('ComposerPage', () => {
   it('should keep focus in the caption after choosing a mention', fakeAsync(() => {
     const ana = { id: 'u2', username: 'ana', displayName: 'Ana', avatarUrl: null };
     profileApiSpy.suggestUsernames.and.returnValue(of({ items: [ana] }));
-    component.form.setValue({ caption: 'hola @an' });
-    component.onCaptionInput({
-      target: { value: 'hola @an', selectionStart: 8 },
-    } as unknown as Event);
+    typeCaption('hello @an', 9);
     tick(300);
 
     component.applyMentionSuggestion(ana);
@@ -564,7 +691,7 @@ describe('ComposerPage', () => {
     const native = (host.shadowRoot?.querySelector('textarea') ??
       host.querySelector('textarea')) as HTMLTextAreaElement;
     expect(document.activeElement === host || document.activeElement === native).toBeTrue();
-    expect(native.selectionStart).toBe(10);
+    expect(native.selectionStart).toBe(11);
   }));
 
   it('should count Content length in code points, not UTF-16 units', () => {
@@ -573,5 +700,261 @@ describe('ComposerPage', () => {
 
     component.form.setValue({ caption: '😀'.repeat(2201) });
     expect(component.form.controls.caption.hasError('maxlength')).toBeTrue();
+  });
+
+  it('should refuse to publish an invalid caption even with media', async () => {
+    postCreationService.addImage({
+      src: 'blob:image-src',
+      format: 'jpeg',
+      origin: 'gallery',
+    });
+    component.form.controls.caption.setValue('😀'.repeat(2201));
+    publishSpy.publish.calls.reset();
+
+    await component.publish();
+
+    expect(publishSpy.publish).not.toHaveBeenCalled();
+    expect(postCreationService.hasMedia()).toBeTrue();
+    expect(component.canPublish()).toBeFalse();
+    expect(component.captionErrorMessage()).toContain('2201 characters');
+  });
+
+  it('should render the caption length error under the textarea', () => {
+    component.form.controls.caption.setValue('😀'.repeat(2201));
+    fixture.detectChanges();
+
+    const error = (fixture.nativeElement as HTMLElement).querySelector(
+      '.composer-caption__error'
+    );
+    expect(error?.textContent).toContain(
+      'Your post is 2201 characters. Trim it to 2,200 or fewer.'
+    );
+  });
+
+  it('should restore an autosaved draft and allow discarding it', async () => {
+    storageSpy.getString.and.resolveTo(
+      JSON.stringify({
+        caption: 'saved caption',
+        media: [
+          {
+            id: 'saved-media',
+            image: {
+              src: 'data:image/jpeg;base64,abc',
+              format: 'jpeg',
+              origin: 'camera',
+            },
+            filter: 'grayscale(1)',
+            edits: {
+              brightness: 10,
+              contrast: 0,
+              blur: 0,
+              rotate: 0,
+              saturation: 0,
+              warmth: 0,
+              vignette: 0,
+              sharpen: 0,
+            },
+          },
+        ],
+        savedAt: Date.now(),
+        viewerId: 'user-1',
+      })
+    );
+
+    await component.ionViewWillEnter();
+    fixture.detectChanges();
+
+    expect(component.draftRestored()).toBeTrue();
+    expect(component.form.controls.caption.value).toBe('saved caption');
+    expect(postCreationService.mediaCount()).toBe(1);
+    expect(postCreationService.selectedFilter()).toBe('grayscale(1)');
+
+    await component.discardRestoredDraft();
+
+    expect(component.draftRestored()).toBeFalse();
+    expect(component.form.controls.caption.value).toBe('');
+    expect(postCreationService.hasMedia()).toBeFalse();
+  });
+
+  it('should discard a draft that belongs to another Viewer', async () => {
+    storageSpy.getString.and.resolveTo(
+      JSON.stringify({
+        caption: 'someone else\'s draft',
+        media: [],
+        savedAt: Date.now(),
+        viewerId: 'other-user',
+      })
+    );
+
+    await component.ionViewWillEnter();
+
+    expect(component.draftRestored()).toBeFalse();
+    expect(component.form.controls.caption.value).toBe('');
+    expect(storageSpy.remove).toHaveBeenCalled();
+  });
+
+  it('should show the caption placeholder and a muted counter from the start', () => {
+    const textarea = (fixture.nativeElement as HTMLElement).querySelector(
+      'ion-textarea'
+    ) as HTMLElement;
+    expect(textarea.getAttribute('placeholder')).toBe(
+      'What do you want to share?'
+    );
+    const counter = (fixture.nativeElement as HTMLElement).querySelector(
+      '.composer-caption__counter'
+    ) as HTMLElement;
+    expect(counter.textContent?.trim()).toBe('0/2200');
+    expect(counter.classList).not.toContain(
+      'composer-caption__counter--warn'
+    );
+    expect(counter.classList).not.toContain(
+      'composer-caption__counter--danger'
+    );
+  });
+
+  it('should tone the counter and announce only when a threshold is crossed', () => {
+    const counter = () =>
+      (fixture.nativeElement as HTMLElement).querySelector(
+        '.composer-caption__counter'
+      ) as HTMLElement;
+
+    component.form.controls.caption.setValue('a'.repeat(1980));
+    fixture.detectChanges();
+    expect(counter().classList).toContain('composer-caption__counter--warn');
+    expect(component.captionCounterAnnouncement()).toBe(
+      'You are close to the character limit.'
+    );
+
+    component.form.controls.caption.setValue('a'.repeat(1981));
+    expect(component.captionCounterAnnouncement()).toBe(
+      'You are close to the character limit.'
+    );
+
+    component.form.controls.caption.setValue('a'.repeat(2201));
+    fixture.detectChanges();
+    expect(counter().classList).toContain('composer-caption__counter--danger');
+    expect(component.captionCounterAnnouncement()).toBe(
+      'You are over the character limit.'
+    );
+  });
+
+  it('should label the gallery and camera actions', () => {
+    const buttons = (fixture.nativeElement as HTMLElement).querySelectorAll(
+      '.composer-actions__button'
+    );
+    expect(buttons[0].getAttribute('aria-label')).toBe('Choose photo');
+    expect(buttons[0].getAttribute('title')).toBe('Choose photo');
+    expect(buttons[1].getAttribute('aria-label')).toBe('Take photo');
+    expect(buttons[1].getAttribute('title')).toBe('Take photo');
+  });
+
+  it('should show the hashtag counter from the first hashtag', () => {
+    component.form.controls.caption.setValue('#one');
+    fixture.detectChanges();
+
+    const limit = (fixture.nativeElement as HTMLElement).querySelector(
+      '.composer-hashtags__limit'
+    ) as HTMLElement;
+    expect(limit).not.toBeNull();
+    expect(limit.textContent).toContain('1/10');
+  });
+
+  it('should explain why Post is disabled', () => {
+    fixture.detectChanges();
+    const button = (fixture.nativeElement as HTMLElement).querySelector(
+      '.composer-post-action'
+    ) as HTMLButtonElement;
+
+    expect(button.disabled).toBeTrue();
+    expect(button.getAttribute('title')).toBe('Add text or media to post');
+    expect(button.getAttribute('aria-describedby')).toBe(
+      'composer-post-hint'
+    );
+
+    component.form.controls.caption.setValue('hello');
+    fixture.detectChanges();
+    expect(button.disabled).toBeFalse();
+    expect(button.getAttribute('title')).toBeNull();
+    expect(button.getAttribute('aria-describedby')).toBeNull();
+  });
+
+  it('should expose the caption suggestions as an ARIA combobox', fakeAsync(() => {
+    postsApiSpy.getHashtagSuggestions.and.returnValue(
+      of({ items: ['travel', 'trail'] })
+    );
+    typeCaption('hello #tra');
+    tick(300);
+    fixture.detectChanges();
+
+    const host = fixture.nativeElement as HTMLElement;
+    const ionTextarea = host.querySelector('ion-textarea') as HTMLElement;
+    const textarea = (ionTextarea.shadowRoot?.querySelector('textarea') ??
+      ionTextarea.querySelector('textarea')) as HTMLTextAreaElement;
+    tick();
+    expect(textarea.getAttribute('role')).toBe('combobox');
+    expect(textarea.getAttribute('aria-expanded')).toBe('true');
+    expect(textarea.getAttribute('aria-controls')).toBe(
+      'composer-suggestions'
+    );
+
+    expect(component.activeSuggestionId()).toBeNull();
+    component.onCaptionKeydown(
+      new KeyboardEvent('keydown', { key: 'ArrowDown' })
+    );
+    fixture.detectChanges();
+    tick();
+    expect(component.activeSuggestionId()).toBe('composer-suggestion-0');
+    expect(textarea.getAttribute('aria-activedescendant')).toBe(
+      'composer-suggestion-0'
+    );
+
+    component.onCaptionKeydown(
+      new KeyboardEvent('keydown', { key: 'Escape' })
+    );
+    fixture.detectChanges();
+    tick();
+    expect(component.suggestionsOpen()).toBeFalse();
+    expect(textarea.getAttribute('aria-expanded')).toBe('false');
+    tick(300);
+  }));
+
+  it('should render the real publish stage and reserve the percentage for upload', () => {
+    const id = postCreationService.addImage({
+      src: 'data:image/jpeg;base64,abc',
+      format: 'jpeg',
+      origin: 'gallery',
+    })!;
+    component.isPublishing.set(true);
+    component.publishStage.set('uploading');
+    component.itemStatus.set({ [id]: 'done' });
+    component.uploadProgress.set(42);
+
+    expect(component.publishHeaderLabel()).toBe('Uploading 1/1… 42%');
+
+    component.publishStage.set('creating');
+
+    expect(component.publishHeaderLabel()).toBe('Creating post…');
+    expect(component.publishStageLabel()).toBe('Creating post…');
+  });
+
+  it('should mark the form busy while publishing', () => {
+    component.isPublishing.set(true);
+    fixture.detectChanges();
+
+    const form = (fixture.nativeElement as HTMLElement).querySelector(
+      'form'
+    ) as HTMLFormElement;
+    expect(form.getAttribute('aria-busy')).toBe('true');
+  });
+
+  it('should not restore a draft after a successful publish', async () => {
+    component.form.controls.caption.setValue('hello');
+
+    await component.publish();
+    storageSpy.getString.calls.reset();
+    await component.ionViewWillEnter();
+
+    expect(storageSpy.getString).not.toHaveBeenCalled();
+    expect(component.draftRestored()).toBeFalse();
   });
 });

@@ -1,11 +1,14 @@
-<app-back-header title="Post" (backClick)="goBack()">
+<app-back-header (backClick)="goBack()">
   <ng-template #rightAction>
     @if (isOwner() && post() && !editing() && !deleting()) {
       <button
         type="button"
+        id="post-options-trigger"
         class="detail__options-btn"
-        (click)="toggleMenu()"
+        (click)="toggleMenu($event)"
+        (keydown)="onTriggerKeydown($event)"
         [attr.aria-expanded]="menuOpen()"
+        [attr.aria-controls]="menuOpen() ? 'post-options-menu' : null"
         aria-haspopup="menu"
         aria-label="Post options"
       >
@@ -21,7 +24,7 @@
 </app-back-header>
 
 <ion-content class="detail__content">
-  @if (isLoading()) {
+  @if (isLoading() && !post()) {
     <div
       class="detail__loading"
       role="status"
@@ -36,7 +39,6 @@
             <span class="detail__skeleton-line detail__skeleton-line--tiny"></span>
           </span>
         </div>
-        <div class="detail__skeleton-media"></div>
         <div class="detail__skeleton-line"></div>
         <div class="detail__skeleton-line detail__skeleton-line--mid"></div>
         <div class="detail__skeleton-actions">
@@ -56,11 +58,6 @@
       <ion-text class="grayColor12Regular detail__error-message">
         {{ errorMessage() }}
       </ion-text>
-      @if (isNotFound()) {
-        <ion-text class="grayColor12Regular">
-          This post was deleted or never existed.
-        </ion-text>
-      }
       <div class="detail__error-actions">
         @if (!isNotFound()) {
           <ion-button size="small" (click)="retry()" aria-label="Retry loading post">
@@ -80,11 +77,9 @@
       </div>
     </div>
   } @else if (post(); as post) {
-    <article
-      class="detail__article"
-      [attr.aria-label]="'Post by ' + authorName()"
-      (keydown.escape)="closeMenu()"
-    >
+    <article class="detail__article" [attr.aria-label]="'Post by ' + authorName()">
+      <h1 class="detail__sr-only">Post by {{ authorName() }}</h1>
+
       <header class="detail__masthead">
         <ng-template #authorIdentity>
           <span class="detail__avatar-wrap" aria-hidden="true">
@@ -127,20 +122,28 @@
       @if (menuOpen()) {
         <div
           class="detail__menu-backdrop"
-          (click)="closeMenu()"
+          (click)="closeMenu(true)"
           aria-hidden="true"
         ></div>
         <div
+          #optionsMenu
+          id="post-options-menu"
           class="detail__menu"
+          [class.detail__menu--anchored]="menuAnchor()"
+          [style.top.px]="menuAnchor()?.top"
+          [style.right.px]="menuAnchor()?.right"
           role="menu"
           aria-label="Post options"
           aria-orientation="vertical"
+          tabindex="-1"
+          (keydown)="onMenuKeydown($event)"
         >
           <button
             type="button"
             class="detail__menu-item"
             (click)="startEdit()"
             role="menuitem"
+            tabindex="-1"
           >
             <ion-icon
               name="create-outline"
@@ -154,27 +157,20 @@
             class="detail__menu-item detail__menu-item--danger"
             (click)="askDelete()"
             role="menuitem"
-            [disabled]="deleting()"
+            tabindex="-1"
           >
             <ion-icon
               name="trash-outline"
               aria-hidden="true"
               class="detail__menu-icon"
             ></ion-icon>
-            @if (deleting()) {
-              <span>Deleting…</span>
-            } @else {
-              <span>Delete</span>
-            }
+            <span>Delete</span>
           </button>
         </div>
       }
 
       @if (editing()) {
         <section class="detail__editor" aria-label="Edit post">
-          <label class="detail__editor-label" for="post-detail-caption">
-            Caption
-          </label>
           <ion-textarea
             id="post-detail-caption"
             [formControl]="draft"
@@ -283,7 +279,7 @@
           type="button"
           class="detail__action"
           (click)="goToComments()"
-          aria-label="View comments"
+          aria-label="Write a comment"
         >
           <span class="detail__action-icon-wrap">
             <ion-icon
@@ -315,12 +311,6 @@
               [class.detail__action-icon--saved]="saved()"
               aria-hidden="true"
             ></ion-icon>
-          </span>
-          <span
-            class="detail__action-count"
-            [class.detail__action-count--saved]="saved()"
-          >
-            {{ saved() ? 'Saved' : '' }}
           </span>
         </button>
         <button

@@ -4,14 +4,23 @@
       type="button"
       class="composer-post-action"
       [disabled]="!canPublish()"
+      [attr.title]="publishDisabledHint()"
+      [attr.aria-describedby]="
+        publishDisabledHint() ? 'composer-post-hint' : null
+      "
       (click)="publish()"
     >
-      @if (isPublishing() && publishingMediaCount() > 0) {
-        Posting… {{ uploadProgress() }}%
+      @if (isPublishing()) {
+        {{ publishHeaderLabel() }}
       } @else {
         Post
       }
     </button>
+    @if (publishDisabledHint()) {
+      <span id="composer-post-hint" class="composer-sr-only">
+        {{ publishDisabledHint() }}
+      </span>
+    }
   </ng-template>
 </app-back-header>
 
@@ -21,7 +30,15 @@
   (drop)="onDrop($event)"
 >
   <div class="composer-panel">
-    <form [formGroup]="form" (ngSubmit)="publish()">
+    <form
+      [formGroup]="form"
+      (ngSubmit)="publish()"
+      [attr.aria-busy]="isPublishing()"
+    >
+      <p class="composer-sr-only" aria-live="polite">
+        {{ publishStageLabel() }}
+      </p>
+
       <div class="composer-identity">
         @if (viewerAvatar()) {
           <img
@@ -47,6 +64,19 @@
         </div>
       </div>
 
+      @if (draftRestored()) {
+        <div class="composer-draft" role="status">
+          <span class="composer-draft__text">Draft restored</span>
+          <button
+            type="button"
+            class="composer-draft__discard"
+            (click)="discardRestoredDraft()"
+          >
+            Discard
+          </button>
+        </div>
+      }
+
       <div class="composer-caption">
         <div class="composer-caption__input">
           <div class="composer-caption__editor">
@@ -57,44 +87,104 @@
             <ion-textarea
               formControlName="caption"
               (ionInput)="onCaptionInput($event)"
-              placeholder="What's happening?"
+              (keydown)="onCaptionKeydown($event)"
+              placeholder="What do you want to share?"
               autocapitalize="sentences"
               auto-grow="true"
               rows="3"
               mode="ios"
               class="composer-caption__textarea"
+              role="combobox"
+              aria-label="Post caption"
+              aria-autocomplete="list"
+              [attr.aria-expanded]="suggestionsOpen()"
+              [attr.aria-controls]="
+                suggestionsOpen() ? 'composer-suggestions' : null
+              "
+              [attr.aria-activedescendant]="activeSuggestionId()"
             ></ion-textarea>
           </div>
-          @if (hashtagSuggestions().length > 0 || mentionSuggestions().length > 0) {
-            <div class="composer-caption__suggestions">
-              @if (hashtagSuggestions().length > 0) {
-                <div class="composer-hashtags" role="list" aria-label="Hashtag suggestions">
-                  @for (hashtag of hashtagSuggestions(); track hashtag) {
-                    <button
-                      type="button"
-                      class="composer-hashtags__row"
-                      role="listitem"
-                      (click)="applyHashtagSuggestion(hashtag)"
-                    >#{{ hashtag }}</button>
+
+          @if (suggestionsOpen()) {
+            <div
+              id="composer-suggestions"
+              class="composer-caption__suggestions"
+              role="listbox"
+              aria-label="Caption suggestions"
+            >
+              @for (
+                suggestion of captionSuggestions();
+                track suggestion.id;
+                let index = $index
+              ) {
+                <button
+                  type="button"
+                  [id]="'composer-suggestion-' + index"
+                  class="composer-suggestions__row"
+                  [class.composer-suggestions__row--active]="
+                    index === activeSuggestionIndex()
+                  "
+                  role="option"
+                  [attr.aria-selected]="index === activeSuggestionIndex()"
+                  (click)="applySuggestion(suggestion)"
+                >
+                  @if (suggestion.kind === 'hashtag') {
+                    <span class="composer-suggestions__token">
+                      #{{ suggestion.hashtag }}
+                    </span>
+                  } @else {
+                    <app-social-user-avatar
+                      [avatarUrl]="suggestion.user?.avatarUrl ?? null"
+                      [displayName]="suggestion.user?.displayName ?? ''"
+                    />
+                    <span class="composer-suggestions__identity">
+                      <span class="composer-suggestions__name">
+                        {{ suggestion.user?.displayName }}
+                      </span>
+                      <span class="composer-suggestions__handle">
+                        &#64;{{ suggestion.user?.username }}
+                      </span>
+                    </span>
                   }
-                </div>
+                </button>
               }
-              <app-mention-picker
-                [suggestions]="mentionSuggestions()"
-                (userSelected)="applyMentionSuggestion($event)"
-              />
             </div>
           }
+
+          @if (captionErrorMessage()) {
+            <ion-text class="composer-caption__error" role="alert">
+              {{ captionErrorMessage() }}
+            </ion-text>
+          }
+
+          <div class="composer-caption__meta">
+            <span
+              class="composer-caption__counter"
+              [class.composer-caption__counter--warn]="
+                captionCounterTone() === 'warn'
+              "
+              [class.composer-caption__counter--danger]="
+                captionCounterTone() === 'danger'
+              "
+              aria-hidden="true"
+            >
+              {{ captionLength() }}/{{ captionMaxLength }}
+            </span>
+            <span class="composer-sr-only" aria-live="polite">
+              {{ captionCounterAnnouncement() }}
+            </span>
+          </div>
         </div>
       </div>
 
-      @if (hashtagCount() >= hashtagLimit) {
+      @if (hashtagCount() > 0) {
         <ion-text
           class="composer-hashtags__limit"
           [class.composer-hashtags__limit--warn]="overHashtagLimit()"
           aria-live="polite"
         >
-          {{ hashtagCount() }}/{{ hashtagLimit }} hashtags
+          {{ hashtagCount() }}/{{ hashtagLimit }}
+          hashtag{{ hashtagCount() === 1 ? '' : 's' }}
           @if (overHashtagLimit()) {
             · only the first {{ hashtagLimit }} are published
           }
@@ -120,8 +210,11 @@
           type="button"
           class="composer-actions__button"
           (click)="pickFromGallery()"
-          [disabled]="isSelecting() || isPublishing() || !postCreation.canAddMedia()"
-          aria-label="Add photo from gallery"
+          [disabled]="
+            isSelecting() || isPublishing() || !postCreation.canAddMedia()
+          "
+          title="Choose photo"
+          aria-label="Choose photo"
         >
           <ion-icon name="image-outline" aria-hidden="true"></ion-icon>
         </button>
@@ -129,8 +222,11 @@
           type="button"
           class="composer-actions__button"
           (click)="takePhoto()"
-          [disabled]="isSelecting() || isPublishing() || !postCreation.canAddMedia()"
-          aria-label="Take photo with camera"
+          [disabled]="
+            isSelecting() || isPublishing() || !postCreation.canAddMedia()
+          "
+          title="Take photo"
+          aria-label="Take photo"
         >
           <ion-icon name="camera-outline" aria-hidden="true"></ion-icon>
         </button>
@@ -157,10 +253,10 @@
 
 @if (isPublishing() && publishingMediaCount() === 0) {
   <div class="composer-overlay composer-overlay--publish">
-    <div class="composer-publish">
+    <div class="composer-publish" role="status">
       <ion-spinner name="crescent"></ion-spinner>
       <ion-text class="composer-publish__stage">
-        Creating post…
+        {{ publishStageLabel() }}
       </ion-text>
     </div>
   </div>

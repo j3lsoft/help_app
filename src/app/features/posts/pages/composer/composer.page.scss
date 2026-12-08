@@ -40,7 +40,11 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      background: var(--secondaryColor);
+      background: linear-gradient(
+        135deg,
+        var(--primaryColor) 0%,
+        var(--secondaryColor) 100%
+      );
       color: var(--whiteColor);
       font-size: 16px;
       font-weight: 700;
@@ -65,54 +69,134 @@
     flex-direction: column;
   }
 
-  // Unlike the comments composer (a floating overlay above the input), the
-  // Post composer drops its suggestions below the textarea: absolutely
-  // anchored to the editor's bottom edge, close to the text, scrolling
-  // internally and overlaying — never displacing — whatever sits underneath.
+  // In flow under the textarea: the panel pushes the attach controls down
+  // instead of covering them, and scrolls internally after five rows.
   &__suggestions {
-    position: absolute;
-    // Overlaps the textarea's reserved bottom padding (8px): that strip
-    // never holds glyphs, so the panel reads as attached to the text
-    // without covering what the user is typing.
-    top: calc(100% - 8px);
-    // Break out of .composer-panel's 20px side padding so the dropdown is
-    // full-bleed, like the comments composer's suggestion overlay.
-    left: -20px;
-    right: -20px;
-    z-index: 20;
-    max-height: min(40vh, 280px);
+    margin: 4px -20px 0;
+    max-height: 220px; // five 44px rows
     overflow-y: auto;
-    background: var(--whiteColor);
-    border: 1px solid var(--extraLightGrayColor, #f4f6f8);
-    border-radius: 12px;
+    background: var(--surfaceColor);
+    border: 1px solid var(--surfaceBorderColor);
+    border-radius: 10px;
     box-shadow: 0 8px 24px rgba(4, 19, 49, 0.18);
   }
 
   &__editor {
     position: relative;
+    // One source of truth for the mirror and the textarea: if one of these
+    // changes, both layers change together and the highlight stays aligned.
+    --composer-caption-font-size: 18px;
+    --composer-caption-line-height: 1.35;
+    --composer-caption-letter-spacing: 0;
+    --composer-caption-padding-top: 10px;
+    --composer-caption-padding-bottom: 8px;
   }
 
   &__mirror {
     position: absolute;
     inset: 0;
     z-index: 0;
-    padding: 10px 0 8px;
-    font-size: 18px;
-    line-height: normal;
+    box-sizing: border-box;
+    padding: var(--composer-caption-padding-top) 0
+      var(--composer-caption-padding-bottom);
+    font-family: inherit;
+    font-size: var(--composer-caption-font-size);
+    line-height: var(--composer-caption-line-height);
+    letter-spacing: var(--composer-caption-letter-spacing);
+    // Minimum-contrast fallback: while the textarea text is transparent the
+    // mirror is the only visible text, so it must never render faint.
+    color: var(--blackColor, #000);
+    pointer-events: none;
   }
 
   &__textarea {
     --placeholder-color: var(--grayColor);
     --placeholder-opacity: 1;
     --color: transparent;
-    --padding-top: 10px;
-    --padding-bottom: 8px;
+    --padding-top: var(--composer-caption-padding-top);
+    --padding-bottom: var(--composer-caption-padding-bottom);
     --padding-start: 0;
     --padding-end: 0;
     position: relative;
     z-index: 1;
-    font-size: 18px;
+    font-family: inherit;
+    font-size: var(--composer-caption-font-size);
+    line-height: var(--composer-caption-line-height);
+    letter-spacing: var(--composer-caption-letter-spacing);
+    // Same caret colour as every other input in the app.
+    caret-color: var(--surfaceTextColor);
     min-height: 80px;
+
+    &::part(native) {
+      font-family: inherit;
+      font-size: var(--composer-caption-font-size);
+      line-height: var(--composer-caption-line-height);
+      letter-spacing: var(--composer-caption-letter-spacing);
+      caret-color: var(--surfaceTextColor);
+    }
+  }
+
+  &__error {
+    display: block;
+    margin-top: 4px;
+    font-size: 12px;
+    color: var(--dangerColor);
+  }
+
+  &__meta {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    margin-top: 4px;
+    min-height: 16px;
+  }
+
+  &__counter {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--grayColor);
+    font-variant-numeric: tabular-nums;
+
+    &--warn {
+      color: var(--orangeColor);
+    }
+
+    &--danger {
+      color: var(--dangerColor);
+    }
+  }
+}
+
+.composer-draft {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--extraLightGrayColor, #f4f6f8);
+  font-size: 12px;
+  color: var(--darkGrayColor, #6b6b6b);
+
+  &__text {
+    font-weight: 600;
+  }
+
+  &__discard {
+    background: none;
+    border: none;
+    padding: 4px 0;
+    min-height: 44px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--primaryColor);
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: 2px solid var(--primaryColor);
+      outline-offset: 2px;
+    }
   }
 }
 
@@ -143,6 +227,11 @@
 
     &:hover {
       background: rgba(18, 195, 236, 0.08);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--primaryColor);
+      outline-offset: 2px;
     }
 
     &:disabled {
@@ -184,12 +273,12 @@
   gap: 14px;
   padding: 24px 32px;
   background: var(--whiteColor);
-  border-radius: 12px;
+  border-radius: 10px;
   min-width: 240px;
   max-width: min(92vw, 420px);
 
   &__stage {
-    font-size: 15px;
+    font-size: 16px;
     font-weight: 600;
     color: var(--blackColor);
   }
@@ -198,38 +287,78 @@
     width: 100%;
   }
 }
-/* Inline hashtag autocomplete: plain rows under the caption, like the
-   mention picker, plus the counter once the backend cap (10) is reached. */
-.composer-hashtags {
+/* Caption autocomplete: one listbox, hashtags first and mentions after. */
+.composer-suggestions {
   display: flex;
   flex-direction: column;
-  padding: 4px 0;
 
   &__row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
     width: 100%;
+    min-height: 44px;
     padding: 8px 16px;
     background: transparent;
     border: none;
     cursor: pointer;
-    font-size: 15px;
+    font-size: 14px;
     text-align: left;
-    color: var(--ion-text-color, var(--blackColor));
+    color: var(--ion-text-color, var(--surfaceTextColor));
     -webkit-tap-highlight-color: transparent;
+
+    &--active,
+    &:hover {
+      background: var(--surfaceHoverColor);
+    }
 
     &:focus-visible {
       outline: 2px solid var(--primaryColor);
-      outline-offset: 2px;
+      outline-offset: -2px;
     }
   }
 
-  &__limit {
-    display: block;
-    padding: 0 16px 8px;
+  &__token {
+    font-weight: 600;
+  }
+
+  &__identity {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  &__name {
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  &__handle {
     font-size: 12px;
-    color: var(--grayColor);
-
-    &--warn {
-      color: var(--redColor, #d5303d);
-    }
+    color: var(--surfaceMutedColor);
   }
+}
+
+.composer-hashtags__limit {
+  display: block;
+  padding: 0 16px 8px;
+  font-size: 12px;
+  color: var(--grayColor);
+
+  &--warn {
+    color: var(--dangerColor);
+  }
+}
+
+.composer-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  overflow: hidden;
+  white-space: nowrap;
 }

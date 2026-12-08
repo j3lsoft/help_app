@@ -2,6 +2,7 @@ import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
   computed,
   effect,
   inject,
@@ -65,6 +66,7 @@ import { PostCommentsComponent } from '../../components/post-comments/post-comme
 import { ErrorFacade } from 'src/app/core/errors/facades/error.facade';
 import { POST_ERROR_MAP } from '../../errors/post-error.config';
 import { PostsApiService } from '../../services/posts-api.service';
+import type { PendingEditHost } from '@core/guards/pending-edit.guard';
 
 @Component({
   selector: 'app-post-detail',
@@ -90,7 +92,7 @@ import { PostsApiService } from '../../services/posts-api.service';
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class PostDetailPage {
+export class PostDetailPage implements PendingEditHost {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly navCtrl = inject(NavController);
@@ -126,11 +128,34 @@ export class PostDetailPage {
     // Reset per-post transient UI whenever the route id changes. The stored
     // failure is cleared by the resource stream itself (see below), since it
     // can fail synchronously before this effect gets a chance to run.
+    // A same-route id change reuses this component and does not run the
+    // CanDeactivate guard, so an in-progress draft is stashed instead of lost.
     effect(() => {
-      this.postId();
+      const postId = this.postId();
+      if (this.lastPostId === null) {
+        this.lastPostId = postId;
+        return;
+      }
+      if (postId === this.lastPostId) {
+        return;
+      }
+      if (this.editing()) {
+        this.savedDrafts.set(this.lastPostId, this.draft.value);
+      }
+      this.lastPostId = postId;
       this.menuOpen.set(false);
+      this.menuAnchor.set(null);
       this.editing.set(false);
       this.viewerOpen.set(false);
+    });
+
+    // The menu renders in an @if, so focus it only once the query resolves.
+    effect(() => {
+      const menu = this.optionsMenu();
+      if (!this.menuOpen() || !menu) {
+        return;
+      }
+      this.menuItems(menu.nativeElement)[0]?.focus();
     });
 
     effect(() => {
@@ -281,7 +306,7 @@ export class PostDetailPage {
       return '';
     }
     if (this.isNotFound()) {
-      return 'Post not found.';
+      return 'It may have been deleted, or the link is wrong.';
     }
     return isAppError(error)
       ? this.errorFacade.getMessage(error, POST_ERROR_MAP['post-detail'])
@@ -365,12 +390,29 @@ export class PostDetailPage {
   });
 
   readonly menuOpen = signal(false);
+  /** Viewport coordinates of the owner menu, measured from its trigger. */
+  readonly menuAnchor = signal<{ top: number; right: number } | null>(null);
+  private menuTrigger: HTMLElement | null = null;
+  private readonly optionsMenu =
+    viewChild<ElementRef<HTMLElement>>('optionsMenu');
   readonly editing = signal(false);
   readonly savingEdit = signal(false);
+  /** Unsaved drafts kept per post id across same-route component reuse. */
+  private readonly savedDrafts = new Map<string, string>();
+  private lastPostId: string | null = null;
   readonly deleting = signal(false);
   readonly draft = new FormControl<string>('', { nonNullable: true });
   /** Signal mirror of the draft control: plain control reads do not invalidate computeds. */
   readonly draftText = signal('');
+
+  /** Draft differs from the saved content (whitespace-insensitive). */
+  readonly hasUnsavedChanges = computed(() => {
+    if (!this.editing()) {
+      return false;
+    }
+    const original = this.post()?.content ?? '';
+    return this.draftText().trim() !== original.trim();
+  });
 
   readonly canSaveEdit = computed(() => {
     if (!this.editing() || this.savingEdit()) {
@@ -385,13 +427,53 @@ export class PostDetailPage {
     return value.trim().length > 0 || this.images().length > 0;
   });
 
-  goBack(): void {
+  async goBack(): Promise<void> {
+    // While editing, Back leaves the editor (like Cancel), not the page.
+    if (this.editing()) {
+      await this.cancelEdit();
+      return;
+    }
     // Deep links have no history to pop; fall back to home instead of a dead end.
     if (typeof window !== 'undefined' && window.history.length > 1) {
       this.navCtrl.back();
     } else {
       void this.router.navigateByUrl('/tabs/home');
     }
+  }
+
+  /**
+   * Route-leaving contract (see `pendingEditGuard`): an edit in progress is
+   * only abandoned after an explicit confirmation, matching the delete flow.
+   */
+  async confirmDiscardEdit(): Promise<boolean> {
+    if (!this.editing()) {
+      return true;
+    }
+    // Never leave while the save request is in flight: its result would be lost.
+    if (this.savingEdit()) {
+      await this.notification.showInfo('Saving…');
+      return false;
+    }
+    if (!this.hasUnsavedChanges()) {
+      this.editing.set(false);
+      return true;
+    }
+    const alert = await this.alertController.create({
+      header: 'Discard changes?',
+      message: 'Your edits to this post will be lost.',
+      buttons: [
+        { text: 'Keep editing', role: 'cancel' },
+        { text: 'Discard', role: 'destructive' },
+      ],
+    });
+    await alert.present();
+    const { role } = await alert.onDidDismiss();
+    if (role !== 'destructive') {
+      return false;
+    }
+    this.savedDrafts.delete(this.postId());
+    this.editing.set(false);
+    return true;
   }
 
   goHome(): void {
@@ -462,12 +544,99 @@ export class PostDetailPage {
     });
   }
 
-  toggleMenu(): void {
-    this.menuOpen.update((open) => !open);
+  toggleMenu(event?: Event): void {
+    if (this.menuOpen()) {
+      this.closeMenu(true);
+      return;
+    }
+    this.openMenu(event);
   }
 
-  closeMenu(): void {
+  openMenu(event?: Event): void {
+    const trigger = event?.currentTarget;
+    if (trigger instanceof HTMLElement) {
+      this.menuTrigger = trigger;
+    }
+    const rect = this.menuTrigger?.getBoundingClientRect();
+    // Anchor the fixed menu to the header trigger; a zero-size rect (unit
+    // tests, detached hosts) falls back to the in-flow position in CSS.
+    this.menuAnchor.set(
+      rect && rect.width > 0 && rect.height > 0
+        ? {
+            top: rect.bottom + 4,
+            right: Math.max(8, window.innerWidth - rect.right),
+          }
+        : null
+    );
+    this.menuOpen.set(true);
+  }
+
+  /** Closes the menu; restoring focus is for dismissals, not menu actions. */
+  closeMenu(restoreFocus = false): void {
     this.menuOpen.set(false);
+    this.menuAnchor.set(null);
+    if (restoreFocus && this.menuTrigger?.isConnected) {
+      this.menuTrigger.focus();
+    }
+  }
+
+  /** ArrowDown on the trigger opens the menu like a native menu button. */
+  onTriggerKeydown(event: KeyboardEvent): void {
+    if (event.key !== 'ArrowDown') {
+      return;
+    }
+    event.preventDefault();
+    this.openMenu(event);
+  }
+
+  /** Roving focus inside the open menu, plus Escape/Tab dismissal. */
+  onMenuKeydown(event: KeyboardEvent): void {
+    const menu = event.currentTarget as HTMLElement;
+    const items = this.menuItems(menu);
+    if (items.length === 0) {
+      return;
+    }
+    const current = items.indexOf(
+      document.activeElement as HTMLButtonElement
+    );
+
+    switch (event.key) {
+      case 'Escape':
+        event.preventDefault();
+        event.stopPropagation();
+        this.closeMenu(true);
+        break;
+      case 'ArrowDown':
+        event.preventDefault();
+        items[
+          current < 0 || current === items.length - 1 ? 0 : current + 1
+        ].focus();
+        break;
+      case 'ArrowUp':
+        event.preventDefault();
+        items[current <= 0 ? items.length - 1 : current - 1].focus();
+        break;
+      case 'Home':
+        event.preventDefault();
+        items[0].focus();
+        break;
+      case 'End':
+        event.preventDefault();
+        items[items.length - 1].focus();
+        break;
+      case 'Tab':
+        // Return to the trigger and let the browser tab on from there.
+        this.closeMenu(true);
+        break;
+    }
+  }
+
+  private menuItems(menu: HTMLElement): HTMLButtonElement[] {
+    return Array.from(
+      menu.querySelectorAll<HTMLButtonElement>(
+        '[role="menuitem"]:not([disabled])'
+      )
+    );
   }
 
   startEdit(): void {
@@ -475,13 +644,19 @@ export class PostDetailPage {
     if (!post || !this.isOwner()) {
       return;
     }
-    this.draft.setValue(post.content ?? '');
+    // A draft stashed by a same-route navigation wins over the server copy.
+    this.draft.setValue(
+      this.savedDrafts.get(post.id) ?? post.content ?? ''
+    );
     this.menuOpen.set(false);
     this.editing.set(true);
   }
 
-  cancelEdit(): void {
-    this.editing.set(false);
+  async cancelEdit(): Promise<void> {
+    if (!(await this.confirmDiscardEdit())) {
+      return;
+    }
+    this.savedDrafts.delete(this.postId());
   }
 
   async saveEdit(): Promise<void> {
@@ -503,6 +678,7 @@ export class PostDetailPage {
         updated.content ?? '',
         toMentionViews(updated.content, updated.mentions)
       );
+      this.savedDrafts.delete(post.id);
       this.editing.set(false);
       this.loadError.set(null);
       this.postResource.reload();
@@ -553,8 +729,9 @@ export class PostDetailPage {
     this.feed.removePost(post.id);
     try {
       await firstValueFrom(this.postsApi.deletePost(post.id));
+      this.savedDrafts.delete(post.id);
       await this.notification.showSuccess('Post deleted');
-      this.goBack();
+      await this.goBack();
     } catch (error) {
       const appError = toAppError(error);
       this.logger.error('Failed to delete post', {
@@ -564,7 +741,7 @@ export class PostDetailPage {
       this.errorFacade.handle(appError, POST_ERROR_MAP['post-delete']);
       if (isAppError(appError) && appError.status === 404) {
         // Already gone server-side: the optimistic removal was correct.
-        this.goBack();
+        await this.goBack();
       } else {
         // Roll the optimistic removal back so the Post reappears.
         this.feed.restorePost(post.id);

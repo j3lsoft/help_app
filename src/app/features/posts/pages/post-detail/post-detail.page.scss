@@ -1,9 +1,23 @@
 .detail {
+  // Keeps the document outline complete without repeating the header title.
+  &__sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    border: 0;
+    clip: rect(0 0 0 0);
+    clip-path: inset(50%);
+    overflow: hidden;
+    white-space: nowrap;
+  }
+
   &__content {
-    --padding-start: 16px;
-    --padding-end: 16px;
+    --padding-start: 20px;
+    --padding-end: 20px;
     --padding-top: 8px;
-    --background: var(--whiteColor);
+    --background: var(--surfaceColor);
 
     // Column scroll: the article stretches to the viewport, so the pinned
     // composer sits at the bottom edge even on a short thread.
@@ -152,13 +166,19 @@
     display: flex;
     flex-direction: column;
     min-width: 200px;
-    background-color: var(--whiteColor);
-    border: 1px solid var(--extraLightGrayColor);
+    background-color: var(--surfaceColor);
+    border: 1px solid var(--surfaceBorderColor);
     border-radius: 14px;
     overflow: hidden;
     box-shadow: 0 12px 32px rgba(4, 19, 49, 0.16);
     transform-origin: top right;
     animation: detail-menu-in 140ms ease-out;
+
+    // Measured from the header trigger so the menu stays attached to it even
+    // though the two live in different DOM subtrees.
+    &--anchored {
+      position: fixed;
+    }
   }
 
   &__menu-item {
@@ -173,28 +193,23 @@
     font-family: inherit;
     font-size: 14px;
     font-weight: 600;
-    color: var(--blackColor);
+    color: var(--surfaceTextColor);
     text-align: left;
     cursor: pointer;
     transition: background-color 120ms ease;
 
-    &:active:not(:disabled) {
+    &:active {
       background-color: rgba(4, 19, 49, 0.1);
     }
 
     @media (hover: hover) {
-      &:hover:not(:disabled) {
+      &:hover {
         background-color: rgba(4, 19, 49, 0.05);
       }
     }
 
-    &:disabled {
-      opacity: 0.55;
-      cursor: default;
-    }
-
     & + & {
-      border-top: 1px solid var(--extraLightGrayColor);
+      border-top: 1px solid var(--surfaceBorderColor);
     }
   }
 
@@ -209,10 +224,10 @@
   &__media {
     position: relative;
     margin: 4px 0 4px;
-    border: 1px solid var(--extraLightGrayColor);
+    border: 1px solid var(--surfaceBorderColor);
     border-radius: 18px;
     overflow: hidden;
-    background: #f6f8fa;
+    background: var(--surfaceColor);
     box-shadow: 0 10px 30px rgba(4, 19, 49, 0.1);
 
     app-post-media-carousel {
@@ -230,9 +245,11 @@
     gap: 5px;
     padding: 5px 10px;
     border-radius: 999px;
-    background: rgba(4, 19, 49, 0.42);
+    // Opaque enough for 4.5:1 white-on-navy even over a bright photo; the
+    // blur is kept from the documented chip treatment.
+    background: rgba(4, 19, 49, 0.72);
     color: var(--whiteColor);
-    font-size: 11px;
+    font-size: 10px;
     font-weight: 700;
     letter-spacing: 0.02em;
     pointer-events: none;
@@ -248,9 +265,9 @@
   &__body {
     display: block;
     margin: 4px 0 8px;
-    font-size: 15px;
+    font-size: 16px;
     line-height: 1.65;
-    color: var(--blackColor);
+    color: var(--surfaceTextColor);
     white-space: pre-wrap;
     overflow-wrap: anywhere;
     -webkit-user-select: text;
@@ -284,21 +301,13 @@
     margin: 4px 0 8px;
   }
 
-  &__editor-label {
-    font-size: 12px;
-    font-weight: 700;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    color: var(--grayColor);
-  }
-
   &__editor-input {
     --background: transparent;
     --padding-start: 0;
     --padding-end: 0;
     --padding-top: 8px;
     --padding-bottom: 8px;
-    --placeholder-color: var(--grayColor);
+    --placeholder-color: var(--surfaceMutedColor);
     --placeholder-opacity: 1;
     border: none;
     font-size: 18px;
@@ -333,10 +342,10 @@
   &__actions {
     display: flex;
     align-items: center;
-    margin: 4px -16px 0;
-    padding: 6px 16px;
-    border-top: 1px solid rgba(4, 19, 49, 0.16);
-    border-bottom: 1px solid rgba(4, 19, 49, 0.16);
+    margin: 4px -20px 0;
+    padding: 6px 20px;
+    border-top: 1px solid var(--surfaceBorderColor);
+    border-bottom: 1px solid var(--surfaceBorderColor);
   }
 
   &__action {
@@ -409,18 +418,13 @@
   &__action-count {
     display: inline-block;
     margin-left: -8px;
-    font-size: 13px;
+    font-size: 12px;
     font-weight: 600;
-    color: var(--grayColor);
+    color: var(--surfaceMutedColor);
     transition: color 160ms ease;
 
     &--liked {
       color: var(--redColor);
-      animation: detail-count-pop 380ms cubic-bezier(0.2, 0.9, 0.3, 1.2);
-    }
-
-    &--saved {
-      color: var(--secondaryColor);
       animation: detail-count-pop 380ms cubic-bezier(0.2, 0.9, 0.3, 1.2);
     }
   }
@@ -432,7 +436,7 @@
     margin: 0;
     padding: 0;
     font-size: 12px;
-    color: var(--grayColor);
+    color: var(--surfaceMutedColor);
     white-space: nowrap;
   }
 
@@ -500,7 +504,6 @@
 
   &__skeleton-avatar,
   &__skeleton-line,
-  &__skeleton-media,
   &__skeleton-pill {
     position: relative;
     overflow: hidden;
@@ -523,11 +526,6 @@
     &--mid { width: 70%; }
   }
 
-  &__skeleton-media {
-    height: 200px;
-    border-radius: 16px;
-  }
-
   &__skeleton-actions {
     display: flex;
     gap: 12px;
@@ -542,7 +540,6 @@
 
   &__skeleton-avatar::after,
   &__skeleton-line::after,
-  &__skeleton-media::after,
   &__skeleton-pill::after {
     content: '';
     position: absolute;
@@ -640,11 +637,9 @@
     &__action-icon--liked,
     &__action-icon--saved,
     &__action-count--liked,
-    &__action-count--saved,
     &__action-icon-wrap--burst::after,
     &__skeleton-avatar::after,
     &__skeleton-line::after,
-    &__skeleton-media::after,
     &__skeleton-pill::after {
       animation: none;
     }

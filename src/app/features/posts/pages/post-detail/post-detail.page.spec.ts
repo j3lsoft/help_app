@@ -553,9 +553,43 @@ describe('PostDetailPage', () => {
     expect(host.querySelector('.detail__action-icon-wrap--saved')).not.toBeNull();
   });
 
+  it('should not render a saved state word in the save action slot', () => {
+    const host = fixture.nativeElement as HTMLElement;
+
+    component.toggleSave();
+    fixture.detectChanges();
+
+    const save = host.querySelector(
+      '[aria-label="Remove from saved"]'
+    ) as HTMLButtonElement;
+    expect(save).not.toBeNull();
+    expect(save.getAttribute('aria-pressed')).toBe('true');
+    // The slot is icon-only: no "Saved" word and no count span.
+    expect(save.textContent?.trim()).toBe('');
+    expect(host.querySelector('.detail__action-count--saved')).toBeNull();
+  });
+
   it('should scroll to the inline comments instead of navigating away', () => {
     component.goToComments();
     expect(routerSpy.navigate).not.toHaveBeenCalled();
+  });
+
+  it('should label the comments action as writing and focus the composer', () => {
+    const focusSpy = spyOn(
+      PostCommentsComponent.prototype,
+      'focusInput'
+    );
+    const host = fixture.nativeElement as HTMLElement;
+    const button = host.querySelector(
+      '[aria-label="Write a comment"]'
+    ) as HTMLButtonElement;
+
+    expect(button).not.toBeNull();
+    expect(host.querySelector('[aria-label="View comments"]')).toBeNull();
+
+    button.click();
+
+    expect(focusSpy).toHaveBeenCalled();
   });
 
   it('should show not-found for missing posts', async () => {
@@ -568,7 +602,9 @@ describe('PostDetailPage', () => {
     await settle();
 
     expect(component.isNotFound()).toBeTrue();
-    expect(component.errorMessage()).toBe('Post not found.');
+    expect(component.errorMessage()).toBe(
+      'It may have been deleted, or the link is wrong.'
+    );
     expect(errorFacadeSpy.handle).not.toHaveBeenCalled();
   });
 
@@ -588,30 +624,118 @@ describe('PostDetailPage', () => {
     );
   });
 
-  it('should expose the owner menu for own posts', () => {
+  it('exposes the owner menu from its trigger with aria wiring', () => {
     expect(component.isOwner()).toBeTrue();
-    component.toggleMenu();
+    const host = fixture.nativeElement as HTMLElement;
+    const trigger = host.querySelector(
+      '#post-options-trigger'
+    ) as HTMLButtonElement;
+
+    expect(trigger).not.toBeNull();
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+    expect(trigger.getAttribute('aria-controls')).toBeNull();
+
+    trigger.click();
     fixture.detectChanges();
 
-    const host = fixture.nativeElement as HTMLElement;
+    expect(trigger.getAttribute('aria-expanded')).toBe('true');
+    expect(trigger.getAttribute('aria-controls')).toBe('post-options-menu');
+    expect(host.querySelector('#post-options-menu')).not.toBeNull();
     expect(host.textContent).toContain('Edit');
     expect(host.textContent).toContain('Delete');
   });
 
-  it('should start and cancel editing without calling the API', () => {
+  it('moves focus into the menu and returns it to the trigger on Escape', async () => {
+    const host = fixture.nativeElement as HTMLElement;
+    document.body.appendChild(host);
+    try {
+      const trigger = host.querySelector(
+        '#post-options-trigger'
+      ) as HTMLButtonElement;
+      trigger.focus();
+      trigger.click();
+      fixture.detectChanges();
+      await settle();
+
+      const menu = host.querySelector('#post-options-menu') as HTMLElement;
+      const items = Array.from(
+        menu.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')
+      );
+      expect(document.activeElement).toBe(items[0]);
+
+      menu.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true })
+      );
+      expect(document.activeElement).toBe(items[1]);
+
+      menu.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true })
+      );
+      expect(document.activeElement).toBe(items[0]);
+
+      menu.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })
+      );
+      fixture.detectChanges();
+
+      expect(component.menuOpen()).toBeFalse();
+      expect(document.activeElement).toBe(trigger);
+    } finally {
+      host.remove();
+    }
+  });
+
+  it('closes the owner menu from the backdrop and restores focus', async () => {
+    const host = fixture.nativeElement as HTMLElement;
+    document.body.appendChild(host);
+    try {
+      const trigger = host.querySelector(
+        '#post-options-trigger'
+      ) as HTMLButtonElement;
+      trigger.focus();
+      trigger.click();
+      fixture.detectChanges();
+      await settle();
+
+      (host.querySelector('.detail__menu-backdrop') as HTMLElement).click();
+      fixture.detectChanges();
+
+      expect(component.menuOpen()).toBeFalse();
+      expect(document.activeElement).toBe(trigger);
+    } finally {
+      host.remove();
+    }
+  });
+
+  it('gives the page a visually hidden h1 and no visible header title', () => {
+    const host = fixture.nativeElement as HTMLElement;
+    const heading = host.querySelector('h1');
+    expect(heading).not.toBeNull();
+    expect(heading?.classList).toContain('detail__sr-only');
+    expect(heading?.textContent).toContain('Author');
+    expect(host.querySelector('.back-header__title')).toBeNull();
+  });
+
+  it('should start and cancel editing without calling the API', async () => {
     component.startEdit();
 
     expect(component.editing()).toBeTrue();
     expect(component.draft.value).toBe('hello carousel');
     expect(component.canSaveEdit()).toBeFalse();
 
-    component.draft.setValue('hello carousel!');
-    expect(component.canSaveEdit()).toBeTrue();
+    await component.cancelEdit();
 
-    component.cancelEdit();
-
+    expect(alertControllerSpy.create).not.toHaveBeenCalled();
     expect(component.editing()).toBeFalse();
     expect(postsApiSpy.editPost).not.toHaveBeenCalled();
+  });
+
+  it('enables saving only once the draft changes', () => {
+    component.startEdit();
+
+    component.draft.setValue('hello carousel!');
+
+    expect(component.canSaveEdit()).toBeTrue();
   });
 
   it('should save edits and reflect them in the feed', async () => {
@@ -645,6 +769,35 @@ describe('PostDetailPage', () => {
     expect(notificationSpy.showSuccess).toHaveBeenCalledWith('Post updated');
   });
 
+  it('keeps the post visible while the reload after an edit is in flight', async () => {
+    const updated = { ...POST_DTO, content: 'edited content' };
+    const reload$ = new Subject<PostResponseDto>();
+    postsApiSpy.editPost.and.returnValue(of(updated));
+    postsApiSpy.getPostById.and.returnValue(reload$.asObservable());
+
+    component.startEdit();
+    component.draft.setValue('edited content');
+    const saving = component.saveEdit();
+    await settle();
+
+    // `rxResource` is in the "reloading" state, which `isLoading` reports as
+    // true. The already-rendered post must not be replaced by the skeleton.
+    expect(component.isLoading()).toBeTrue();
+    expect(component.post()).not.toBeNull();
+    const host = fixture.nativeElement as HTMLElement;
+    expect(host.querySelector('.detail__skeleton')).toBeNull();
+    expect(host.querySelector('.detail__article')).not.toBeNull();
+
+    reload$.next(updated);
+    reload$.complete();
+    await saving;
+    await settle();
+
+    expect(host.querySelector('.detail__body')?.textContent).toContain(
+      'edited content'
+    );
+  });
+
   it('should surface forbidden edits via the facade and stay in edit mode', async () => {
     const forbidden: AppError = { status: 403, handled: false };
     postsApiSpy.editPost.and.returnValue(throwError(() => forbidden));
@@ -658,6 +811,126 @@ describe('PostDetailPage', () => {
       POST_ERROR_MAP['post-edit']
     );
     expect(component.editing()).toBeTrue();
+  });
+
+  it('asks before discarding an edit when going back', async () => {
+    const alert = jasmine.createSpyObj('Alert', ['present', 'onDidDismiss']);
+    alert.present.and.resolveTo();
+    alert.onDidDismiss.and.resolveTo({ role: 'cancel' });
+    alertControllerSpy.create.and.resolveTo(alert as never);
+    component.startEdit();
+    component.draft.setValue('half-written');
+
+    await component.goBack();
+
+    expect(alertControllerSpy.create).toHaveBeenCalledWith(
+      jasmine.objectContaining({ header: 'Discard changes?' })
+    );
+    expect(navControllerSpy.back).not.toHaveBeenCalled();
+    expect(routerSpy.navigateByUrl).not.toHaveBeenCalled();
+    expect(component.editing()).toBeTrue();
+  });
+
+  it('discards the edit and stays on the page after confirmation', async () => {
+    const alert = jasmine.createSpyObj('Alert', ['present', 'onDidDismiss']);
+    alert.present.and.resolveTo();
+    alert.onDidDismiss.and.resolveTo({ role: 'destructive' });
+    alertControllerSpy.create.and.resolveTo(alert as never);
+    component.startEdit();
+    component.draft.setValue('half-written');
+
+    await component.goBack();
+
+    expect(component.editing()).toBeFalse();
+    expect(navControllerSpy.back).not.toHaveBeenCalled();
+    expect(routerSpy.navigateByUrl).not.toHaveBeenCalled();
+  });
+
+  it('exits the editor without leaving the page when going back untouched', async () => {
+    component.startEdit();
+
+    await component.goBack();
+
+    expect(alertControllerSpy.create).not.toHaveBeenCalled();
+    expect(component.editing()).toBeFalse();
+    expect(navControllerSpy.back).not.toHaveBeenCalled();
+    expect(routerSpy.navigateByUrl).not.toHaveBeenCalled();
+  });
+
+  it('asks before cancelling an edit with changes', async () => {
+    const alert = jasmine.createSpyObj('Alert', ['present', 'onDidDismiss']);
+    alert.present.and.resolveTo();
+    alert.onDidDismiss.and.resolveTo({ role: 'cancel' });
+    alertControllerSpy.create.and.resolveTo(alert as never);
+    component.startEdit();
+    component.draft.setValue('half-written');
+
+    await component.cancelEdit();
+
+    expect(alertControllerSpy.create).toHaveBeenCalledWith(
+      jasmine.objectContaining({ header: 'Discard changes?' })
+    );
+    expect(component.editing()).toBeTrue();
+  });
+
+  it('discards the edit on cancel after confirmation', async () => {
+    const alert = jasmine.createSpyObj('Alert', ['present', 'onDidDismiss']);
+    alert.present.and.resolveTo();
+    alert.onDidDismiss.and.resolveTo({ role: 'destructive' });
+    alertControllerSpy.create.and.resolveTo(alert as never);
+    component.startEdit();
+    component.draft.setValue('half-written');
+
+    await component.cancelEdit();
+
+    expect(component.editing()).toBeFalse();
+    expect(postsApiSpy.editPost).not.toHaveBeenCalled();
+  });
+
+  it('hints that the edit is still saving instead of leaving', async () => {
+    const save$ = new Subject<PostResponseDto>();
+    postsApiSpy.editPost.and.returnValue(save$);
+    component.startEdit();
+    component.draft.setValue('edited content');
+    const saving = component.saveEdit();
+    await settle();
+
+    await component.goBack();
+
+    expect(notificationSpy.showInfo).toHaveBeenCalledWith('Saving…');
+    expect(component.editing()).toBeTrue();
+    expect(navControllerSpy.back).not.toHaveBeenCalled();
+
+    save$.next({ ...POST_DTO, content: 'edited content' });
+    save$.complete();
+    await saving;
+    await settle();
+  });
+
+  it('goes back without prompting when no edit is in progress', async () => {
+    await component.goBack();
+
+    expect(alertControllerSpy.create).not.toHaveBeenCalled();
+    expect(
+      navControllerSpy.back.calls.any() ||
+        routerSpy.navigateByUrl.calls.any()
+    ).toBeTrue();
+  });
+
+  it('restores an unsaved draft after a same-route post change', async () => {
+    component.startEdit();
+    component.draft.setValue('half-written');
+
+    routeParamMap$.next(convertToParamMap({ id: 'post-2' }));
+    await settle();
+    expect(component.editing()).toBeFalse();
+
+    routeParamMap$.next(convertToParamMap({ id: 'post-1' }));
+    await settle();
+    component.startEdit();
+
+    expect(component.editing()).toBeTrue();
+    expect(component.draft.value).toBe('half-written');
   });
 
   it('should ask for confirmation before deleting', async () => {

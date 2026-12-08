@@ -2,6 +2,7 @@ import { Routes } from '@angular/router';
 import { authGuard } from './core/guards/auth.guard';
 import { noAuthGuard } from './core/guards/no-auth.guard';
 import { onboardingSeenGuard } from './core/guards/onboarding-seen.guard';
+import { pendingEditGuard } from './core/guards/pending-edit.guard';
 import { SETTINGS_ROUTES } from './features/settings/settings.routes';
 
 export const routes: Routes = [
@@ -159,6 +160,7 @@ export const routes: Routes = [
   {
     path: 'post-detail/:id',
     canMatch: [authGuard],
+    canDeactivate: [pendingEditGuard],
     loadComponent: () =>
       import('./features/posts/pages/post-detail/post-detail.page').then(
         (m) => m.PostDetailPage
