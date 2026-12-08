@@ -42,7 +42,7 @@
     }
 
     ion-text {
-      color: var(--darkGrayColor);
+      color: var(--surfaceMutedColor);
     }
   }
 
@@ -159,7 +159,7 @@
     border-radius: 50%;
     overflow: hidden;
     background: var(--secondaryColor);
-    border: 1px solid var(--extraLightGrayColor);
+    border: 1px solid var(--surfaceBorderColor);
     transition: box-shadow 160ms ease;
   }
 
@@ -224,7 +224,7 @@
   }
 
   &__time {
-    color: var(--darkGrayColor);
+    color: var(--surfaceMutedColor);
     font-size: 12px;
     font-weight: 400;
   }
@@ -243,7 +243,7 @@
     margin: -14px -8px;
     background: none;
     border: none;
-    color: var(--darkGrayColor);
+    color: var(--surfaceMutedColor);
     font-size: 12px;
     font-weight: 600;
     cursor: pointer;
@@ -268,7 +268,7 @@
   }
 
   &__tombstone-text {
-    color: var(--darkGrayColor);
+    color: var(--surfaceMutedColor);
     font-size: 12px;
     font-weight: 400;
   }
@@ -307,7 +307,7 @@
     ion-spinner {
       width: 22px;
       height: 22px;
-      color: var(--darkGrayColor);
+      color: var(--surfaceMutedColor);
     }
   }
 
@@ -327,7 +327,7 @@
   &__retry {
     padding: 4px 12px;
     background: none;
-    border: 1px solid var(--extraLightGrayColor);
+    border: 1px solid var(--surfaceBorderColor);
     border-radius: 999px;
     color: var(--primaryColor);
     font-size: 12px;
@@ -352,7 +352,7 @@
   }
 
   &__replying-label {
-    color: var(--darkGrayColor);
+    color: var(--surfaceMutedColor);
     font-size: 12px;
     font-weight: 400;
     overflow: hidden;
@@ -366,7 +366,7 @@
     padding: 0;
     background: none;
     border: none;
-    color: var(--darkGrayColor);
+    color: var(--surfaceMutedColor);
     cursor: pointer;
 
     ion-icon {
@@ -402,7 +402,7 @@
     // Breathing room above and below the row, also while the keyboard is open.
     padding: 10px 0;
     margin-top: 4px;
-    background: var(--whiteColor);
+    background: var(--surfaceColor);
 
     // Full-bleed separator: it belongs to the viewport, not to the centred
     // band, so it must not change the position of the controls inside.
@@ -413,7 +413,7 @@
       left: 50%;
       width: 100vw;
       height: 1px;
-      background: rgba(4, 19, 49, 0.16);
+      background: var(--surfaceBorderColor);
       transform: translateX(-50%);
       pointer-events: none;
     }
@@ -436,7 +436,7 @@
     // cap. It scrolls internally instead of hiding behind the keyboard.
     max-height: min(50vh, 360px, var(--keyboard-available-height, 50vh));
     overflow-y: auto;
-    background: var(--ion-item-background, var(--whiteColor));
+    background: var(--surfaceColor);
     border-radius: 12px;
     box-shadow: 0 8px 24px rgba(4, 19, 49, 0.18);
   }
@@ -456,7 +456,7 @@
     cursor: pointer;
     font-size: 14px;
     text-align: left;
-    color: var(--ion-text-color, var(--blackColor));
+    color: var(--surfaceTextColor);
     -webkit-tap-highlight-color: transparent;
 
     &:focus-visible {
@@ -472,7 +472,7 @@
 
   &__editor {
     position: relative;
-    background: #f6f8fa;
+    background: var(--surfaceColor);
     border-radius: 16px;
     overflow: hidden;
   }
@@ -515,8 +515,8 @@
     // The visible text is drawn by the mirror behind this textarea, but the
     // placeholder and the caret must stay opaque: they inherit the transparent
     // text color otherwise and vanish while typing.
-    --placeholder-color: var(--darkGrayColor);
-    caret-color: var(--blackColor);
+    --placeholder-color: var(--surfaceMutedColor);
+    caret-color: var(--surfaceTextColor);
     position: relative;
     z-index: 1;
     border: none;

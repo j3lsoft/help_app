@@ -1,6 +1,16 @@
+.search-chat__toolbar {
+  --background: var(--surfaceColor);
+  --color: var(--surfaceTextColor);
+}
+
+ion-content {
+  --background: var(--surfaceColor);
+  --color: var(--surfaceTextColor);
+}
+
 .searchField {
   border-radius: 10px;
-  background-color: var(--whiteColor);
+  background-color: var(--surfaceColor);
   box-shadow: 0 3px 9px rgba(0, 0, 0, 0.15);
   padding: 15px 10px;
   margin: 0 20px;
@@ -8,6 +18,9 @@
 }
 
 .textInput {
+  --placeholder-color: var(--surfaceMutedColor);
+  --placeholder-opacity: 1;
+  --color: var(--surfaceTextColor);
   flex: 1;
   margin-left: 10px;
   height: 22px;

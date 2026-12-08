@@ -22,7 +22,7 @@
         <ion-input
           placeholder="Search here..."
           class="blackColor14Regular textInput"
-          style="--placeholderColor: var(--grayColor); --placeholderOpacity: 1"
+          style="--placeholder-color: var(--surfaceMutedColor); --placeholder-opacity: 1"
           readonly="true"
         />
       </div>
@@ -36,7 +36,7 @@
       *ngFor="let item of filterOptionsList;let index=index;"
       (click)="selectedFilterOptionIndex=index"
       class="filterOption"
-      [style.border-color]="selectedFilterOptionIndex===index?'var(--primaryColor)':'var(--lightGrayColor)'"
+      [style.border-color]="selectedFilterOptionIndex===index?'var(--primaryColor)':'var(--surfaceBorderColor)'"
     >
       <ion-text
         [class]="selectedFilterOptionIndex===index?'primaryColor16SemiBold':'lightGrayColor16SemiBold'"

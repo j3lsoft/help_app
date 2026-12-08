@@ -1,12 +1,22 @@
+ion-content {
+  --background: var(--surfaceColor);
+  --color: var(--surfaceTextColor);
+}
+
+ion-segment {
+  --background: var(--surfaceColor);
+  --color: var(--surfaceTextColor);
+}
+
 ion-segment-button {
-  --color: var(--lightGrayColor);
+  --color: var(--surfaceMutedColor);
   --color-checked: var(--primaryColor);
   --indicator-height: 1.5px;
   --ripple-color: transparent;
 }
 
 .message-segment-container {
-  background-color: var(--whiteColor);
+  background-color: var(--surfaceColor);
   box-shadow: 0px 15px 10px -15px rgba(0, 0, 0, 0.15);
   margin: 15px 20px;
 }
@@ -75,12 +85,12 @@ ion-segment-button {
   width: 30px;
   height: 30px;
   border-radius: 15px;
-  background-color: var(--whiteColor);
+  background-color: var(--surfaceColor);
   box-shadow: 0 2px 9px rgba(0, 0, 0, 0.15);
 }
 
 .divider {
-  background-color: var(--extraLightGrayColor);
+  background-color: var(--surfaceBorderColor);
   height: 1.2px;
   margin: 10px 0;
 }

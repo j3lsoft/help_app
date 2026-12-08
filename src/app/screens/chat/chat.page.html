@@ -1,6 +1,6 @@
 <ion-header mode="ios" [translucent]="false">
   <ion-toolbar
-    class="ion-no-padding"
+    class="ion-no-padding chat-header__toolbar"
     color="whiteColor"
     style="box-shadow: 0 2px 3px rgba(0, 0, 0, 0.15)"
   >
@@ -9,7 +9,7 @@
       style="
         justify-content: space-between;
         padding: 15px 20px;
-        background-color: var(--whiteColor);
+        background-color: var(--surfaceColor);
       "
     >
       <div class="rowAlignCenter" style="flex: 1">
@@ -45,14 +45,14 @@
         <span
           (click)="goTo('video-call')"
           class="material-icons"
-          style="color: var(--blackColor); font-size: 21px"
+          style="color: var(--surfaceTextColor); font-size: 21px"
         >
           videocam
         </span>
         <span (click)="goTo('call')" class="material-icons callIcon">call</span>
         <span
           class="material-icons"
-          style="color: var(--blackColor); font-size: 20px"
+          style="color: var(--surfaceTextColor); font-size: 20px"
         >
           more_vert
         </span>
@@ -61,7 +61,7 @@
   </ion-toolbar>
 </ion-header>
 
-<ion-content style="--padding-top: 20px; --padding-bottom: 30px">
+<ion-content>
   <div>
     <div
       class="column"
@@ -119,7 +119,7 @@
             style="padding: 5px 10px; padding-bottom: 8px; border-radius: 5px"
             [style.border-bottom-right-radius]="item.isSender ? '0' : '5px'"
             [style.border-bottom-left-radius]="item.isSender ? '5px' : '0'"
-            [style.background]="item.isSender? 'var(--primaryColor)' : '#F0F0F0'"
+            [style.background]="item.isSender? 'var(--primaryColor)' : 'var(--surfaceBorderColor)'"
           >
             <ion-text
               [class]="item.isSender?'whiteColor12Regular':'blackColor12Regular'"
@@ -174,11 +174,7 @@
   </div>
 </ion-content>
 
-<ion-footer
-  mode="md"
-  class="ion-no-border"
-  style="background-color: var(--whiteColor)"
->
+<ion-footer mode="md" class="ion-no-border chat-footer">
   <form>
     <div
       class="rowAlignCenter margin20"
@@ -186,13 +182,13 @@
     >
       <span
         class="material-icons"
-        style="color: var(--blackColor); font-size: 20px"
+        style="color: var(--surfaceTextColor); font-size: 20px"
       >
         attach_file
       </span>
       <span
         class="material-icons"
-        style="font-size: 20px; color: var(--blackColor); margin-left: 5px"
+        style="font-size: 20px; color: var(--surfaceTextColor); margin-left: 5px"
       >
         insert_emoticon
       </span>

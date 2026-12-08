@@ -7,7 +7,7 @@
     display: flex;
     align-items: center;
     padding: 15px 20px;
-    background-color: var(--whiteColor);
+    background-color: var(--surfaceColor);
   }
 
   &__back {
@@ -24,17 +24,17 @@
 
   &__item-title {
     font-weight: 600;
-    color: var(--blackColor);
+    color: var(--surfaceTextColor);
   }
 
   &__item-subtitle {
     margin-top: 4px;
     font-size: 13px;
-    color: var(--grayColor);
+    color: var(--surfaceMutedColor);
   }
 
   &__item-icon {
     font-size: 20px;
-    color: var(--blackColor);
+    color: var(--surfaceTextColor);
   }
 }

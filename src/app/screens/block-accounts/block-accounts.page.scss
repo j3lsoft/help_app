@@ -1,5 +1,5 @@
 .divider {
-  background-color: var(--extraLightGrayColor);
+  background-color: var(--surfaceBorderColor);
   height: 1px;
   margin: 10px 0;
 }
@@ -13,7 +13,7 @@
 }
 
 .unblockButton {
-  background-color: var(--whiteColor);
+  background-color: var(--surfaceColor);
   border-radius: 5px;
   border: 1.2px solid var(--primaryColor);
   padding: 4px 18px;

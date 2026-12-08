@@ -5,6 +5,7 @@
 .mention-picker {
   display: flex;
   flex-direction: column;
+  background-color: var(--surfaceColor);
 
   &__row {
     display: flex;
@@ -16,7 +17,7 @@
     border: none;
     cursor: pointer;
     text-align: left;
-    color: var(--ion-text-color, var(--blackColor));
+    color: var(--ion-text-color, var(--surfaceTextColor));
     -webkit-tap-highlight-color: transparent;
 
     &:focus-visible {
@@ -38,6 +39,6 @@
 
   &__handle {
     font-size: 13px;
-    color: var(--grayColor);
+    color: var(--surfaceMutedColor);
   }
 }

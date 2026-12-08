@@ -1,6 +1,6 @@
 .searchField {
   border-radius: 10px;
-  background-color: var(--whiteColor);
+  background-color: var(--surfaceColor);
   box-shadow: 0 3px 9px rgba(0, 0, 0, 0.15);
   margin-top: 13px;
   padding: 15px 10px;
@@ -14,7 +14,7 @@
 }
 
 ion-segment-button {
-  --color: var(--lightGrayColor);
+  --color: var(--surfaceMutedColor);
   --color-checked: var(--primaryColor);
   --indicator-height: 1.5px;
   --ripple-color: transparent;

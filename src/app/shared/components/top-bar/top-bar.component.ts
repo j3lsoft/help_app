@@ -33,7 +33,7 @@ import { IonHeader, IonText, IonToolbar } from '@ionic/angular/standalone';
 @Component({
   selector: 'app-top-bar',
   template: `
-    <ion-header mode="ios" [translucent]="false">
+    <ion-header [translucent]="false">
       <ion-toolbar color="whiteColor" class="top-bar__toolbar">
         <div class="rowAlignCenter top-bar__content">
           @if (leftContent()) {
