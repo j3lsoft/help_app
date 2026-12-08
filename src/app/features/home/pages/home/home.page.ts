@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   inject,
   signal,
 } from '@angular/core';
@@ -22,12 +23,13 @@ import {
   IonInfiniteScrollContent,
   IonRefresher,
   IonRefresherContent,
+  IonText,
   ViewWillEnter,
 } from '@ionic/angular/standalone';
 import { TopBarComponent } from '@shared/components/top-bar/top-bar.component';
 import { addIcons } from 'ionicons';
-import { search } from 'ionicons/icons';
-import { catchError, EMPTY, finalize } from 'rxjs';
+import { refreshOutline, search } from 'ionicons/icons';
+import { catchError, EMPTY, finalize, tap } from 'rxjs';
 import { PostCardComponent } from '../../components/post-card/post-card.component';
 import { PostCardSkeletonComponent } from '../../components/post-card-skeleton/post-card-skeleton.component';
 import {
@@ -42,12 +44,20 @@ import { FeedService } from '../../services/feed.service';
 const FEED_ERROR_MAP: ErrorMapConfig = {
   byStatus: {
     401: 'Your session has expired. Please sign in again.',
+    404: 'Feed not found.',
   },
   fallback: 'Could not load the feed. Please try again.',
 };
 
-function catchFeedError(errorFacade: ErrorFacade) {
+function catchFeedError(
+  errorFacade: ErrorFacade,
+  onError: (error: AppError) => void
+) {
   return catchError((error: AppError) => {
+    // Inline states mark the error as handled before the facade runs, so the
+    // facade does not also show a toast. Already-handled technical errors
+    // keep their interceptor toast and skip the inline state.
+    onError(error);
     errorFacade.handle(error, FEED_ERROR_MAP);
     return EMPTY;
   });
@@ -63,6 +73,7 @@ function catchFeedError(errorFacade: ErrorFacade) {
     IonImg,
     IonRefresher,
     IonRefresherContent,
+    IonText,
     IonInfiniteScroll,
     IonInfiniteScrollContent,
     TopBarComponent,
@@ -88,8 +99,19 @@ export class HomePage implements ViewWillEnter {
 
   readonly suggestionsList = this.followService.suggestions;
 
+  /** Only a failed first page with no posts replaces the list with an inline state. */
+  readonly feedError = signal<AppError | null>(null);
+  readonly showFeedError = computed(
+    () => this.feedError() !== null && this.postsList().length === 0
+  );
+  readonly feedIsNotFound = computed(() => this.feedError()?.status === 404);
+  readonly feedErrorMessage = computed(() => {
+    const error = this.feedError();
+    return error ? this.errorFacade.getMessage(error, FEED_ERROR_MAP) : '';
+  });
+
   constructor() {
-    addIcons({ search });
+    addIcons({ search, refreshOutline });
   }
 
   ionViewWillEnter(): void {
@@ -98,7 +120,29 @@ export class HomePage implements ViewWillEnter {
       .pipe(catchSocialError(this.errorFacade, 'suggestions'))
       .subscribe();
 
-    this.feed.refresh().pipe(catchFeedError(this.errorFacade)).subscribe();
+    this.loadFeed().subscribe();
+  }
+
+  /** Retry for the inline first-page error. */
+  retryFeed(): void {
+    this.loadFeed().subscribe();
+  }
+
+  private loadFeed() {
+    this.feedError.set(null);
+    return this.feed.refresh().pipe(
+      tap(() => this.feedError.set(null)),
+      catchFeedError(this.errorFacade, (error) => this.handleFeedError(error))
+    );
+  }
+
+  /** An inline state is only for a first-page failure with no posts to keep. */
+  private handleFeedError(error: AppError): void {
+    if (error.handled || this.postsList().length > 0) {
+      return;
+    }
+    this.feedError.set(error);
+    error.handled = true;
   }
 
   loadMorePosts(event: CustomEvent): void {
@@ -112,15 +156,17 @@ export class HomePage implements ViewWillEnter {
 
     this.feed
       .loadMore()
-      .pipe(catchFeedError(this.errorFacade), finalize(complete))
+      .pipe(
+        tap(() => this.feedError.set(null)),
+        catchFeedError(this.errorFacade, (error) => this.handleFeedError(error)),
+        finalize(complete)
+      )
       .subscribe();
   }
 
   handleRefresh(event: CustomEvent): void {
-    this.feed
-      .refresh()
+    this.loadFeed()
       .pipe(
-        catchFeedError(this.errorFacade),
         finalize(() =>
           (event.target as unknown as { complete: () => void }).complete()
         )

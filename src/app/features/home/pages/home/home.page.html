@@ -9,12 +9,19 @@
     </div>
   </ng-template>
 
-  <ion-icon
+  <button
+    type="button"
+    class="home__search-button"
+    aria-label="Search"
     (click)="goTo('search')"
-    name="search"
-    color="blackColor"
-    class="home__search-icon"
-  ></ion-icon>
+  >
+    <ion-icon
+      name="search"
+      color="blackColor"
+      class="home__search-icon"
+      aria-hidden="true"
+    ></ion-icon>
+  </button>
 </app-top-bar>
 
 <ion-content class="home__content">
@@ -28,7 +35,27 @@
     (storyClick)="goTo('open-story')"
   ></app-story-list>
 
-  @if (postsList().length === 0 && feedRefreshing()) {
+  @if (showFeedError()) {
+  <div class="home__feed-state" role="alert" aria-live="assertive">
+    <ion-text class="blackColor14SemiBold home__feed-state-title">
+      {{ feedIsNotFound() ? 'Feed not found' : 'Could not load the feed' }}
+    </ion-text>
+    <ion-text class="grayColor12Regular home__feed-state-message">
+      {{ feedErrorMessage() }}
+    </ion-text>
+    @if (!feedIsNotFound()) {
+    <button
+      type="button"
+      class="home__retry-button"
+      (click)="retryFeed()"
+      aria-label="Retry loading posts"
+    >
+      <ion-icon name="refresh-outline" aria-hidden="true"></ion-icon>
+      Retry
+    </button>
+    }
+  </div>
+  } @else if (postsList().length === 0 && feedRefreshing()) {
   <div
     class="home__feed-skeleton"
     role="status"
@@ -60,6 +87,14 @@
   }
 
   @if (postsList().length === 0) {
+  <div class="home__feed-state home__feed-state--empty" role="status">
+    <ion-text class="blackColor14SemiBold home__feed-state-title">
+      Nothing here yet
+    </ion-text>
+    <ion-text class="grayColor12Regular home__feed-state-message">
+      Check back later for new posts, or explore the suggestions below.
+    </ion-text>
+  </div>
   <app-suggestion-list
     [suggestions]="suggestionsList()"
     (toggleFollow)="handleFollowToggle($event.id)"

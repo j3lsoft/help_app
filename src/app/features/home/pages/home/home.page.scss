@@ -8,14 +8,31 @@
   }
 
   &__logo-image {
-    width: 70px;
-    height: 70px;
+    width: 60px;
+    height: 24px;
     object-fit: contain;
+  }
+
+  &__search-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0;
+    margin: 0;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: 2px solid var(--primaryColor);
+      outline-offset: 2px;
+    }
   }
 
   &__search-icon {
     font-size: 18px;
-    cursor: pointer;
   }
 
   &__content {
@@ -24,5 +41,48 @@
 
   &__post-wrapper {
     margin: 0 20px;
+  }
+
+  &__feed-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    padding: 32px 20px;
+    text-align: center;
+  }
+
+  &__feed-state-title {
+    font-size: 18px;
+  }
+
+  &__feed-state-message {
+    max-width: 320px;
+  }
+
+  &__retry-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 20px;
+    border: none;
+    border-radius: 10px;
+    background: var(--primaryColor);
+    color: var(--whiteColor);
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+
+    ion-icon {
+      font-size: 18px;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--primaryColor);
+      outline-offset: 2px;
+    }
   }
 }

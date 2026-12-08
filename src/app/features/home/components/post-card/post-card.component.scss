@@ -36,7 +36,7 @@
     height: 34px;
     border-radius: 50%;
     background: var(--secondaryColor);
-    box-shadow: 0 0 0 2px var(--whiteColor), 0 0 0 3px var(--extraLightGrayColor);
+    box-shadow: 0 0 0 2px var(--surfaceColor), 0 0 0 3px var(--surfaceBorderColor);
     overflow: hidden;
   }
 
@@ -194,7 +194,7 @@
     align-items: center;
     margin: 2px 0 0;
     padding: 2px 0;
-    border-bottom: 1px solid rgba(4, 19, 49, 0.16);
+    border-bottom: 1px solid var(--surfaceBorderColor);
   }
 
   &__action {
@@ -269,7 +269,7 @@
     margin-left: -8px;
     font-size: 13px;
     font-weight: 600;
-    color: var(--grayColor);
+    color: var(--surfaceMutedColor);
     transition: color 160ms ease;
 
     &--liked {

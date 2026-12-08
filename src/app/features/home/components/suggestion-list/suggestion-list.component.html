@@ -1,14 +1,16 @@
 <div class="suggestion-container">
   <div class="suggestion-container__header">
     <ion-text class="blackColor18SemiBold suggestion-container__title">
-      Suggestion for you
+      Suggestions for you
     </ion-text>
-    <ion-text
-      class="primaryColor14SemiBold suggestion-container__see-all"
+    <button
+      type="button"
+      class="suggestion-container__see-all"
+      aria-label="See all suggestions"
       (click)="seeAllClick.emit()"
     >
       See All
-    </ion-text>
+    </button>
   </div>
   <div class="suggestion-scroll">
     <div class="suggestion-scroll__wrapper">

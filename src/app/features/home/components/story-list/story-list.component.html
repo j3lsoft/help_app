@@ -1,11 +1,16 @@
 <div class="story-container">
   <ion-text class="primaryColor14Bold margin20 story-container__title">
-    Short Stories
+    Stories
   </ion-text>
   <div class="story-scroll">
     <div class="story-scroll__wrapper">
       <!-- Share Story Button -->
-      <div class="story-item" (click)="shareStory.emit()">
+      <button
+        type="button"
+        class="story-item"
+        aria-label="Share story"
+        (click)="shareStory.emit()"
+      >
         <div class="story-item__circle story-item__circle--add">
           <ion-icon
             name="add"
@@ -13,14 +18,19 @@
             class="story-item__add-icon"
           ></ion-icon>
         </div>
-        <ion-text class="blackColor10Regular story-item__name">
+        <ion-text class="blackColor12Regular story-item__name">
           Share story
         </ion-text>
-      </div>
+      </button>
 
       <!-- User Stories -->
       @for (item of stories(); track item.id) {
-      <div class="story-item" (click)="storyClick.emit(item)">
+      <button
+        type="button"
+        class="story-item"
+        [attr.aria-label]="'Open story from ' + item.userName"
+        (click)="storyClick.emit(item)"
+      >
         <div
           class="story-item__circle"
           [class.story-item__circle--seen]="item.storySeen"
@@ -31,10 +41,10 @@
             class="story-item__img"
           ></ion-img>
         </div>
-        <ion-text class="blackColor10Regular story-item__name ellipseText">
+        <ion-text class="blackColor12Regular story-item__name ellipseText">
           {{ item.userName }}
         </ion-text>
-      </div>
+      </button>
       }
     </div>
   </div>

@@ -28,7 +28,22 @@
   flex-direction: column;
   align-items: center;
   margin: 0 5px;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  min-height: 44px;
   cursor: pointer;
+
+  // Keyboard users get a ring around the circular hit area; pointer users do not.
+  &:focus-visible {
+    outline: none;
+  }
+
+  &:focus-visible &__circle {
+    outline: 2px solid var(--primaryColor);
+    outline-offset: 2px;
+  }
 
   &__circle {
     display: flex;
@@ -37,17 +52,17 @@
     width: 60px;
     height: 60px;
     border-radius: 50%;
-    background-color: var(--whiteColor);
+    background-color: var(--surfaceColor);
     border: 2px solid;
     overflow: hidden;
 
     &--add {
-      background-color: #e3f2fd;
+      background-color: rgba(18, 195, 236, 0.10);
       border: 2px dashed var(--primaryColor);
     }
 
     &--seen {
-      border-color: var(--grayColor);
+      border-color: var(--surfaceMutedColor);
     }
 
     &--unseen {
@@ -70,7 +85,11 @@
   &__name {
     margin-top: 3px;
     display: inline-block;
-    max-width: 60px;
+    font-size: 12px;
+    max-width: 88px;
     text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 }

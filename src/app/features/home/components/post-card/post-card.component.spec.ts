@@ -178,6 +178,7 @@ describe('PostCardComponent', () => {
     const card = (fixture.nativeElement as HTMLElement).querySelector(
       '.post-card'
     ) as HTMLElement;
+    expect(card.hasAttribute('aria-label')).toBeFalse();
     card.click();
 
     expect(routerSpy.navigateByUrl).toHaveBeenCalledWith('post-detail/p1');
