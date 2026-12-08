@@ -14,7 +14,7 @@ import { IonIcon } from '@ionic/angular/standalone';
 import { Capacitor } from '@capacitor/core';
 import { Haptics, ImpactStyle } from '@capacitor/haptics';
 import { addIcons } from 'ionicons';
-import { close, createOutline } from 'ionicons/icons';
+import { close } from 'ionicons/icons';
 import { MediaItem } from '../../models/post-creation.model';
 import {
   buildEffectiveFilterCssForItem,
@@ -126,7 +126,7 @@ export class MediaGridComponent {
   };
 
   constructor() {
-    addIcons({ close, createOutline });
+    addIcons({ close });
 
     this.host.nativeElement.addEventListener('touchmove', this.blockTouchScroll, {
       passive: false,

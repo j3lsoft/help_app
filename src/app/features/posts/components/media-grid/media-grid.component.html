@@ -19,6 +19,7 @@
       (pointermove)="onPointerMove($event)"
       (pointerup)="onPointerUp($event)"
       (pointercancel)="onPointerCancel($event)"
+      (contextmenu)="$event.preventDefault()"
       (click)="onCellClick(item, $event)"
     >
       <img
@@ -26,7 +27,7 @@
         [src]="item.image.src"
         [style.filter]="getItemFilter(item)"
         [style.transform]="getItemTransform(item)"
-        alt="Selected post media"
+        alt="Attached media {{ i + 1 }} of {{ items.length }}"
       />
 
       @if (uploadActive) {
@@ -44,17 +45,13 @@
           <button
             type="button"
             class="media-grid__remove"
-            title="Eliminar imagen"
-            aria-label="Eliminar imagen"
+            title="Remove image"
+            aria-label="Remove image"
             (click)="onRemoveClick(item, $event)"
           >
             <ion-icon name="close"></ion-icon>
           </button>
 
-          <!-- Tap to edit badge indicator -->
-          <div class="media-grid__edit-badge">
-            <ion-icon name="create-outline"></ion-icon>
-          </div>
         }
       </div>
     </div>

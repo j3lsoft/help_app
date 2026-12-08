@@ -362,6 +362,31 @@ describe('MediaGridComponent', () => {
     tick(250);
   }));
 
+  it('should describe each media item by position for screen readers', () => {
+    render(makeItems(3));
+
+    const images = fixture.nativeElement.querySelectorAll('.media-grid__image');
+    expect(images.length).toBe(3);
+    expect(images[0].getAttribute('alt')).toBe('Attached media 1 of 3');
+    expect(images[2].getAttribute('alt')).toBe('Attached media 3 of 3');
+  });
+
+  it('should label the remove control in English', () => {
+    render(makeItems(2));
+
+    const remove = fixture.nativeElement.querySelector(
+      '.media-grid__remove'
+    ) as HTMLButtonElement;
+    expect(remove.getAttribute('title')).toBe('Remove image');
+    expect(remove.getAttribute('aria-label')).toBe('Remove image');
+  });
+
+  it('should not render a decorative edit badge (the cell itself opens the editor)', () => {
+    render(makeItems(1));
+
+    expect(fixture.nativeElement.querySelector('.media-grid__edit-badge')).toBeNull();
+  });
+
   it('should drop the lifted preview without reordering when cancelled before grab', fakeAsync(() => {
     render(makeItems(3));
     const reorderSpy = jasmine.createSpy('reorder');
