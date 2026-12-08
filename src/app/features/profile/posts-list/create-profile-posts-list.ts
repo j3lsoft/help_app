@@ -224,10 +224,13 @@ export function createProfilePostsList<const C extends PostsListConfig>(
         )
       )
       .filter((post): post is Post => post !== null);
-    // SavedPosts only returns posts the Viewer currently has saved, so an
-    // item un-saved from this very list (its overlay save flag goes `false`,
-    // rolled back on failure) disappears immediately and reappears on
-    // rollback or on the next authoritative read.
+    // LikedPosts and SavedPosts only return posts the Viewer currently has
+    // liked/saved: an item toggled off here is hidden at once (rolled back on
+    // failure) and reappears if toggled on again elsewhere, since the overlay
+    // is shared for the session.
+    if (norm.source === 'liked-posts') {
+      return projected.filter((post) => post.hasLiked !== false);
+    }
     return norm.source === 'saved-posts'
       ? projected.filter((post) => post.postSaved !== false)
       : projected;

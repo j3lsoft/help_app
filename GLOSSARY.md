@@ -73,11 +73,11 @@ The full-screen screen a Comment's reply affordance opens when its conversation 
 _Avoid_: conversation page, comment detail, nested screen
 
 **LikedPosts**:
-Private list of Posts the Viewer liked (`GET /api/v1/me/likes`), cursor-paginated, ordered from the most recently liked (`likedAt`). It only renders on the Viewer's own profile; another user's profile has no Likes tab.
+Private list of Posts the Viewer liked (`GET /api/v1/me/likes`), cursor-paginated, ordered from the most recently liked (`likedAt`). It only renders on the Viewer's own profile; another user's profile has no Likes tab. An Unlike from the list itself removes the item immediately (its `hasLiked` flag goes `false`); a failed request rolls the removal back, and a later Like from another list shows it again without a refresh.
 _Avoid_: likes feed, my likes, public likes list
 
 **SavedPosts**:
-Private list of Posts the Viewer saved (`GET /api/v1/me/saves`), cursor-paginated, ordered from the most recently saved (`savedAt`). It only renders on the Viewer's own profile, private like LikedPosts. Un-saving from the list itself removes the item immediately (its overlay save flag goes `false`); a failed request rolls the removal back.
+Private list of Posts the Viewer saved (`GET /api/v1/me/saves`), cursor-paginated, ordered from the most recently saved (`savedAt`). It only renders on the Viewer's own profile, private like LikedPosts. An Unsave from the list itself removes the item immediately (its `postSaved` flag goes `false`); a failed request rolls the removal back.
 _Avoid_: saved feed, my saves, bookmarks list
 
 **Post status**:

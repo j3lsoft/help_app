@@ -400,6 +400,28 @@ describe('createProfilePostsList', () => {
       expect(fetchSpy).toHaveBeenCalledTimes(2);
       expect(list.posts().map((p) => p.id)).toEqual(['p1']);
     });
+
+    it('hides an item the shared overlay marks as un-liked and shows it again on re-like', () => {
+      fetchSpy.and.returnValue(of({ items: [makeLiked('p1')], nextCursor: null }));
+      const list = createLikes();
+
+      list.loadFirst();
+      expect(list.posts().length).toBe(1);
+
+      overrides.set({
+        ...EMPTY_POST_OVERRIDES,
+        engagement: new Map([['p1', { hasLiked: false }]]),
+      });
+      expect(list.posts().length).toBe(0);
+
+      // A re-like from another surface updates the shared overlay, so the
+      // item the page still holds reappears without a refresh.
+      overrides.set({
+        ...EMPTY_POST_OVERRIDES,
+        engagement: new Map([['p1', { hasLiked: true }]]),
+      });
+      expect(list.posts().map((p) => p.id)).toEqual(['p1']);
+    });
   });
 
   describe('saved-posts source', () => {
