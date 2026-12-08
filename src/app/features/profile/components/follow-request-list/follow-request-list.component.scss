@@ -20,7 +20,7 @@
 
 .follow-request-list__divider {
   height: 1px;
-  background-color: var(--extraLightGrayColor);
+  background-color: var(--surfaceBorderColor);
   margin: 10px 0;
 }
 
@@ -51,6 +51,6 @@
 }
 
 .follow-request-list__delete-btn {
-  background-color: var(--whiteColor);
+  background-color: var(--surfaceColor);
   margin-left: 10px;
 }

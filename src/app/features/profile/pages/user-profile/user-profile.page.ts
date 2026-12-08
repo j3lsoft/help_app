@@ -231,8 +231,13 @@ export class UserProfilePage implements ViewWillEnter, OnDestroy {
     );
   }
 
-  goBack() {
-    this.navCtrl.back();
+  async goBack(): Promise<void> {
+    // Deep links have no stack to pop; fall back to the feed instead of
+    // leaving the user on a dead back button.
+    const popped = await this.navCtrl.pop();
+    if (!popped) {
+      await this.router.navigateByUrl('/tabs/home');
+    }
   }
 
   goTo(screen: string) {

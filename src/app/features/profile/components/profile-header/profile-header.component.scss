@@ -6,15 +6,51 @@
 .profile-header__stats {
   display: flex;
   justify-content: space-between;
+  gap: 8px;
   margin-bottom: 25px;
 }
 
+// Followers/following are native buttons; posts is a plain readout. The reset
+// keeps the visual row identical while restoring keyboard and touch behavior.
 .profile-header__stat-item {
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   flex: 1;
+  min-height: 44px;
+  margin: 0;
+  padding: 4px 0;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: inherit;
+  font: inherit;
   cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--primaryColor);
+    outline-offset: 2px;
+  }
+
+  &:active {
+    background: var(--surfacePressedColor);
+  }
+
+  @media (hover: hover) {
+    &:hover {
+      background: var(--surfaceHoverColor);
+    }
+  }
+
+  &--static {
+    cursor: default;
+
+    &:hover,
+    &:active {
+      background: none;
+    }
+  }
 }
 
 .profile-header__stat-value {
@@ -37,6 +73,9 @@
 
 .profile-header__bio-content {
   flex: 1;
+  // Let the text column shrink below its min-content width on narrow phones
+  // instead of pushing the avatar off-screen.
+  min-width: 0;
   margin-right: 20px;
 }
 
@@ -66,7 +105,7 @@
   border-radius: 4px;
   background: var(--extraLightGrayColor);
   color: var(--darkGrayColor);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 500;
   line-height: 1.3;
 }
@@ -89,10 +128,15 @@
   background: none;
   border: none;
   color: var(--grayColor);
-  font-size: 13px;
+  font-size: 12px;
   cursor: pointer;
-  padding: 0;
+  padding: 4px 0;
   margin-top: 2px;
+
+  &:focus-visible {
+    outline: 2px solid var(--primaryColor);
+    outline-offset: 2px;
+  }
 }
 
 .profile-header__bio-block {
@@ -102,6 +146,8 @@
 .profile-header__website {
   display: inline-flex;
   align-items: center;
+  gap: 4px;
+  max-width: 100%;
   font-size: 14px;
   color: var(--primaryColor);
   margin: 4px 0;
@@ -111,13 +157,27 @@
   &:active {
     opacity: 0.7;
   }
+
+  &:focus-visible {
+    outline: 2px solid var(--primaryColor);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  ion-icon {
+    flex-shrink: 0;
+    font-size: 14px;
+  }
+}
+
+.profile-header__website-text {
+  overflow-wrap: anywhere;
 }
 
 .profile-header__image-container {
   width: 105px;
   height: 105px;
   border-radius: 50%;
-  border: 2px solid transparent;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -125,20 +185,11 @@
   flex-shrink: 0;
 }
 
-
-
 .profile-header__image {
   width: 100%;
   height: 100%;
   border-radius: 50%;
   object-fit: cover;
-
-  &::part(image) {
-    border-radius: 50%;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
 }
 
 .profile-header__initials {

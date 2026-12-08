@@ -62,7 +62,7 @@
   }
 
   &__options {
-    background-color: var(--whiteColor);
+    background-color: var(--surfaceColor);
     padding: 15px 0;
 
     &--ios {
@@ -94,7 +94,7 @@
     align-items: center;
     width: 100%;
     border: none;
-    border-bottom: 1px solid var(--lightGrayColor);
+    border-bottom: 1px solid var(--surfaceBorderColor);
     background: transparent;
     font: inherit;
     text-align: left;

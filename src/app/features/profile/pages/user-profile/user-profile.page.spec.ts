@@ -84,7 +84,7 @@ describe('UserProfilePage', () => {
       providers: [
         {
           provide: NavController,
-          useValue: jasmine.createSpyObj('NavController', ['back']),
+          useValue: jasmine.createSpyObj('NavController', ['back', 'pop']),
         },
         {
           provide: Router,
@@ -160,6 +160,36 @@ describe('UserProfilePage', () => {
         '.profile-header__follows-badge'
       )
     ).toBeNull();
+  });
+
+  it('renders Message as a native button that opens the messages tab', async () => {
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const message = fixture.nativeElement.querySelector(
+      '.user-profile__btn'
+    ) as HTMLButtonElement;
+    expect(message.tagName).toBe('BUTTON');
+    expect(message.getAttribute('type')).toBe('button');
+
+    message.click();
+
+    expect(TestBed.inject(Router).navigateByUrl).toHaveBeenCalledWith(
+      'tabs/message'
+    );
+  });
+
+  it('pops the stack on back and falls back to the feed when there is no history', async () => {
+    const navCtrl = TestBed.inject(NavController) as jasmine.SpyObj<NavController>;
+    const router = TestBed.inject(Router) as jasmine.SpyObj<Router>;
+
+    navCtrl.pop.and.returnValue(Promise.resolve(true));
+    await component.goBack();
+    expect(router.navigateByUrl).not.toHaveBeenCalled();
+
+    navCtrl.pop.and.returnValue(Promise.resolve(false));
+    await component.goBack();
+    expect(router.navigateByUrl).toHaveBeenCalledWith('/tabs/home');
   });
 
   it('should load profile by username', () => {

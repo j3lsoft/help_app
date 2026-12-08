@@ -34,16 +34,15 @@
       (followClick)="toggleFollow()"
     />
 
-    <div
-      (click)="goTo('message')"
+    <button
+      type="button"
+      (click)="goTo('tabs/message')"
       class="user-profile__btn user-profile__btn--secondary"
     >
-      <ion-text
-        class="ellipseText user-profile__btn-text primaryColor18Bold"
-      >
+      <ion-text class="ellipseText user-profile__btn-text primaryColor18Bold">
         Message
       </ion-text>
-    </div>
+    </button>
   </div>
 
   <app-profile-tabs

@@ -7,17 +7,17 @@
   width: calc(100% - 40px);
   margin: 0 20px 20px 20px;
   padding: 12px;
-  background-color: var(--whiteColor);
-  border: 1px solid var(--grayColor);
+  background-color: var(--surfaceColor);
+  border: 1px solid var(--surfaceBorderColor);
   border-radius: var(--profile-border-radius);
   font-size: 16px;
   font-weight: 600;
-  color: var(--blackColor);
+  color: var(--surfaceTextColor);
   cursor: pointer;
   transition: background-color 0.2s ease;
 
   &:active {
-    background-color: var(--lightGrayColor);
+    background-color: var(--surfaceMutedColor);
   }
 }
 
@@ -59,7 +59,7 @@
 }
 
 .profile-page__empty-text {
-  color: var(--grayColor);
+  color: var(--surfaceMutedColor);
   font-size: 14px;
   text-align: center;
 }

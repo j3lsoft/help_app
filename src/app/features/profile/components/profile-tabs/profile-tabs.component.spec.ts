@@ -52,6 +52,14 @@ describe('ProfileTabsComponent', () => {
     expect((savedIcon as unknown as { name: string }).name).toBe('bookmark-outline');
   });
 
+  it('names the segment group for assistive technology', () => {
+    fixture.componentRef.setInput('selectedTab', 'posts');
+    fixture.detectChanges();
+
+    const segment = fixture.nativeElement.querySelector('ion-segment');
+    expect(segment.getAttribute('aria-label')).toBe('Profile sections');
+  });
+
   it('emits the Saved tab value on segment change', () => {
     fixture.componentRef.setInput('selectedTab', 'posts');
     fixture.detectChanges();
