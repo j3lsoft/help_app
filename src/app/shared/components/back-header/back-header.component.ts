@@ -26,17 +26,25 @@ import { chevronBack } from 'ionicons/icons';
     <ion-header mode="ios" [translucent]="false">
       <ion-toolbar color="whiteColor" class="back-header__toolbar">
         <div class="rowAlignCenter back-header__content">
-          <ion-icon
-            (click)="backClick.emit()"
-            name="chevron-back"
-            color="blackColor"
-            class="back-header__back-icon"
+          <button
+            type="button"
+            class="back-header__back-button"
             aria-label="Go back"
-          ></ion-icon>
+            (click)="backClick.emit()"
+          >
+            <ion-icon
+              name="chevron-back"
+              color="blackColor"
+              class="back-header__back-icon"
+              aria-hidden="true"
+            ></ion-icon>
+          </button>
 
-          <ion-text class="blackColor20SemiBold back-header__title">
-            {{ title() }}
-          </ion-text>
+          @if (title()) {
+            <ion-text class="blackColor20SemiBold back-header__title">
+              {{ title() }}
+            </ion-text>
+          }
 
           <div class="back-header__right-action">
             @if (rightAction()) {
@@ -52,7 +60,7 @@ import { chevronBack } from 'ionicons/icons';
   styleUrls: ['./back-header.component.scss'],
 })
 export class BackHeaderComponent {
-  title = input.required<string>();
+  title = input<string>('');
   backClick = output<void>();
   rightAction = contentChild<TemplateRef<unknown>>('rightAction');
 
